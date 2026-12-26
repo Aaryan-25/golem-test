@@ -34,9 +34,14 @@ u64 card_gives(u8 *f, u64 n)
     if (need >= ring_many) return 1;
     if (have < need) return 0;
     u64 done = 0; while (done < all) {
-        u64 l = ring + ring_head * 16; u64 one = all - done; if (one > size) one = size;
+        u64 l = ram(ring + ring_head * 16); u64 one = all - done; if (one > size) one = size;
         u64 real = 0; if (done < n) real = n - done; if (real > one) real = one;
-        u64 to = card_at(get64(l), one); if (to) { copy((u8 *)to, f + done, real); fill((u8 *)to + real, 0, one - real); }
+        // (what is missing up to 60 letters is filled with zeros; if the place isn't in the room, nothing is written)
+        u64 to = get64(l);
+        if (ram_fits(to, one)) {
+            ram_in(to, f + done, real);
+            for (u64 i = real; i < one; i++) { u8 *z = (u8 *)ram(to + i); z[0] = 0; }
+        }
         // (1 done, 2 the packet ends here, 4 "I didn't check the sums": the system does it)
         done = done + one; put32(l + 8, one); put32(l + 12, 5 | (u64)(done == all) << 1);
         ring_head++; if (ring_head == ring_many) ring_head = 0;

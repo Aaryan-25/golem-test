@@ -105,6 +105,9 @@ void log_writes()
     t[0] = 0; add(t, (u8 *)"mantle\\net\\"); add(t, name); add(t, (u8 *)".txt");
     u8 *old = read_file(t); u64 m = file_size;
     if (!old) m = 0;
+    // a full file, and it was the last one it may fill: from here on nothing more is written. (Everything that goes out is refused
+    // by now, see door_too_much. Without this line, a room that only did refused things could fill the whole pendrive)
+    if (m > 1000000 && net_is(L_FILES) >= L_MOST) { give(old); net_put(L_KEPT, n); return; }
     // a full file: begin another
     if (m > 1000000) {
         net_put(L_FILES, net_is(L_FILES) + 1); give(old); old = 0; m = 0; fill(name, 0, 40);

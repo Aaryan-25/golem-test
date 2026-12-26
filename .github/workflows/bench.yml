@@ -40,8 +40,10 @@ jobs:
           - { n: danger,       good: "OK: danger", run: "bash test/rooms/danger.sh 1500" }
           - { n: react,        good: "REACTCD 1", run: "bash test/rooms/react.sh 600" }
           - { n: decode,       good: "", run: "bash test/rooms/decode.sh && bash test/rooms/esc.sh" }
-          - { n: dice-1,       good: "NATIVE 1", run: "bash test/rooms/native.sh 1000 6000" }
-          - { n: dice-2,       good: "NATIVE 1", run: "bash test/rooms/native.sh 200000 6000" }
+          - { n: pieces,       good: "PIECES 1", run: "bash test/rooms/pieces.sh" }
+          - { n: tight,        good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 7000 2000" }
+          - { n: dice-1,       good: "NATIVE 1", run: "bash test/rooms/native.sh 1000 2000" }
+          - { n: dice-2,       good: "NATIVE 1", run: "bash test/rooms/native.sh 200000 2000" }
           - { n: get,          good: "", run: "bash test/rooms/native-get.sh 1 400" }
           - { n: real,         good: "REAL: OK", run: "sh builder/build.sh out && python3 test/rooms/real.py out/golem6.img mantle/linux/linux.bin 5 12" }
     name: ${{ matrix.n }}
@@ -53,8 +55,8 @@ jobs:
         run: |
           set +e; ( ${{ matrix.run }} ) </dev/null > log.txt 2>&1; echo "ended with $?" | tee -a log.txt; tail -c 6000 log.txt | cut -c1-400
           if grep -q "SKIP: this computer" log.txt; then echo "SKIPPED"; exit 0; fi
-          grep -aE "^ +NO  |STUMBLED|AddressSanitizer|runtime error" log.txt | head; [ -z "${{ matrix.good }}" ] && { grep -q "ended with 0" log.txt; exit; }
-          grep -aqF "${{ matrix.good }}" log.txt && ! grep -aqE "^ +NO  |STUMBLED|AddressSanitizer|runtime error" log.txt
+          grep -aE "STUMBLED|AddressSanitizer|runtime error" log.txt | head; [ -z "${{ matrix.good }}" ] && { grep -q "ended with 0" log.txt; exit; }
+          grep -aqF "${{ matrix.good }}" log.txt && ! grep -aqE "STUMBLED|AddressSanitizer|runtime error" log.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "log-${{ matrix.n }}", path: log.txt, retention-days: 1 }

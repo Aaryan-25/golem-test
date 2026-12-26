@@ -43,7 +43,7 @@ static u64 go_(void)                                       // the room ran for a
     goes++; for(int i=0;i<16;i++)if(i!=4&&roll(3)==0)put64(boxes+i*8,s_()); u8*code=(u8*)room_at+0x20000;
     nb[HALF_TOLD]=roll(30)?0:s_(); nb[ORDER_LENGTH]=1+roll(15); if(roll(4)==0)nb[R_FLAGS]=2|roll(2)<<9|roll(2)<<8|roll(2)<<10; if(roll(6)==0)nb[NOT_NOW]=roll(16); nb[0x440e]=s_(); nb[0x440a]=s_(); nb[0x4404]=0x80000000|roll(4096); nb[0x640a]=roll(3)?0x20000+roll(0x10000):s_();
     if(roll(8)==0)nb[R_CR3]=roll(room_size/4096+2)*4096; if(roll(200)==0)nb[R_CR0]^=0x80000000; if(roll(60)==0)nb[0x6804]^=32; if(roll(400)==0)nb[0x2806]^=1024;
-    if(roll(3)==0)put64(room_at+roll(room_size/8)*8,s_()); if(roll(40)==0)for(int i=0;i<64;i++)put64(room_at+0x600+i*8,s_());
+    if(roll(3)==0)put64(ram(roll(room_size/8)*8),s_()); if(roll(40)==0)for(int i=0;i<64;i++)put64(room_at+0x600+i*8,s_());
     if(todo_at>=todo_n&&roll(12)==0)write_script();
     u64 k=roll(100),why=0,more=0;
     if(todo_at<todo_n&&roll(40)){typeof(todo[0])*t=&todo[todo_at++];why=30;more=(t->bytes-1)|t->in<<3|t->port<<16;put64(boxes,t->v);if(t->many){more|=1<<4|1<<5;put64(boxes+8,t->many);nb[0x440e]=1<<7;nb[R_FLAGS]&=~0x400;}}

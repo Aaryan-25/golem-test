@@ -21,7 +21,7 @@
 //   NEWS: a row of bits, one for each thing that happened (ICR); reading it wipes it. A second row (IMS) says for which news the line is held.
 //   Its settings, and its number, lie in a small chip beside it (EEPROM), which is read through four wires, bit by bit. And the part that looks after the cable (PHY) has 32 switches of its own.
 //
-// NOTHING THE ROOM SAYS IS BELIEVED. Every place in the room's memory goes through card_at: all of it lies inside, or it isn't
+// NOTHING THE ROOM SAYS IS BELIEVED. Every place in the room's memory goes through ram_fits: all of it lies inside, or it isn't
 // touched. Every ring is measured anew each time. A packet longer than a cable carries is thrown away. And at one go the card
 // does at most 64 lines or 64 KB; the rest waits for the next beat. What lies in our own memory may come from a save written by
 // hand: so that's looked at too.
@@ -47,8 +47,9 @@ u64 card_is(u64 r) { return get32(extra(X_CARD + (r & 0x7ffc))); }
 void card_put(u64 r, u64 v) { put32(extra(X_CARD + (r & 0x7ffc)), v); }
 // card_on: has this room got the newer card? (A save from before this card has the other one in its list.)
 u64 card_on() { return net_on() && get32(pci_page(PCI_NET)) == 0x100e8086; }
-// card_at: where n bytes of the room's memory really lie. 0 = not all of them are there.
-u64 card_at(u64 at, u64 n) { if (at >= room_size || n > room_size - at) return 0; return room_at + at; }
+// The card reaches into the room's memory by itself, so it asks the same tools as everybody else (ram, ram_in, ram_out in
+// mantle/walls/memory.c). The room's memory may lie in several pieces, and between two pieces lies Golem's own: counting on from
+// room_at, as was done here once, let a room read and overwrite it.
 // card_fetches: may it reach into the memory by itself? The system says so in the list of parts
 u64 card_fetches() { return pci_byte(PCI_NET, 4) >> 2 & 1; }
 // card_line: should its plug be pulled?
@@ -196,15 +197,18 @@ void card_adds(u64 from, u64 n)
     }
     net_put(K_HAS, has);
 }
-// card_ring: where is this ring? The answer is the place in our memory, and ring_many says how many lines it has. 0 = there's
-// none, or it's nonsense.
+// card_ring: where is this ring? The answer is its place in the ROOM's memory, and ring_many says how many lines it has. 0 =
+// there's none, or it's nonsense. Each line is asked for with ram() on its own. (A line can't lie across two pieces: it has 16
+// bytes, its place can be divided by 16, and a piece begins where it can be divided by 2 MB.)
 u64 ring_many, ring_head, ring_tail;
 u64 card_ring(u64 r)
 {
     ring_many = (card_is(r + G_LONG) & 0xfff80) / 16; ring_head = card_is(r + G_FIRST) & 0xffff;
     ring_tail = card_is(r + G_TAIL) & 0xffff;
     if (!ring_many || ring_head >= ring_many || ring_tail >= ring_many || !card_fetches()) return 0;
-    return card_at((card_is(r) & 0xfffffff0) | card_is(r + 4) << 32, ring_many * 16);
+    u64 at = (card_is(r) & 0xfffffff0) | card_is(r + 4) << 32;
+    if (!ram_fits(at, ring_many * 16)) return 0;
+    return at;
 }
 // card_works: send what the room has put on its list, at most so much at once.
 void card_works()
@@ -214,7 +218,7 @@ void card_works()
     // (our own copies: a packet that comes in meanwhile measures its ring too)
     u64 many = ring_many; u64 head = ring_head; u64 tail = ring_tail; u64 news = 0; u64 bytes = 0;
     for (u64 i = 0; i < 64 && head != tail && bytes < 65536; i++) {
-        u64 l = ring + head * 16; u64 at = get64(l); u64 a = get32(l + 8); u64 b = get32(l + 12);
+        u64 l = ram(ring + head * 16); u64 at = get64(l); u64 a = get32(l + 8); u64 b = get32(l + 12);
         u64 how = a >> 24; u64 newer = how >> 5 & 1; u64 kind = a >> 20 & 15;
         // this line is the plan for what comes next
         if (newer && !kind) { put64(extra(K_PLAN), at); put32(extra(K_PLAN) + 8, a); put32(extra(K_PLAN) + 12, b); }
@@ -226,9 +230,9 @@ void card_works()
                     net_put(K_CUTS, how >> 2 & 1); net_put(K_SUMS, b >> 8 & 3);
                 }
             }
-            u64 from = card_at(at, n);
-            if (n > 16384 || (n && !from)) net_put(K_BAD, 1); else {
-                card_adds(from, n); bytes = bytes + n;
+            if (n > 16384 || !ram_fits(at, n)) net_put(K_BAD, 1); else {
+                bytes = bytes + n;                         // (it may lie across two pieces of the room's memory)
+                while (n) { u64 k = ram_run(at); if (k > n) k = n; card_adds(ram(at), k); at = at + k; n = n - k; }
             }
             if (how & 1) {                                 // the packet's last piece
                 if (!newer && how >> 2 & 1 && !net_is(K_BAD)) card_sum((u8 *)extra(K_FRAME), net_is(K_HAS), b >> 8 & 255,

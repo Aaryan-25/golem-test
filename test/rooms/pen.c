@@ -3,7 +3,11 @@ typedef u64 F(u64,u64,u64,u64,u64,u64,u64,u64,u64,u64);
 #define A u64 a,u64 b,u64 c,u64 d,u64 e,u64 f,u64 g,u64 h,u64 i,u64 j
 static u64 yes_(A){return 0;} static u64 no_(A){return 1;} static u64 loud; static u64 clock_=1000000;
 static u64 out_(A){if(loud)for(u8*t=(u8*)b;t[0]||t[1];t+=2)if(t[0]!=13)putchar(t[0]);return 0;}
-static u64 asked_mb; static u64 pages(A){if(a==2)return 14;u64 p=(u64)aligned_alloc(4096,c*4096);if(!p)return 9;*(u64*)d=p;return 0;}
+static u64 asked_mb; static u64 pages(A){if(a==2)return 14;
+#ifdef TIGHT
+ if(c*4096>=(7<<20)&&c*4096<(20<<20)&&(c+1)%512==0)return 9;      // (only the room itself asks for sizes like this)
+#endif
+ u64 p=(u64)aligned_alloc(4096,c*4096);if(!p)return 9;*(u64*)d=p;return 0;}
 static u64 pfree(A){free((void*)a);return 0;}
 static u64 pool(A){u64 p=(u64)malloc(b);if(!p)return 9;memset((void*)p,0xa5,b);*(u64*)c=p;return 0;}
 static u64 stall_(A){clock_+=a*2000;return 0;}

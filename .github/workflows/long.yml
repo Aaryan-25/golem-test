@@ -11,10 +11,10 @@ jobs:
       - uses: actions/checkout@v4
         with: { sparse-checkout: "/*\n!/seniors/\n!/old/", sparse-checkout-cone-mode: false }
       - run: |
-          set +e; END=$(date -ud "23:30" +%s); [ $(date +%s) -ge $END ] && END=$((END+86400)); s=$((${{ matrix.k }}*10000000)); rooms=0; bad=0
+          set +e; END=$(date -ud "23:20" +%s); [ $(date +%s) -ge $END ] && END=$((END+86400)); s=$((${{ matrix.k }}*10000000)); rooms=0; bad=0
           go() { p=$1; seed=$2; while [ $(date +%s) -lt $END ]; do t=""; [ $((p%2)) = 1 ] && t=1
             TIGHT=$t W=/tmp/w$p timeout 1500 bash test/rooms/native.sh $seed 400 > /tmp/o$p 2>&1; r=$?
             if grep -q "NATIVE 1" /tmp/o$p; then echo "good $p $seed"; else echo "FAULT tight=$t seed=$seed code=$r"; grep -aE "ERROR|#[0-7] |runtime error|OUTSIDE|made|no disk" /tmp/o$p | head -12; fi; seed=$((seed+400)); done; }
-          for p in 0 1 2; do go $p $((s+p*3000000)) > /tmp/log$p & done; wait
+          for p in 0 1 2; do go $p $((s+p*3000000)) | tee /tmp/log$p & done; wait
           cat /tmp/log? | grep -v ^good | head -150; echo "TOTAL rooms $(( $(cat /tmp/log? | grep -c ^good) * 400 )) faults $(cat /tmp/log? | grep -c ^FAULT)"
           ! grep -q ^FAULT /tmp/log?

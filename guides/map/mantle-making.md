@@ -195,7 +195,7 @@ The room's boxes (the processor's registers) lie in its note while it stands sti
 
 - **In:** Mantle, Danger
 - **It uses:** `mantle/chips/chips.c` (`beats`, `chip`, `chip_put`, `is_over` and 4 more); `mantle/chips/apic.c` (`apic_due`, `apic_holds`, `apic_rings`, `apic_told` and 2 more); `golem/tools.c` (`get32`, `get64`, `put32`, `put64`); `mantle/chips/numbers.c` (`kinds_told`, `number_says`, `number_told`, `switch_told`); `mantle/keeping/notebook.c` (`note_`, `noted`, `outside_over`, `what_says`); `mantle/chips/parts.c` (`port_in`, `port_out`, `processor_says`); `mantle/making/lie.c` (`lie_answers`, `lie_comes`, `lie_goes`); `mantle/bios/bios.c` (`bios_again`, `bios_called`); `mantle/chips/decode.c` (`decode_find`, `decode_no_page`); and 8 other scripts
-- **Used by:** `mantle/drives/carry.c` (`room_place`, `step_over`); `mantle/making/run.c` (`answer_room`, `tell_room`); `mantle/web/net.c` (`room_place`, `step_over`); `mantle/bios/bios.c` (`step_over`); `mantle/bios/disks.c` (`room_place`); `mantle/bios/tools.c` (`room_place`); `mantle/walls/broken.c` (`answer_room`)
+- **Used by:** `mantle/making/run.c` (`answer_room`, `broken`, `tell_room`); `mantle/drives/carry.c` (`room_place`, `step_over`); `mantle/web/net.c` (`room_place`, `step_over`); `mantle/bios/bios.c` (`step_over`); `mantle/bios/disks.c` (`room_place`); `mantle/bios/tools.c` (`room_place`); `mantle/walls/broken.c` (`answer_room`)
 - **It keeps:** `broken_row`, `broken_says`, `calls_nmi`; `stops_for` (how often a room stopped for which reason); `waits_for_it` (1 = the processor was asked); `plugs_last`; `holds_was`
 
 | Piece | Line | What it does |
@@ -218,7 +218,7 @@ a room: running it, opening it, and closing it
 *It belongs to mantle/making/room.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/keeping/notebook.c` (`engine_start`, `engine_stop`, `note_`, `noted` and 5 more); `mantle/chips/chips.c` (`chip`, `chip_put`, `is_over`, `room_ticks` and 3 more); `golem/screen.c` (`key_now`, `pause`, `show`, `show_hex` and 2 more); `golem/tools.c` (`copy`, `get64`, `put16`, `put32` and 1 more); `mantle/chips/numbers.c` (`big_rule`, `fast_golem`, `fast_room`, `numbers_start`); `mantle/keeping/note.c` (`book_to_note`, `note_new`, `note_to_book`, `note_wipe`); `mantle/walls/memory.c` (`memory_take`, `memory_wipe`, `wall_start`, `wall_stop`); `mantle/chips/apic.c` (`apic_next`, `beat_waits`); `mantle/chips/plugs.c` (`plugs_start`, `plugs_wake`); and 16 other scripts
+- **It uses:** `mantle/keeping/notebook.c` (`engine_start`, `engine_stop`, `note_`, `noted` and 5 more); `mantle/chips/chips.c` (`chip`, `chip_put`, `is_over`, `room_ticks` and 3 more); `golem/screen.c` (`key_now`, `pause`, `show`, `show_hex` and 2 more); `golem/tools.c` (`copy`, `get64`, `put16`, `put32` and 1 more); `mantle/chips/numbers.c` (`big_rule`, `fast_golem`, `fast_room`, `numbers_start`); `mantle/keeping/note.c` (`book_to_note`, `note_new`, `note_to_book`, `note_wipe`); `mantle/walls/memory.c` (`memory_take`, `memory_wipe`, `wall_start`, `wall_stop`); `mantle/making/room.c` (`answer_room`, `broken`, `tell_room`); `mantle/chips/apic.c` (`apic_next`, `beat_waits`); and 16 other scripts
 - **Used by:** `mantle/bios/bios.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/making/linux.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/view/typing.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/walls/proof.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/start.c` (`how_it_ended`, `room_end`, `room_pause`, `room_run` and 1 more); `mantle/trials/tries.c` (`room_end`, `room_make`, `room_pause`, `room_run` and 1 more); `mantle/walls/wishes.c` (`room_end`, `room_make`, `room_pause`, `room_run` and 1 more); `mantle/making/first.c` (`how_it_ended`, `room_end`, `room_make`, `room_run`); `mantle/making/golem.c` (`how_it_ended`, `room_end`, `room_make`, `room_run`); and 9 other scripts
 - **It keeps:** `rest_ticks` (how long it rested, for mantle/trials/measure.c); `with_screen` (1 = the room has a screen and keys now); `room_key` (the key of Mantle's own that ended it: Esc, F5, F9 or F10); `watch_in`; `room_lives` (1 = a room began, and hasn't ended (for Eye: mantle/keeping/heard.c))
 
@@ -226,15 +226,15 @@ a room: running it, opening it, and closing it
 |---|---|---|
 | `nap_` | 9 | how long until Mantle has to look again: a hundredth of a second, or until the next beat. But never no time at all: then the room would only be stopped, again and again, and get nothing done. |
 | `rest_inside` | 26 | the room rests. Let the processor rest too, inside the room: it wakes when the timer runs out, or when the PC itself is interrupted. 0 = it can't be done now. |
-| `room_run` | 42 | let it run, at most so many thousandths of a second (0 = no end). Esc stops it. |
-| `watch_golem` | 81 | the boxes that watch a place in memory (mantle/chips/orders.c): the room's away, and Golem's back in. |
-| `chips_go_on` | 89 | before the room runs (again): its time, and its own numbers, in. |
-| `chips_stop` | 102 | the room waits: remember what the processor holds of it, and stop its time. |
-| `room_make` | 111 | a new room: so much memory, and a small program at place 1000 (hex). |
-| `room_wake` | 122 | a room that stands still (its note is there) can go on. |
-| `room_pause` | 130 | the room waits. Everything of it stays in memory, and Golem goes on. |
-| `room_end` | 140 | throw it away. |
-| `how_it_ended` | 152 | why a room ended, in words. |
+| `room_run` | 46 | let it run, at most so many thousandths of a second (0 = no end). Esc stops it. |
+| `watch_golem` | 85 | the boxes that watch a place in memory (mantle/chips/orders.c): the room's away, and Golem's back in. |
+| `chips_go_on` | 93 | before the room runs (again): its time, and its own numbers, in. |
+| `chips_stop` | 106 | the room waits: remember what the processor holds of it, and stop its time. |
+| `room_make` | 115 | a new room: so much memory, and a small program at place 1000 (hex). |
+| `room_wake` | 126 | a room that stands still (its note is there) can go on. |
+| `room_pause` | 134 | the room waits. Everything of it stays in memory, and Golem goes on. |
+| `room_end` | 144 | throw it away. |
+| `how_it_ended` | 156 | why a room ended, in words. |
 
 ## `mantle/making/uefi.c`
 

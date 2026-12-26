@@ -56,7 +56,7 @@ u64 room_place(u64 x)
     u64 at = noted(R_CR3) & 0xffffffffff000; if (floors == 3) at = noted(R_CR3) & 0xffffffe0;
     while (floors) {
         floors--; u64 low = 12 + floors * bits; u64 p = at + (x >> low & ((1 << bits) - 1)) * wide;
-        if (p + 8 > room_size) return NOWHERE;
+        if (p + wide > room_size) return NOWHERE;
         u64 l = 0;
         if (wide == 4) l = get32(ram(p)); else l = get64(ram(p));
         if (!(l & 1)) return NOWHERE;

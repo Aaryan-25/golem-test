@@ -93,7 +93,7 @@ u64 decode_find(u64 x, u64 to_write)
     while (floors) {
         floors--; u64 low_ = 12 + floors * bits;
         u64 p = at + (x >> low_ & (((u64)1 << bits) - 1)) * each;
-        if (p + 8 > room_size) return NOT_THERE;
+        if (p + each > room_size) return NOT_THERE;
         u64 l = 0; if (each == 4) l = get32(ram(p)); else l = get64(ram(p)); if (!(l & 1)) return NOT_THERE;
         // (the four numbers at the top of the old tree with three floors say nothing about what may be done)
         if (!(old_top && floors == 2) && ((to_write && !(l & 2) && (user || noted(R_CR0) >> 16 & 1)) || (user && !(l & 4)))) {
@@ -111,25 +111,31 @@ u64 decode_find(u64 x, u64 to_write)
 // decode_no_page: tell the room's system "there's no page at x", as a real processor does. Then it can bring one, and the order
 // is tried again.
 void decode_no_page(u64 x) { put64(boxes + 128, x); note_(0x4018, decode_fault_); note_(PUT_IN, 0x80000b0e); }
+// decode_byte_at: where byte number i of a piece at p lies. If the piece goes over the edge of its page, the rest lies in another
+// page, "over": the program's next page can be anywhere, and what lies behind p may belong to somebody else.
+u64 decode_byte_at(u64 p, u64 over, u64 i) { if (p % PAGE + i < PAGE) return p + i; return over + p % PAGE + i - PAGE; }
 // decode_ram, decode_ram_put: ordinary memory of the room, for the other end of a row. Outside of it: ones, and what's written is
 // lost.
-u64 decode_ram(u64 p, u64 n)
+u64 decode_ram(u64 p, u64 over, u64 n)
 {
     u64 v = 0;
     for (u64 i = 0; i < n; i++) {
-        u64 b = 255;
-        if (p + i < room_size) {
-            u8 *m = (u8 *)ram(p + i); b = m[0];
+        u64 b = 255; u64 at = decode_byte_at(p, over, i);
+        if (at < room_size) {
+            u8 *m = (u8 *)ram(at); b = m[0];
         }
         v = v | b << i * 8;
     }
     return v;
 }
 // decode_ram_put: write to the room's memory, never beyond its end.
-void decode_ram_put(u64 p, u64 n, u64 v)
+void decode_ram_put(u64 p, u64 over, u64 n, u64 v)
 {
-    for (u64 i = 0; i < n; i++) if (p + i < room_size) {
-        u8 *m = (u8 *)ram(p + i); m[0] = (u8)(v >> i * 8);
+    for (u64 i = 0; i < n; i++) {
+        u64 at = decode_byte_at(p, over, i);
+        if (at < room_size) {
+            u8 *m = (u8 *)ram(at); m[0] = (u8)(v >> i * 8);
+        }
     }
 }
 // decode_mine: is this the place we are here for?

@@ -231,16 +231,16 @@ The processor keeps a notebook for each room (it's called a VMCS): one page, whi
 | `engine_stop` | 83 | switch it off, and put everything back as the firmware had it. |
 | `write_golem` | 96 | how everything must be when the processor comes back to us: exactly as it is now. |
 | `write_part` | 114 | one of the room's memory parts: which one (0 es, 1 cs, 2 ss, 3 ds, 4 fs, 5 gs, 6 ldt, 7 task), where it begins, how long, of which kind. |
-| `write_room` | 125 | a room as simple as can be: all of its memory in one piece, 32 bits, starting at the place "from". |
-| `outside_one_step` | 147 | wake me after the room's next step. 0 = this processor can't. |
-| `outside_over` | 149 | the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away. |
-| `free_number` | 159 | this number the room may read and change by itself. Only ones that are the room's own while it runs, and where the processor itself refuses nonsense. |
-| `wall_notes` | 174 | can the processor write into each line of the wall "the room wrote on this page" (bit 200 hex)? Then nobody has to compare everything to find out what changed (mantle/view/card.c). |
-| `wall_word` | 176 | how the processor should use our wall: where it is, how many floors it has. |
-| `wall_big` | 179 | does the processor know lines for 2 MB in the wall? |
-| `write_switches` | 181 | what stops the room, and what it may do alone. Each processor says itself which switches it has. |
-| `wall_forget` | 215 | the wall was changed: the processor shall forget what it remembers about it. |
-| `trees_forget` | 223 | the wall was changed: the processor must forget what it remembered about it. |
+| `write_room` | 126 | a room as simple as can be: all of its memory in one piece, 32 bits, starting at the place "from". |
+| `outside_one_step` | 148 | wake me after the room's next step. 0 = this processor can't. |
+| `outside_over` | 150 | the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away. |
+| `free_number` | 160 | this number the room may read and change by itself. Only ones that are the room's own while it runs, and where the processor itself refuses nonsense. |
+| `wall_notes` | 175 | can the processor write into each line of the wall "the room wrote on this page" (bit 200 hex)? Then nobody has to compare everything to find out what changed (mantle/view/card.c). |
+| `wall_word` | 177 | how the processor should use our wall: where it is, how many floors it has. |
+| `wall_big` | 180 | does the processor know lines for 2 MB in the wall? |
+| `write_switches` | 182 | what stops the room, and what it may do alone. Each processor says itself which switches it has. |
+| `wall_forget` | 216 | the wall was changed: the processor shall forget what it remembers about it. |
+| `trees_forget` | 224 | the wall was changed: the processor must forget what it remembered about it. |
 
 ## `mantle/keeping/pipe.c`
 

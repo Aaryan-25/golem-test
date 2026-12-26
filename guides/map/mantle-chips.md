@@ -3,7 +3,7 @@
 True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-16 scripts, 235 pieces.
+16 scripts, 237 pieces.
 
 ## `mantle/chips/apic.c`
 
@@ -250,12 +250,13 @@ decode_from and decode_to are places of the room, as the part knows them; at lea
 | `decode_put` | 67 | put a number of n bytes into the room's box number i. |
 | `decode_find` | 81 | what the program calls place x: where is that in the room? Like room_place (mantle/making/room.c), but the answer may lie outside the room's memory, and it looks if the program may write there. |
 | `decode_no_page` | 113 | tell the room's system "there's no page at x", as a real processor does. Then it can bring one, and the order is tried again. |
-| `decode_ram` | 116 | ordinary memory of the room, for the other end of a row. Outside of it: ones, and what's written is lost. |
-| `decode_ram_put` | 129 | write to the room's memory, never beyond its end. |
-| `decode_mine` | 136 | is this the place we are here for? |
-| `decode_base` | 140 | where a memory part begins. In 64 bits only fs (4) and gs (5) count. |
-| `decode_line` | 142 | the place that the order names, with its segment. |
-| `decode_place` | 153 | which place does the order mean? Behind most orders comes a byte that says it: a place out of boxes, and a number to add. decode_later: "counted from the end of this order", which isn't known yet. |
+| `decode_byte_at` | 116 | where byte number i of a piece at p lies. If the piece goes over the edge of its page, the rest lies in another page, "over": the program's next page can be anywhere, and what lies behind p may belong to somebody else. |
+| `decode_ram` | 119 | ordinary memory of the room, for the other end of a row. Outside of it: ones, and what's written is lost. |
+| `decode_ram_put` | 132 | write to the room's memory, never beyond its end. |
+| `decode_mine` | 142 | is this the place we are here for? |
+| `decode_base` | 146 | where a memory part begins. In 64 bits only fs (4) and gs (5) count. |
+| `decode_line` | 148 | the place that the order names, with its segment. |
+| `decode_place` | 159 | which place does the order mean? Behind most orders comes a byte that says it: a place out of boxes, and a number to add. decode_later: "counted from the end of this order", which isn't known yet. |
 
 ## `mantle/chips/extra.c`
 
@@ -551,14 +552,15 @@ reading the room's orders: which one it is, and doing it
 - **In:** Mantle, Danger
 - **It uses:** `mantle/chips/decode.c` (`decode_byte`, `decode_find`, `decode_get`, `decode_line` and 10 more); `mantle/keeping/notebook.c` (`note_`, `noted`); `golem/tools.c` (`copy`); `mantle/making/uefi.c` (`uefi_flash`); `mantle/walls/memory.c` (`ram`)
 - **Used by:** `mantle/chips/apic.c` (`decode`, `decode_got`, `decode_next`); `mantle/view/card.c` (`decode`, `decode_got`, `decode_next`); `mantle/web/e1000in.c` (`decode`, `decode_got`, `decode_next`)
-- **It keeps:** `decode_page_from`, `decode_page_to` (the pages it's in now)
+- **It keeps:** `decode_from_over`, `decode_to_over` (those next pages, for the two ends of a row); `decode_page_from`, `decode_page_to` (the pages it's in now)
 
 | Piece | Line | What it does |
 |---|---|---|
 | `decode_sum` | 6 | count, and set the room's flags as the processor would: carry (1), even (4), carry in the middle (16), zero (64), below zero (128), too big (2048). |
-| `decode_row` | 31 | get the next piece of a row ready: where from, where to. 0 = one of the two isn't there, and the room was told so. |
-| `decode_code` | 61 | where do the bytes of an order lie in our memory? In the room's memory, or in the chip with its firmware (mantle/making/uefi.c), which a UEFI runs from at the beginning. 0 = nowhere. |
-| `decode` | 68 | read one order of the room, find out what it does with a place that isn't memory, and what the room expects next. This is needed because the processor only tells us where, not what. |
-| `decode_got` | 176 | this lay at decode_from. Put it where it belongs, or count with it (then decode_value is what goes back). |
-| `decode_step` | 192 | one of the two boxes that walk along a row: forward, or back if the room's switch for that (1024 in the flags) is on. |
-| `decode_next` | 200 | this piece is done. 1 = there's another one, and it's ready. 0 = nothing more to do now: the room goes on. (A long row ends here at the edge of each page, and the room begins the rest itself. So nobody can keep Golem busy with a row that never ends.) |
+| `decode_over` | 32 | does a piece at place x of the program go over the edge of its page? Then look up the next page as well, and whether the program may touch it. 0 = it may not, and the room was told so. |
+| `decode_row` | 44 | get the next piece of a row ready: where from, where to. 0 = one of the two isn't there, and the room was told so. |
+| `decode_code` | 76 | where do the bytes of an order lie in our memory? In the room's memory, or in the chip with its firmware (mantle/making/uefi.c), which a UEFI runs from at the beginning. 0 = nowhere. |
+| `decode` | 83 | read one order of the room, find out what it does with a place that isn't memory, and what the room expects next. This is needed because the processor only tells us where, not what. |
+| `decode_got` | 191 | this lay at decode_from. Put it where it belongs, or count with it (then decode_value is what goes back). |
+| `decode_step` | 207 | one of the two boxes that walk along a row: forward, or back if the room's switch for that (1024 in the flags) is on. |
+| `decode_next` | 215 | this piece is done. 1 = there's another one, and it's ready. 0 = nothing more to do now: the room goes on. (A long row ends here at the edge of each page, and the room begins the rest itself. So nobody can keep Golem busy with a row that never ends.) |

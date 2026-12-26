@@ -30,7 +30,11 @@ u64 rest_inside()
     u64 r = order(DO_GO, boxes, ran, kinds_big); note_(0x4826, 0);
     if (r) return 0;
     rest_ticks = rest_ticks + ticks() - t;
-    ran = 1; stops_for[69] = stops_for[69] + 1; return 1;
+    ran = 1; stops_for[69] = stops_for[69] + 1;
+    // (a part of the PC can break while the room rests, too: as in answer_room)
+    u64 why = noted(WHY);
+    if (why == 0x80000029 || (!why && (noted(0x4404) & 0x7ff) == 0x312)) { ended_why = why; broken(); }
+    return 1;
 }
 
 u64 with_screen;                                           // 1 = the room has a screen and keys now

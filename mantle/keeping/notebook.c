@@ -118,9 +118,10 @@ void write_part(u64 i, u64 from, u64 most, u64 kind)
 }
 // Which main switches the room can't turn by itself: Mantle is woken, and looks. In the first row: 32, and "leave the fast store
 // off" (30 and 29): the processor would keep that one switched off for Golem too, and everything would be a hundred times slower.
-// In the third row: only the first eleven are the room's. The others belong to things the room is told it hasn't got; one of them
-// (18) opens boxes that Golem doesn't put away for each room, so one room could read there what another one left.
-enum { CR4_NOT_YOURS = 0x7ffffffffffff800 };
+// In the third row: the first twelve are the room's, and 16, 17, 18, 20 and 21. The others belong to things the room is told it
+// hasn't got. One of them (22) opens a box that nobody empties between two rooms: one room could read there what another one
+// left.
+enum { CR4_NOT_YOURS = 0x7fffffffffc8f000 };
 // write_room: a room as simple as can be: all of its memory in one piece, 32 bits, starting at the place "from".
 void write_room(u64 from)
 {
@@ -132,7 +133,7 @@ void write_room(u64 from)
     // wouldn't turn them back for Golem, and then all of the PC would crawl. And if it switches on the newer way with the big
     // boxes (40000 in cr4), Mantle wants to know.
     note_(R_CR0, 0x31); note_(R_CR3, 0); note_(R_CR4, cr4_ours()); note_(0x6000, 0x60000020);
-    note_(0x6002, 0x40000 | cr4_ours()); note_(0x6004, 0x11); note_(0x6006, 0);
+    note_(0x6002, 0x40000 | CR4_NOT_YOURS | cr4_ours()); note_(0x6004, 0x11); note_(0x6006, 0);
     note_(0x681a, 0x400); note_(R_RSP, 0); note_(R_RIP, from); note_(R_FLAGS, 2); note_(0x4824, 0);
     note_(0x4826, 0); note_(0x6822, 0);
     note_(0x482a, 0); note_(0x6824, 0); note_(0x6826, 0); note_(0x2806, 0); note_(0x2802, 0); note_(0x2800, 0xffffffffffffffff);

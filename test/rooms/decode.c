@@ -12,7 +12,7 @@ static void jump(u8*at,void*f){at[0]=0x48;at[1]=0xb8;*(u64*)(at+2)=(u64)f;at[10]
 int main(int c,char**v){
  u8*o=mmap(0,4096,7,0x22,-1,0); orders=(u64)o; jump(o+DO_READ,(void*)rd); jump(o+DO_WRITE,(void*)wr);
  u8*m=mmap((void*)BASE,SIZE-BASE,7,0x32,-1,0); if(m!=(u8*)BASE){printf("no low memory\n");return 1;}
- room_at=(u64)shadow; room_size=SIZE; boxes=(u64)page_; book[0x4816]=0x2000; book[R_LONG]=1024; srand(5); int bad_=0,done_=0,no=0;
+ room_at=(u64)shadow; room_size=SIZE; room_first=SIZE; ram_many=1; ram_at[0]=room_at; ram_from[0]=0; boxes=(u64)page_; book[0x4816]=0x2000; book[R_LONG]=1024; srand(5); int bad_=0,done_=0,no=0;
  static u8 ops[]={0x88,0x89,0x8a,0x8b,0xc6,0xc7,0x63,0x80,0x81,0x83,0x84,0x85,0x86,0x87,0xf6,0xf7,0xfe,0xff,0xa4,0xa5,0xaa,0xab,0xac,0xad,0xae,0xaf,0xa0,0xa1,0xa2,0xa3,0xf0,0xf1,0xf2,0xf3,0xf4};
  for(int t=0;t<400000&&bad_<8;t++){
   u8 code[24]; int n=0,rep=0; for(int i=0;i<17;i++)R0[i]=((u64)rand()<<40)^((u64)rand()<<20)^rand(); if(t%512==0){for(int i=DEV-4096;i<DEVE+4096;i++)before[i]=rand();for(int i=0x30000;i<0x40000;i++)before[i]=rand()>>3;}

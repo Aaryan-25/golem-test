@@ -26,6 +26,19 @@ u64 decode_sum(u64 how, u64 a, u64 b, u64 n)
     note_(R_FLAGS, f); return r;
 }
 
+// decode_over: does a piece at place x of the program go over the edge of its page? Then look up the next page as well, and
+// whether the program may touch it. 0 = it may not, and the room was told so.
+u64 decode_from_over, decode_to_over;                      // those next pages, for the two ends of a row
+u64 decode_over(u64 x, u64 to_write, u64 *over)
+{
+    *over = 0;
+    if (x % PAGE + decode_size <= PAGE) return 1;
+    x = x - x % PAGE + PAGE; if (decode_bits < 64) x = x & 0xffffffff;
+    *over = decode_find(x, to_write);
+    if (*over == NOT_THERE) { decode_no_page(x); return 0; }
+    return 1;
+}
+
 // decode_row: get the next piece of a row ready: where from, where to. 0 = one of the two isn't there, and the room was told so.
 u64 decode_page_from, decode_page_to;                      // the pages it's in now
 u64 decode_row()
@@ -37,6 +50,7 @@ u64 decode_row()
             decode_no_page(x);
             return 0;
         }
+        if (!decode_over(x, 0, &decode_from_over)) return 0;
     }
     if (k != DE_LODS) {
         u64 x = decode_line(0, decode_whole(7)); to = decode_find(x, k != DE_SCAS);
@@ -44,13 +58,14 @@ u64 decode_row()
             decode_no_page(x);
             return 0;
         }
+        if (!decode_over(x, k != DE_SCAS, &decode_to_over)) return 0;
     }
     if (k == DE_SCAS) from = to;
     decode_from = from; decode_to = to; decode_page_from = from / PAGE; decode_page_to = to / PAGE;
     if (k != DE_STOS) decode_reads = decode_mine(from);
     if (k == DE_STOS || k == DE_MOVS) decode_writes = decode_mine(to);
     if (k == DE_STOS) decode_value = decode_whole(0) & decode_mask(decode_size);
-    if (k == DE_MOVS && !decode_reads) decode_value = decode_ram(from, decode_size);
+    if (k == DE_MOVS && !decode_reads) decode_value = decode_ram(from, decode_from_over, decode_size);
     return 1;
 }
 
@@ -184,7 +199,7 @@ void decode_got(u64 v)
     }
     if (k == DE_COUNT) { u64 r = decode_sum(decode_how, decode_with, v, n); if (decode_how != 7) decode_put(decode_box, n, r); }
     if (k == DE_SWAP) { decode_value = decode_with; decode_writes = 1; decode_put(decode_box, n, v); }
-    if (k == DE_MOVS) { decode_value = v; if (!decode_writes) decode_ram_put(decode_to, n, v); }
+    if (k == DE_MOVS) { decode_value = v; if (!decode_writes) decode_ram_put(decode_to, decode_to_over, n, v); }
     if (k == DE_SCAS) decode_sum(7, decode_whole(0), v, n);
 }
 // decode_step: one of the two boxes that walk along a row: forward, or back if the room's switch for that (1024 in the flags) is
@@ -221,7 +236,8 @@ u64 decode_next()
                 }
                 // (with 16 bits, a place begins again at 0 behind its last one)
                 if (!(decode_whole(6 + (decode_kind != DE_LODS)) & decode_mask(decode_wide) & 0xfff)) return 0;
-                if (decode_kind == DE_MOVS && !decode_reads) decode_value = decode_ram(decode_from, decode_size);
+                if (decode_kind == DE_MOVS && !decode_reads) decode_value = decode_ram(decode_from, decode_from_over,
+                    decode_size);
                 return 1;
             }
             if ((decode_whole(1) & decode_mask(decode_wide)) && decode_kind != DE_SCAS) return 0;

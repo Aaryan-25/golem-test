@@ -13,7 +13,7 @@ static u64 pool(A){u64 p=(u64)malloc(b);if(!p)return 9;memset((void*)p,0xa5,b);*
 static u64 stall_(A){clock_+=a*2000;return 0;}
 static u64 when_(A){u8*t=(u8*)a;memset(t,0,16);put16(a,2026);t[2]=12;t[3]=24;t[4]=11;t[5]=clock_>>37&31;return 0;}
 // THE PENDRIVE: files in memory. bad_pen: from time to time it refuses.
-static struct {char n[200];u8*p;u64 size,there;} F_[64]; static struct {u64 slot[16];u64 f,at,dir;char n[200];} H_[4096]; static u64 hs,bad_pen;
+static struct {char n[200];u8*p;u64 size,there,wrote;} F_[64]; static struct {u64 slot[16];u64 f,at,dir;char n[200];} H_[4096]; static u64 hs,bad_pen;
 static u64 trips(void){return bad_pen&&rand()%bad_pen==0;}
 static u64 fdel(A){typeof(H_[0])*x=(void*)a;if(!x->dir)F_[x->f].there=0;return 0;}
 static u64 finfo(A){typeof(H_[0])*x=(void*)a;put64(d,480);put64(d+8,x->dir?0:F_[x->f].size);put64(d+72,x->dir?16:0);for(int q=0;q<200;q++)put16(d+80+q*2,x->n[q]);return 0;}
@@ -21,7 +21,7 @@ static u64 fset(A){typeof(H_[0])*x=(void*)a;char*m=F_[x->f].n;int l=0;for(int q=
 static u64 fread_(A){typeof(H_[0])*x=(void*)a;if(trips())return 7;
  if(x->dir){int l=strlen(x->n);while(x->at<64){u64 q=x->at++;if(F_[q].there&&!strncmp(F_[q].n,x->n,l)&&F_[q].n[l]=='\\'&&!strchr(F_[q].n+l+1,'\\')){put64(c+72,0);for(int z=0;z<100;z++)put16(c+80+z*2,F_[q].n[l+1+z]);return 0;}}put64(b,0);return 0;}
  u64 w=get64(b),s=F_[x->f].size;if(x->at>s){put64(b,0);return 7;}if(w>s-x->at)w=s-x->at;memcpy((void*)c,F_[x->f].p+x->at,w);x->at+=w;put64(b,w);return 0;}
-static u64 fwrite_(A){typeof(H_[0])*x=(void*)a;u64 w=get64(b);if(trips()){put64(b,0);return 11;}if(x->at+w>F_[x->f].size){F_[x->f].p=realloc(F_[x->f].p,x->at+w);if(x->at>F_[x->f].size)memset(F_[x->f].p+F_[x->f].size,0,x->at-F_[x->f].size);F_[x->f].size=x->at+w;}memcpy(F_[x->f].p+x->at,(void*)c,w);x->at+=w;return 0;}
+static u64 fwrite_(A){typeof(H_[0])*x=(void*)a;u64 w=get64(b);F_[x->f].wrote=1;if(trips()){put64(b,0);return 11;}if(x->at+w>F_[x->f].size){F_[x->f].p=realloc(F_[x->f].p,x->at+w);if(x->at>F_[x->f].size)memset(F_[x->f].p+F_[x->f].size,0,x->at-F_[x->f].size);F_[x->f].size=x->at+w;}memcpy(F_[x->f].p+x->at,(void*)c,w);x->at+=w;return 0;}
 static u64 fseek_(A){typeof(H_[0])*x=(void*)a;x->at=b;return 0;}
 static u64 fopen_(A){char m[200];int q=0;for(;q<199&&get16(c+q*2);q++)m[q]=(char)get16(c+q*2);m[q]=0;u64 dir=(e&16)||!strrchr(m,'.')&&strcmp(m,"mantle\\trying"),t=0;
  if(!dir){for(t=0;t<64;t++)if(F_[t].there&&!strcmp(F_[t].n,m))break;if(t==64){if(!(d>>63))return 14;for(t=0;t<64&&F_[t].there;t++);if(t==64)return 9;F_[t].there=1;F_[t].size=0;strcpy(F_[t].n,m);}}

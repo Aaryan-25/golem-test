@@ -1,0 +1,50 @@
+# Mantle against dice that learn (test/rooms/guided.sh), eight at once, until 23:20 UTC (4:50 in India). It starts when this file itself comes to main.
+name: guided
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/guided.yml"]
+permissions:
+  contents: read
+jobs:
+  guided:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        job: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/seniors/
+            !/old/
+          sparse-checkout-cone-mode: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q clang llvm lld python3
+      - name: until 23:20 UTC
+        env:
+          JOB: ${{ matrix.job }}
+        run: |
+          set +e
+          [ $((JOB % 2)) = 0 ] && export TIGHT=1
+          export W=$PWD/../work
+          mkdir -p ../row
+          # (each of the eight begins with rows of its own, or all would search in the same place)
+          python3 -c "import random; [open('../row/own%d' % i, 'wb').write(random.Random($JOB * 1000 + i).randbytes(350 * (1 + i % 12) - i % 2)) for i in range(96)]"
+          end=$(date -u -d "today 23:20" +%s); [ $((end - $(date +%s))) -gt 20400 ] && end=$(($(date +%s) + 20400))
+          left=$((end - $(date +%s))); found=0; echo "job $JOB, TIGHT=$TIGHT, $left seconds"
+          while [ $left -gt 60 ]; do
+            bash test/rooms/guided.sh ../row $left; went=$?
+            grep -E '^#[0-9]+.*(INITED|DONE)' "$W/log" | cut -c1-120
+            [ $went = 0 ] && break
+            found=1; f=$(ls -t ../row.found/* 2>/dev/null | head -1)
+            [ -z "$f" ] && { tail -30 "$W/log"; break; }                       # (it wasn't even built)
+            echo "=== THE STACK"; grep -E '^ *#[0-9]+ 0x|SUMMARY|runtime error|GUIDED|OUTSIDE' "$W/log" | grep -v 'fuzzer::\|libc' | tail -40
+            echo "=== THE ROW, as base64 ($(basename "$f"))"; base64 -w 0 "$f"; echo
+            [ $(ls ../row.found | wc -l) -ge 20 ] && break
+            left=$((end - $(date +%s)))
+          done
+          exit $found

@@ -117,7 +117,7 @@ the room's disk chip: carrying what was read and written
 *It belongs to mantle/drives/ide.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/drives/ide.c` (`ide`, `ide_answer`, `ide_box`, `ide_cable` and 8 more); `golem/tools.c` (`copy`, `fill`, `get64`, `put64`); `mantle/drives/disk.c` (`drive_`, `drive_in`, `drive_out`, `drive_there`); `mantle/making/room.c` (`room_place`, `step_over`); `mantle/walls/memory.c` (`ram`, `ram_run`); `mantle/chips/pci.c` (`pci_byte`); `mantle/drives/cd.c` (`cd_packet`); `mantle/keeping/notebook.c` (`noted`); `mantle/walls/may.c` (`may_not_write`)
+- **It uses:** `mantle/drives/ide.c` (`ide`, `ide_answer`, `ide_box`, `ide_cable` and 8 more); `golem/tools.c` (`copy`, `fill`, `get64`, `put64`); `mantle/drives/disk.c` (`drive_`, `drive_in`, `drive_out`, `drive_there`); `mantle/walls/memory.c` (`ram`, `ram_out`, `ram_run`); `mantle/making/room.c` (`room_place`, `step_over`); `mantle/chips/pci.c` (`pci_byte`); `mantle/drives/cd.c` (`cd_packet`); `mantle/keeping/notebook.c` (`noted`); `mantle/walls/may.c` (`may_not_write`)
 - **Used by:** `mantle/drives/cd.c` (`cd_end`, `cd_fill`, `cd_wrong`, `ide_through` and 2 more); `mantle/drives/orders.c` (`quick_moves`); `mantle/making/room.c` (`ide_many`)
 
 | Piece | Line | What it does |
@@ -129,8 +129,8 @@ the room's disk chip: carrying what was read and written
 | `ide_through` | 51 | data goes through the box, in either direction. |
 | `ide_many` | 68 | "take all of this to door 0" (or fetch it), many bytes with one order. Going there one by one would stop the room 256 times for each sector. So a whole piece at once, up to the end of a page of the room's memory; for the rest the order comes again by itself. |
 | `quick_moves` | 91 | everything is said: the order, the list, and "go". So do it, all at once. The list: 8 bytes for each piece: the place, how many bytes (0 = 65536), and in the last one the highest bit is on. |
-| `quick_says` | 130 | the room reads from the part that brings data into its memory by itself (DMA). |
-| `quick_told` | 137 | the room writes to it. |
+| `quick_says` | 132 | the room reads from the part that brings data into its memory by itself (DMA). |
+| `quick_told` | 139 | the room writes to it. |
 
 ## `mantle/drives/cd.c`
 

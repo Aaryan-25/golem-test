@@ -75,7 +75,8 @@ void decode_put(u64 i, u64 n, u64 v)                       // 4 bytes empty the 
 // decode_find: what the program calls place x: where is that in the room? Like room_place (mantle/making/room.c), but the answer
 // may lie outside the room's memory, and it looks if the program may write there.
 // NOT_THERE = there's nothing, or it may not; then decode_fault_ says what a real processor would tell the system.
-enum { NOT_THERE = 0x7ffffff1 };
+// (no place in any PC has that number. 7ffffff1 would be one of the last bytes of a room of 2 GB)
+enum { NOT_THERE = 0xfffffffffffff1 };
 u64 decode_fault_;
 u64 decode_find(u64 x, u64 to_write)
 {

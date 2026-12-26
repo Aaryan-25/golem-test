@@ -41,7 +41,8 @@ void step_over()
 // room_place: a program in the room has a tree of pages of its own, like the wall's: what it calls place X may lie somewhere else
 // in the room's memory. Follow the tree.
 // NOWHERE = there's nothing at X, or the tree leads out of the room.
-enum { NOWHERE = 0x7fffffff };
+// (a number that no room has a place for: the biggest room has 2 GB, so 7fffffff would be its last byte)
+enum { NOWHERE = 0xffffffffffffff };
 u64 room_place(u64 x)
 {
     if (!(noted(R_CR0) >> 31)) { if (x >= room_size) return NOWHERE; return x; }
@@ -74,14 +75,18 @@ u64 room_place(u64 x)
 // time. The order is only over when the count is at 0. 0 = there's no memory where it points.
 u64 many_bytes(u64 port, u64 bytes, u64 more)
 {
-    // a disk's sectors and a card's packets go in one piece (mantle/drives/ide.c, mantle/web/net.c)
-    if (ide_many(port, bytes, more) || net_many(port, bytes, more)) return 1;
     u64 in_ = more >> 3 & 1; u64 again = more >> 5 & 1; u64 mask = 0xffffffffffffffff;
     u64 kind = noted(0x440e) >> 7 & 7;
     if (kind == 0) mask = 0xffff;
     if (kind == 1) mask = 0xffffffff;
     u64 n = get64(boxes + 8); if (again && !(n & mask)) { step_over(); return 1; }
     u64 at = noted(0x640a); u64 v = 0; u64 where[8];
+    // May the program touch this place at all? The processor stops the room before it asks that itself. So it's asked here: or an
+    // ordinary program could let the disk write into its own system's pages. If not, the system hears of it, as on a real PC, and
+    // may bring the page; then the order comes again.
+    for (u64 i = 0; i < bytes; i++) if (decode_find(at + i, in_) == NOT_THERE) { decode_no_page(at + i); return 1; }
+    // a disk's sectors and a card's packets go in one piece (mantle/drives/ide.c, mantle/web/net.c)
+    if (ide_many(port, bytes, more) || net_many(port, bytes, more)) return 1;
     for (u64 i = 0; i < bytes; i++) {
         where[i] = room_place(at + i);
         if (where[i] >= room_size) return 0;

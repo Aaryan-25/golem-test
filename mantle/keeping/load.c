@@ -52,7 +52,12 @@ u64 load_from(u8 *path)
             || !disk_same(d, get64(was + D_MARK)))) { drive_wipe(d); fill((u8 *)drive_note(d), 0, D_STEP); cd_gone = 1; continue; }
         if (d == DRIVE_CD && !from_cd) continue;
         // (a shared folder has gone on without this room: mantle/drives/shared.c)
-        if (d == DRIVE_SHARED) { shared_put(name, get64(was + D_MARK)); continue; }
+        // (and if it stays unplugged, its fingerprint stays in the note: or the next save of this room would no longer know that
+        // the folder is another one now, and plug it in under a system that still remembers the old one)
+        if (d == DRIVE_SHARED) {
+            if (!shared_put(name, get64(was + D_MARK))) put64(drive_note(d) + D_MARK, get64(was + D_MARK));
+            continue;
+        }
         good_ = disk_put(name) && drive_(d, D_AT) && drive_(d, D_SIZE) == get64(was + D_SIZE)
             && !(from_cd && d == DRIVE_CD && !disk_same(d, get64(was + D_MARK)));
         if (good_ && d == DRIVE_DISK && !disk_same(d, get64(was + D_MARK))) {

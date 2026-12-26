@@ -194,7 +194,7 @@ The room's boxes (the processor's registers) lie in its note while it stands sti
 ```
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/chips/chips.c` (`beats`, `chip`, `chip_put`, `is_over` and 4 more); `mantle/chips/apic.c` (`apic_due`, `apic_holds`, `apic_rings`, `apic_told` and 2 more); `golem/tools.c` (`get32`, `get64`, `put32`, `put64`); `mantle/chips/numbers.c` (`kinds_told`, `number_says`, `number_told`, `switch_told`); `mantle/keeping/notebook.c` (`note_`, `noted`, `outside_over`, `what_says`); `mantle/chips/parts.c` (`port_in`, `port_out`, `processor_says`); `mantle/making/lie.c` (`lie_answers`, `lie_comes`, `lie_goes`); `mantle/bios/bios.c` (`bios_again`, `bios_called`); `mantle/chips/plugs.c` (`plugs_beat`, `plugs_outside`); and 7 other scripts
+- **It uses:** `mantle/chips/chips.c` (`beats`, `chip`, `chip_put`, `is_over` and 4 more); `mantle/chips/apic.c` (`apic_due`, `apic_holds`, `apic_rings`, `apic_told` and 2 more); `golem/tools.c` (`get32`, `get64`, `put32`, `put64`); `mantle/chips/numbers.c` (`kinds_told`, `number_says`, `number_told`, `switch_told`); `mantle/keeping/notebook.c` (`note_`, `noted`, `outside_over`, `what_says`); `mantle/chips/parts.c` (`port_in`, `port_out`, `processor_says`); `mantle/making/lie.c` (`lie_answers`, `lie_comes`, `lie_goes`); `mantle/bios/bios.c` (`bios_again`, `bios_called`); `mantle/chips/decode.c` (`decode_find`, `decode_no_page`); and 8 other scripts
 - **Used by:** `mantle/drives/carry.c` (`room_place`, `step_over`); `mantle/making/run.c` (`answer_room`, `tell_room`); `mantle/web/net.c` (`room_place`, `step_over`); `mantle/bios/bios.c` (`step_over`); `mantle/bios/disks.c` (`room_place`); `mantle/bios/tools.c` (`room_place`); `mantle/walls/broken.c` (`answer_room`)
 - **It keeps:** `broken_row`, `broken_says`, `calls_nmi`; `stops_for` (how often a room stopped for which reason); `waits_for_it` (1 = the processor was asked); `plugs_last`; `holds_was`
 
@@ -203,13 +203,13 @@ The room's boxes (the processor's registers) lie in its note while it stands sti
 | `fault` | 14 | tell the room that its order was wrong, as a real processor does. 6 = "there's no such order", 13 = "you may not" (that one comes with a number, 0; but not while the processor is still as in 1981, with 16 bits). |
 | `surprised` | 24 | the room made one of the two mistakes that Mantle tells it about itself (mantle/keeping/notebook.c says why). 17 = "that place isn't at a whole number"; 1 = "you wanted to be told at each step, or at this place". |
 | `step_over` | 35 | the order that stopped it is done; go to the next one. (Some orders say "no interrupts during the next one". That was this one, so it's over. And a program that wants to be told at each step hears of this one too, as on a real PC.) |
-| `room_place` | 45 | a program in the room has a tree of pages of its own, like the wall's: what it calls place X may lie somewhere else in the room's memory. Follow the tree. NOWHERE = there's nothing at X, or the tree leads out of the room. |
-| `many_bytes` | 75 | "send all of this to a port", or fetch: one piece each time. The order is only over when the count is at 0. 0 = there's no memory where it points. |
-| `broken` | 116 | the processor says that a part of the PC is broken (its handbook: machine check). It keeps notes about that in a few rows, one for each kind of part; the first one with something in it is kept here, to be said. Then its flag "I'm just telling" goes back to 0: |
-| `answer_room` | 135 | the room stopped. Find out why, do what it wanted, and say whether it may go on. 0 = it's over. |
-| `next_told` | 239 | which number would the processor be told now? NOBODY = none. (First the old chips, if their wire gets through; then the newer one: mantle/chips/apic.c.) |
-| `take_told` | 252 | the room got its interrupt. |
-| `tell_room` | 263 | before the room goes on: is there an interrupt for it, and may it be told now? |
+| `room_place` | 46 | a program in the room has a tree of pages of its own, like the wall's: what it calls place X may lie somewhere else in the room's memory. Follow the tree. NOWHERE = there's nothing at X, or the tree leads out of the room. |
+| `many_bytes` | 76 | "send all of this to a port", or fetch: one piece each time. The order is only over when the count is at 0. 0 = there's no memory where it points. |
+| `broken` | 121 | the processor says that a part of the PC is broken (its handbook: machine check). It keeps notes about that in a few rows, one for each kind of part; the first one with something in it is kept here, to be said. Then its flag "I'm just telling" goes back to 0: |
+| `answer_room` | 140 | the room stopped. Find out why, do what it wanted, and say whether it may go on. 0 = it's over. |
+| `next_told` | 244 | which number would the processor be told now? NOBODY = none. (First the old chips, if their wire gets through; then the newer one: mantle/chips/apic.c.) |
+| `take_told` | 257 | the room got its interrupt. |
+| `tell_room` | 268 | before the room goes on: is there an interrupt for it, and may it be told now? |
 
 ## `mantle/making/run.c`
 

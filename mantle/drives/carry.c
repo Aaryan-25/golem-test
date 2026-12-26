@@ -106,8 +106,10 @@ void quick_moves(u64 c)
         fine = does == QUICK_READ && ide(c, I_GO) >> 3 & 1 && n <= end && first <= end - n;
     }
     for (u64 i = 0; fine && left && i < 8192; i++) {
-        if (at + 8 > room_size) { fine = 0; break; }
-        u64 l = get64(ram(at)); u64 p = l & 0xfffffffe; u64 k = l >> 32 & 0xfffe; if (!k) k = 65536;
+        // (a line may begin 4 bytes before the end of a piece of the room's memory. Its second half is on the next piece then,
+        // and what lies right behind this one isn't the room's)
+        u8 line[8]; if (!ram_out(at, line, 8)) { fine = 0; break; }
+        u64 l = get64((u64)line); u64 p = l & 0xfffffffe; u64 k = l >> 32 & 0xfffe; if (!k) k = 65536;
         if (k > left) k = left;
         if (p >= room_size || k > room_size - p) { fine = 0; break; }
         while (fine && k) {  // (one piece of the list may lie across two pieces of the room's memory)

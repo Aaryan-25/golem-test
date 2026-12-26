@@ -252,6 +252,9 @@ u64 net_attack_newer(u64 seed, u64 many)
         return 0;
     }
     fill(fence, 0x5a, NASTY_ROOM + 131072); room_at = (u64)fence + 65536; room_size = NASTY_ROOM;
+    // (its memory is one single piece. ram() asks these, and so does the card)
+    u64 first_was = room_first; u64 many_was = ram_many; u64 piece_was = ram_at[0]; u64 from_was = ram_from[0];
+    room_first = room_size; ram_many = 1; ram_at[0] = room_at; ram_from[0] = 0;
     fill((u8 *)room_at, 0, NASTY_ROOM);
     dice = seed * 0x9e3779b97f4a7c15 | 1; door_cut = 1; outer_on = 1; our_ip_ = 0xc0a80132;
     way_ip = 0xc0a80101; names_ip = way_ip; pci_start(); card_start(); nasty_ready();
@@ -296,7 +299,8 @@ u64 net_attack_newer(u64 seed, u64 many)
     show((u8 *)"        "); show_number(sent); show((u8 *)" packets went out, "); show_number(cut);
     show((u8 *)" times a big one was cut, "); show_number(came); show_line((u8 *)" came in");
     if (!sent || !came || !cut) { fine = 0; bad((u8 *)"but then nothing was tried"); }
-    nettest_end(); room_at = at_was; room_size = size_was; give(fence); door_cut = 0; outer_on = 0;
+    nettest_end(); room_at = at_was; room_size = size_was; room_first = first_was; ram_many = many_was;
+    ram_at[0] = piece_was; ram_from[0] = from_was; give(fence); door_cut = 0; outer_on = 0;
     if (fine) good((u8 *)"the newer card holds too"); else bad((u8 *)"THE NEWER CARD DIDN'T HOLD");
     return fine;
 }

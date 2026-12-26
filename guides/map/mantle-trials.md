@@ -104,8 +104,8 @@ nasty packets against the network cards
 | `nasty_line` | 189 | put one line into the sending ring, and move its tail on. |
 | `nasty_newer` | 195 | one nasty thing to do to the newer card. |
 | `net_attack_newer` | 242 | do that many times. What lies around the card's memory must stay as it was. |
-| `net_attack` | 304 | the same for the old card and the door: broken pieces, wrong lengths, addresses that are forbidden. |
-| `net_command` | 350 | the words behind "mantle net". |
+| `net_attack` | 308 | the same for the old card and the door: broken pieces, wrong lengths, addresses that are forbidden. |
+| `net_command` | 354 | the words behind "mantle net". |
 
 ## `mantle/trials/net.c`
 

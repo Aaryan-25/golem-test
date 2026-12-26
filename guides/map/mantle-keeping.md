@@ -160,8 +160,8 @@ saves: bringing a room back
 |---|---|---|
 | `line_fits` | 14 | may a line of the saved wall lead to this place? It must lie in the room's memory, its extra memory or its disk, and nowhere else. |
 | `load_from` | 23 | the same from any file. No path (0): from the bytes at pipe_memory (mantle/walls/tricks.c gives it damaged ones that way). |
-| `load_room` | 100 | load the save that is called save_name. |
-| `load_last` | 102 | the last moment of the room with this name. |
+| `load_room` | 105 | load the save that is called save_name. |
+| `load_last` | 107 | the last moment of the room with this name. |
 
 ## `mantle/keeping/note.c`
 

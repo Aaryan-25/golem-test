@@ -3,7 +3,7 @@
 True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-10 scripts, 116 pieces.
+10 scripts, 117 pieces.
 
 ## `mantle/keeping/fresh.c`
 
@@ -179,7 +179,7 @@ Everything about a room besides its memory fits on one page: the note. While the
 ```
 
 - **In:** Mantle, Danger
-- **It uses:** `golem/tools.c` (`ask`, `copy`, `fill`, `get64` and 2 more); `mantle/keeping/notebook.c` (`cr4_ours`, `note_`, `noted`, `own` and 2 more); `mantle/chips/extra.c` (`extra_wipe`); `mantle/chips/look.c` (`inside`); `mantle/drives/disk.c` (`disk_wipe`); `mantle/drives/shared.c` (`shared_put`); `mantle/keeping/last.c` (`keep_end`); `mantle/walls/memory.c` (`ram_look`)
+- **It uses:** `mantle/keeping/notebook.c` (`cr4_not_yours`, `cr4_ours`, `note_`, `noted` and 3 more); `golem/tools.c` (`ask`, `copy`, `fill`, `get64` and 2 more); `mantle/chips/extra.c` (`extra_wipe`); `mantle/chips/look.c` (`inside`); `mantle/drives/disk.c` (`disk_wipe`); `mantle/drives/shared.c` (`shared_put`); `mantle/keeping/last.c` (`keep_end`); `mantle/walls/memory.c` (`ram_look`)
 - **Used by:** `mantle/keeping/load.c` (`note_mark`, `note_new`, `note_open`, `note_wipe` and 2 more); `mantle/keeping/saves.c` (`empty_page_`, `note_mark`, `of_disk`, `of_extra`); `mantle/making/run.c` (`book_to_note`, `note_new`, `note_to_book`, `note_wipe`); `mantle/drives/back.c` (`note_new`, `note_open`, `note_wipe`); `mantle/walls/wishes.c` (`all_marks`, `of_disk`, `of_extra`); `mantle/drives/big.c` (`marks_first`, `marks_on`); `mantle/drives/sweep.c` (`marks_first`, `marks_on`); `mantle/keeping/pipe.c` (`marks_first`, `marks_on`); `mantle/keeping/swap.c` (`of_disk`, `of_extra`); and 15 other scripts
 - **It keeps:** `book_lines`
 
@@ -215,7 +215,7 @@ The processor keeps a notebook for each room (it's called a VMCS): one page, whi
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`copy`, `fill`, `get16`, `get32` and 4 more); `mantle/chips/look.c` (`exact`, `inside`, `may`); `mantle/chips/extra.c` (`extra`); `mantle/chips/orders.c` (`order`); `mantle/walls/memory.c` (`page_new`)
-- **Used by:** `mantle/making/run.c` (`engine_start`, `engine_stop`, `note_`, `noted` and 5 more); `mantle/chips/numbers.c` (`cr4_ours`, `note_`, `noted`, `own` and 3 more); `mantle/keeping/note.c` (`cr4_ours`, `note_`, `noted`, `own` and 2 more); `mantle/making/uefi.c` (`note_`, `noted`, `wall_forget`, `write_part` and 1 more); `mantle/bios/bios.c` (`note_`, `noted`, `write_part`, `write_room`); `mantle/making/room.c` (`note_`, `noted`, `outside_over`, `what_says`); `mantle/chips/parts.c` (`noted`, `own`, `what_says`); `mantle/view/show.c` (`noted`, `wall_forget`, `wall_notes`); `mantle/bios/keys.c` (`note_`, `noted`); and 23 other scripts
+- **Used by:** `mantle/making/run.c` (`engine_start`, `engine_stop`, `note_`, `noted` and 5 more); `mantle/chips/numbers.c` (`cr4_not_yours`, `cr4_ours`, `note_`, `noted` and 4 more); `mantle/keeping/note.c` (`cr4_not_yours`, `cr4_ours`, `note_`, `noted` and 3 more); `mantle/making/uefi.c` (`note_`, `noted`, `wall_forget`, `write_part` and 1 more); `mantle/bios/bios.c` (`note_`, `noted`, `write_part`, `write_room`); `mantle/making/room.c` (`note_`, `noted`, `outside_over`, `what_says`); `mantle/chips/parts.c` (`noted`, `own`, `what_says`); `mantle/view/show.c` (`noted`, `wall_forget`, `wall_notes`); `mantle/bios/keys.c` (`note_`, `noted`); and 23 other scripts
 - **It keeps:** `has_kinds`; `notebook`, `engine` (the two pages the processor works with); `lists_were`; `my_list`, `my_task`; `cr0_was`, `cr4_was`, `engine_on`; `task_line`; `my_big`, `golems_big`, `kinds_big`, `kinds_was`; `free_numbers`; `timer_step`, `can_rest`; `cr4_in` (the third row of main switches while the engine is on); `ran` (the room ran before with this notebook. The first time has an order of its own); `has_timer`
 
 | Piece | Line | What it does |
@@ -231,16 +231,17 @@ The processor keeps a notebook for each room (it's called a VMCS): one page, whi
 | `engine_stop` | 83 | switch it off, and put everything back as the firmware had it. |
 | `write_golem` | 96 | how everything must be when the processor comes back to us: exactly as it is now. |
 | `write_part` | 114 | one of the room's memory parts: which one (0 es, 1 cs, 2 ss, 3 ds, 4 fs, 5 gs, 6 ldt, 7 task), where it begins, how long, of which kind. |
-| `write_room` | 126 | a room as simple as can be: all of its memory in one piece, 32 bits, starting at the place "from". |
-| `outside_one_step` | 148 | wake me after the room's next step. 0 = this processor can't. |
-| `outside_over` | 150 | the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away. |
-| `free_number` | 160 | this number the room may read and change by itself. Only ones that are the room's own while it runs, and where the processor itself refuses nonsense. |
-| `wall_notes` | 175 | can the processor write into each line of the wall "the room wrote on this page" (bit 200 hex)? Then nobody has to compare everything to find out what changed (mantle/view/card.c). |
-| `wall_word` | 177 | how the processor should use our wall: where it is, how many floors it has. |
-| `wall_big` | 180 | does the processor know lines for 2 MB in the wall? |
-| `write_switches` | 182 | what stops the room, and what it may do alone. Each processor says itself which switches it has. |
-| `wall_forget` | 216 | the wall was changed: the processor shall forget what it remembers about it. |
-| `trees_forget` | 224 | the wall was changed: the processor must forget what it remembered about it. |
+| `cr4_not_yours` | 125 | that number. (Not an enum: GitHub's compiler cuts those off at 32 bits.) |
+| `write_room` | 127 | a room as simple as can be: all of its memory in one piece, 32 bits, starting at the place "from". |
+| `outside_one_step` | 149 | wake me after the room's next step. 0 = this processor can't. |
+| `outside_over` | 151 | the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away. |
+| `free_number` | 161 | this number the room may read and change by itself. Only ones that are the room's own while it runs, and where the processor itself refuses nonsense. |
+| `wall_notes` | 176 | can the processor write into each line of the wall "the room wrote on this page" (bit 200 hex)? Then nobody has to compare everything to find out what changed (mantle/view/card.c). |
+| `wall_word` | 178 | how the processor should use our wall: where it is, how many floors it has. |
+| `wall_big` | 181 | does the processor know lines for 2 MB in the wall? |
+| `write_switches` | 183 | what stops the room, and what it may do alone. Each processor says itself which switches it has. |
+| `wall_forget` | 217 | the wall was changed: the processor shall forget what it remembers about it. |
+| `trees_forget` | 225 | the wall was changed: the processor must forget what it remembered about it. |
 
 ## `mantle/keeping/pipe.c`
 

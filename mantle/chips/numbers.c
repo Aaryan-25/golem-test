@@ -264,7 +264,7 @@ u64 switch_told(u64 more)                                  // 0 = Mantle doesn't
     if (row == 4) {
         // (a switch that this processor hasn't got)
         u64 longs = noted(R_LONG) >> 10 & 1; u64 more_ = cr4_ours();
-        if (v & CR4_NOT_YOURS || v & (inside(N_CR4_MAY) ^ 0xffffffffffffffff)) return 2;
+        if (v & cr4_not_yours() || v & (inside(N_CR4_MAY) ^ 0xffffffffffffffff)) return 2;
         if ((v >> 17 & 1 && !longs) || (longs && !(v & 32)) || (v >> 18 & 1 && !kinds_big)) return 2;
         if (is >> 31 && !longs && v & 32 && !trees_note()) return 2;
         note_(0x6006, v); note_(R_CR4, v | more_); big_rule(); trees_forget(); return 1;

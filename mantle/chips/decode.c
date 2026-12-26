@@ -74,9 +74,10 @@ void decode_put(u64 i, u64 n, u64 v)                       // 4 bytes empty the 
 
 // decode_find: what the program calls place x: where is that in the room? Like room_place (mantle/making/room.c), but the answer
 // may lie outside the room's memory, and it looks if the program may write there.
-// NOT_THERE = there's nothing, or it may not; then decode_fault_ says what a real processor would tell the system.
+// not_there() = there's nothing, or it may not; then decode_fault_ says what a real processor would tell the system.
 // (no place in any PC has that number. 7ffffff1 would be one of the last bytes of a room of 2 GB)
-enum { NOT_THERE = 0xfffffffffffff1 };
+// not_there: that number. (Not an enum: GitHub's compiler cuts those off at 32 bits.)
+u64 not_there() { return 0xfffffffffffff1; }
 u64 decode_fault_;
 u64 decode_find(u64 x, u64 to_write)
 {
@@ -93,12 +94,12 @@ u64 decode_find(u64 x, u64 to_write)
     while (floors) {
         floors--; u64 low_ = 12 + floors * bits;
         u64 p = at + (x >> low_ & (((u64)1 << bits) - 1)) * each;
-        if (p + each > room_size) return NOT_THERE;
-        u64 l = 0; if (each == 4) l = get32(ram(p)); else l = get64(ram(p)); if (!(l & 1)) return NOT_THERE;
+        if (p + each > room_size) return not_there();
+        u64 l = 0; if (each == 4) l = get32(ram(p)); else l = get64(ram(p)); if (!(l & 1)) return not_there();
         // (the four numbers at the top of the old tree with three floors say nothing about what may be done)
         if (!(old_top && floors == 2) && ((to_write && !(l & 2) && (user || noted(R_CR0) >> 16 & 1)) || (user && !(l & 4)))) {
             decode_fault_ = decode_fault_ | 1;
-            return NOT_THERE;
+            return not_there();
         }
         at = l & 0xffffffffff000;
         if (!floors || (floors < 3 && l >> 7 & 1)) {
@@ -106,7 +107,7 @@ u64 decode_find(u64 x, u64 to_write)
             return (at & (page ^ 0xffffffffff000)) + (x & page);
         }
     }
-    return NOT_THERE;
+    return not_there();
 }
 // decode_no_page: tell the room's system "there's no page at x", as a real processor does. Then it can bring one, and the order
 // is tried again.

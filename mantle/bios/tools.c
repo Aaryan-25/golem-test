@@ -28,7 +28,7 @@ u8 nothing_[8];
 u8 *spot(u64 x)
 {
     u64 p = room_place(x & 0xffffffff);
-    if (p == NOWHERE) {
+    if (p == nowhere()) {
         fill(nothing_, 255, 8);
         return nothing_;
     }

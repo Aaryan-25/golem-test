@@ -18,7 +18,7 @@ int main(int n,char**v){
  if(w==1){ // 32 bits, two floors: the program's page 7ff000 is named by the last line of the room's last page
   u64 last=room_size-4096; nb[R_CR0]=0x80010031;nb[0x2806]=0;nb[R_CR3]=0x10000;nb[R_CR4]=0;nb[0x4818]=0xc093; put32(ram(0x10004),last|7); put32(ram(last+1023*4),0x30007);
   if(room_place(0x7ff010)!=0x30010){puts("room_place doesn't find it");bad=1;} if(decode_find(0x7ff010,1)!=0x30010){puts("decode_find doesn't find it");bad=1;}
-  put32(ram(0x10004),room_size|7); if(room_place(0x7ff010)!=NOWHERE||decode_find(0x7ff010,0)!=NOT_THERE){puts("a table outside the room was read");bad=1;}
+  put32(ram(0x10004),room_size|7); if(room_place(0x7ff010)!=nowhere()||decode_find(0x7ff010,0)!=not_there()){puts("a table outside the room was read");bad=1;}
   puts(bad?"a page that is there counts as not there":"the last line of the last page counts"); return bad; }
  if(w==2){ // 1: broken while it rests. 2: broken just when going in. 3: only the PC's own call (NMI). 0: the timer
   for(breaks=0;breaks<4;breaks++){ ended=E_NONE; can_rest=1; nb[0x4818]=0xc093;nb[NOT_NOW]=0;nb[PUT_IN]=0; num[num_at(0x17a)]=4; if(!rest_inside()){puts("it didn't rest");return 2;}

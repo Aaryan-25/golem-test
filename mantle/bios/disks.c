@@ -52,7 +52,7 @@ u64 disk_moves(u64 d, u64 how, u64 first, u64 n, u64 to)
         u8 s[2048]; u64 done = 0; if (how == 2 && !drive_out(d, (first + i) * one, s, one)) return 0;
         while (done < one) {                               // (a sector may lie across two pages, and those may be anywhere)
             u64 x = (to + i * one + done) & 0xffffffff; u64 piece = PAGE - x % PAGE; if (piece > one - done) piece = one - done;
-            u64 p = room_place(x); if (p == NOWHERE || p + piece > room_size) return 0;
+            u64 p = room_place(x); if (p == nowhere() || p + piece > room_size) return 0;
             if (how == 2) copy((u8 *)ram(p), s + done, piece); else copy(s + done, (u8 *)ram(p), piece);
             done = done + piece;
         }

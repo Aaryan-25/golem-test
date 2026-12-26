@@ -41,7 +41,7 @@ the BIOS of a room: its disks, and starting from a CD
 *It belongs to mantle/bios/tools.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/bios/tools.c` (`ah`, `ah_put`, `al`, `al_put` and 12 more); `mantle/drives/disk.c` (`disk_`, `drive_`, `drive_in`, `drive_one` and 3 more); `golem/tools.c` (`copy`, `get16`, `get32`, `same_bytes`); `mantle/making/room.c` (`room_place`); `mantle/walls/may.c` (`may_not_write`); `mantle/walls/memory.c` (`ram`)
+- **It uses:** `mantle/bios/tools.c` (`ah`, `ah_put`, `al`, `al_put` and 12 more); `mantle/drives/disk.c` (`disk_`, `drive_`, `drive_in`, `drive_one` and 3 more); `golem/tools.c` (`copy`, `get16`, `get32`, `same_bytes`); `mantle/making/room.c` (`nowhere`, `room_place`); `mantle/walls/may.c` (`may_not_write`); `mantle/walls/memory.c` (`ram`)
 - **Used by:** `mantle/bios/bios.c` (`call_disk`, `cd_floppy`, `cd_start_look`, `drive_number` and 1 more); `mantle/keeping/load.c` (`cd_floppy`); `mantle/walls/wishes.c` (`drive_number`)
 - **It keeps:** `cd_first`, `cd_many`, `cd_to`, `cd_how`
 
@@ -146,7 +146,7 @@ EVERY PLACE THE ROOM NAMES IS LOOKED AT FIRST: peek and poke only ever touch the
 Which kind of room it is, is in its note: 2 = one with this BIOS.
 
 - **In:** Mantle, Danger
-- **It uses:** `golem/tools.c` (`fill`, `get64`, `put64`); `mantle/keeping/notebook.c` (`note_`, `noted`); `mantle/making/room.c` (`room_place`); `mantle/walls/memory.c` (`ram`)
+- **It uses:** `golem/tools.c` (`fill`, `get64`, `put64`); `mantle/keeping/notebook.c` (`note_`, `noted`); `mantle/making/room.c` (`nowhere`, `room_place`); `mantle/walls/memory.c` (`ram`)
 - **Used by:** `mantle/bios/screen.c` (`ah`, `al`, `al_put`, `cursor_shows` and 15 more); `mantle/bios/disks.c` (`ah`, `ah_put`, `al`, `al_put` and 12 more); `mantle/bios/keys.c` (`ah`, `ah_put`, `al`, `al_put` and 12 more); `mantle/bios/pc.c` (`ah`, `ah_put`, `al`, `al_put` and 8 more); `mantle/bios/bios.c` (`ah`, `ah_put`, `al`, `low` and 7 more); `mantle/trials/tries.c` (`pad2`); `mantle/walls/wishes.c` (`part_real`)
 - **It keeps:** `nothing_`
 

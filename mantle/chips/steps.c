@@ -35,7 +35,7 @@ u64 decode_over(u64 x, u64 to_write, u64 *over)
     if (x % PAGE + decode_size <= PAGE) return 1;
     x = x - x % PAGE + PAGE; if (decode_bits < 64) x = x & 0xffffffff;
     *over = decode_find(x, to_write);
-    if (*over == NOT_THERE) { decode_no_page(x); return 0; }
+    if (*over == not_there()) { decode_no_page(x); return 0; }
     return 1;
 }
 
@@ -46,7 +46,7 @@ u64 decode_row()
     decode_reads = 0; decode_writes = 0; u64 from = 0; u64 to = 0; u64 k = decode_kind;
     if (k == DE_MOVS || k == DE_LODS) {
         u64 x = decode_line(decode_seg, decode_whole(6)); from = decode_find(x, 0);
-        if (from == NOT_THERE) {
+        if (from == not_there()) {
             decode_no_page(x);
             return 0;
         }
@@ -54,7 +54,7 @@ u64 decode_row()
     }
     if (k != DE_LODS) {
         u64 x = decode_line(0, decode_whole(7)); to = decode_find(x, k != DE_SCAS);
-        if (to == NOT_THERE) {
+        if (to == not_there()) {
             decode_no_page(x);
             return 0;
         }
@@ -94,7 +94,7 @@ u64 decode(u64 first, u64 last)
     u64 got = 0;
     while (got < 15) {
         u64 p = decode_find(at + got, 0);
-        if (p == NOT_THERE) break;
+        if (p == not_there()) break;
         u64 piece = PAGE - (at + got) % PAGE;
         if (piece > 15 - got) piece = 15 - got;
         u64 lies = decode_code(p, &piece);
@@ -181,7 +181,7 @@ u64 decode(u64 first, u64 last)
     if (decode_bad || decode_n > got) return 0;
     if (decode_later) decode_from = decode_from + noted(R_RIP) + decode_n;
     decode_from = decode_find(decode_line(decode_seg, decode_from), 0);
-    if (decode_from == NOT_THERE || !decode_mine(decode_from)) return 0;
+    if (decode_from == not_there() || !decode_mine(decode_from)) return 0;
     decode_to = decode_from; decode_kind = kind; decode_reads = kind != DE_STORE;
     if (kind == DE_STORE) { decode_writes = 1; decode_value = decode_with; }
     return 1;

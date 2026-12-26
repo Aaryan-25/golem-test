@@ -40,12 +40,13 @@ void step_over()
 }
 // room_place: a program in the room has a tree of pages of its own, like the wall's: what it calls place X may lie somewhere else
 // in the room's memory. Follow the tree.
-// NOWHERE = there's nothing at X, or the tree leads out of the room.
+// nowhere() = there's nothing at X, or the tree leads out of the room.
 // (a number that no room has a place for: the biggest room has 2 GB, so 7fffffff would be its last byte)
-enum { NOWHERE = 0xffffffffffffff };
+// nowhere: that number. (Not an enum: GitHub's compiler cuts those off at 32 bits.)
+u64 nowhere() { return 0xffffffffffffff; }
 u64 room_place(u64 x)
 {
-    if (!(noted(R_CR0) >> 31)) { if (x >= room_size) return NOWHERE; return x; }
+    if (!(noted(R_CR0) >> 31)) { if (x >= room_size) return nowhere(); return x; }
     u64 floors = 4; u64 bits = 9; u64 wide = 8;
     if (!(noted(R_LONG) >> 10 & 1)) {
         x = x & 0xffffffff;
@@ -56,18 +57,18 @@ u64 room_place(u64 x)
     u64 at = noted(R_CR3) & 0xffffffffff000; if (floors == 3) at = noted(R_CR3) & 0xffffffe0;
     while (floors) {
         floors--; u64 low = 12 + floors * bits; u64 p = at + (x >> low & ((1 << bits) - 1)) * wide;
-        if (p + wide > room_size) return NOWHERE;
+        if (p + wide > room_size) return nowhere();
         u64 l = 0;
         if (wide == 4) l = get32(ram(p)); else l = get64(ram(p));
-        if (!(l & 1)) return NOWHERE;
+        if (!(l & 1)) return nowhere();
         at = l & 0xffffffffff000;
         if (!floors || (floors < 3 && l >> 7 & 1)) {
             u64 page = ((u64)1 << low) - 1; at = (at & (page ^ 0xffffffffff000)) + (x & page);
-            if (at + 4 > room_size) return NOWHERE;
+            if (at + 4 > room_size) return nowhere();
             return at;
         }
     }
-    return NOWHERE;
+    return nowhere();
 }
 // (Each byte's place is looked up by itself: they may lie on two pages, and those may be anywhere. All of them before the first
 // is written: that one could change the room's tree of pages.)
@@ -84,7 +85,7 @@ u64 many_bytes(u64 port, u64 bytes, u64 more)
     // May the program touch this place at all? The processor stops the room before it asks that itself. So it's asked here: or an
     // ordinary program could let the disk write into its own system's pages. If not, the system hears of it, as on a real PC, and
     // may bring the page; then the order comes again.
-    for (u64 i = 0; i < bytes; i++) if (decode_find(at + i, in_) == NOT_THERE) { decode_no_page(at + i); return 1; }
+    for (u64 i = 0; i < bytes; i++) if (decode_find(at + i, in_) == not_there()) { decode_no_page(at + i); return 1; }
     // a disk's sectors and a card's packets go in one piece (mantle/drives/ide.c, mantle/web/net.c)
     if (ide_many(port, bytes, more) || net_many(port, bytes, more)) return 1;
     for (u64 i = 0; i < bytes; i++) {

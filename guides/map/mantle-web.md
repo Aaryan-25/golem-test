@@ -75,10 +75,10 @@ NOTHING THE ROOM SAYS IS BELIEVED. Every place in the room's memory goes through
 | `card_asks_phy` | 109 | the room asks that chip something through the card. |
 | `card_reset` | 127 | as after switching on. (Its number, and whether it's there, stay.) |
 | `card_sum` | 136 | put a check sum in: over the bytes from "from" to "end" (0 = to the end of the packet), into the two bytes at "at". |
-| `card_sends` | 145 | the packet (or one of the pieces it's cut into) is whole: finish it, and out with it. |
-| `card_adds` | 178 | this piece of the room's memory belongs to the packet. When it's to be cut, each time a piece is full it goes out, and the next one begins with the same head. |
-| `card_ring` | 204 | where is this ring? The answer is its place in the ROOM's memory, and ring_many says how many lines it has. 0 = there's none, or it's nonsense. Each line is asked for with ram() on its own. (A line can't lie across two pieces: |
-| `card_works` | 214 | send what the room has put on its list, at most so much at once. |
+| `card_sends` | 146 | the packet (or one of the pieces it's cut into) is whole: finish it, and out with it. |
+| `card_adds` | 179 | this piece of the room's memory belongs to the packet. When it's to be cut, each time a piece is full it goes out, and the next one begins with the same head. |
+| `card_ring` | 205 | where is this ring? The answer is its place in the ROOM's memory, and ring_many says how many lines it has. 0 = there's none, or it's nonsense. Each line is asked for with ram() on its own. (A line can't lie across two pieces: |
+| `card_works` | 215 | send what the room has put on its list, at most so much at once. |
 
 ## `mantle/web/e1000in.c`
 

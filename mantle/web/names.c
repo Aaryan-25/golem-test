@@ -140,6 +140,9 @@ void ask_came(u64 i, u8 *d, u64 n)
         }
         k = k + size; left--;
     }
+    // Nothing to tell? Then always say "there's no such name". Otherwise the room could find out which things are in the home
+    // network (the list still says what it really was)
+    if (!many && !how) how = 3;
     if (!home && !how) name_keeps(q, q_long[i], ips, many, life);
     q_on[i] = 0; q_many--; ask_answers(q_from[i], q_port[i], q_as[i], q_its[i], q, q_long[i], how, ips, many); log_must();
     log_add((u8 *)"name  "); log_add(ask_name_); log_add((u8 *)"  is");

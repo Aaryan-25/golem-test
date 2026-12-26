@@ -135,7 +135,8 @@ void card_reset()
 // card_sum: put a check sum in: over the bytes from "from" to "end" (0 = to the end of the packet), into the two bytes at "at".
 void card_sum(u8 *f, u64 n, u64 from, u64 at, u64 end)
 {
-    if (at + 2 > n) return;
+    // (a save written by hand can say any length: more than a packet holds is never counted, or we'd read Golem's own memory)
+    if (at + 2 > n || n > FRAME_MOST) return;
     if (end && end < n) n = end + 1;
     if (from < n) net_two_put(f + at, door_sum_end(door_sum(f + from, n - from, 0)));
 }

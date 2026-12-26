@@ -17,7 +17,7 @@ His order, 01:23: copy Golem 6 and QEMU into golem-test, learn why QEMU is secur
 
 ## Known and open (his choice)
 
-- **Names at home.** A room with internet asks for a name: if it's a thing in your home network the answer is "nothing" (code 0), if it doesn't exist, "no such name" (code 3). So a room can find out which things are in your home. It can't reach them. Test: attack 3.
+- **Names at home**: mended in stage 4 (notes/seniors/4-net.md). A name with nothing to tell always gets "no such name" (code 3).
 - `mantle attack tries` on the pretend PC says NO at the clock's beat, the alarm, the new year and the unknown numbers. It said the same before these changes. Whether it's Mantle or the slow pretend PC isn't known; look at it on the Dell.
 
 ## Not studied

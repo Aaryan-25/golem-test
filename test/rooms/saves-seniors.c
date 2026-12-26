@@ -44,7 +44,7 @@ int main(int n,char**v){
    pipe_memory=0; u8 was[512],is[512]; drive_out(second,5*512,was,512);
    plugs_out(0xc000,does==QUICK_READ?9:1,1); drive_out(second,5*512,is,512); int hurt=memcmp(was,is,512)!=0; loud=1;
    if(hurt){printf("%s, doing %d: WRITTEN, though it may only read\n",second?"the shared folder":"the disk",(int)does);bad=1;}
-   if(does==QUICK_READ&&memcmp(ram(0x2000),was,512)){puts("and honest reading doesn't work");bad=1;}
+   if(does==QUICK_READ&&memcmp((u8*)ram(0x2000),was,512)){puts("and honest reading doesn't work");bad=1;}
    memory_wipe();note_wipe(); }
   if(!bad)puts("nothing was written, and reading works"); return bad; }
  return 9; }

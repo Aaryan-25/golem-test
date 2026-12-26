@@ -3,7 +3,7 @@
 True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-16 scripts, 237 pieces.
+16 scripts, 238 pieces.
 
 ## `mantle/chips/apic.c`
 
@@ -236,7 +236,7 @@ decode_from and decode_to are places of the room, as the part knows them; at lea
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`get32`, `get64`, `put64`); `mantle/keeping/notebook.c` (`note_`, `noted`); `mantle/walls/memory.c` (`ram`)
-- **Used by:** `mantle/chips/steps.c` (`decode_byte`, `decode_find`, `decode_get`, `decode_line` and 10 more); `mantle/making/room.c` (`decode_find`, `decode_no_page`)
+- **Used by:** `mantle/chips/steps.c` (`decode_byte`, `decode_find`, `decode_get`, `decode_line` and 11 more); `mantle/making/room.c` (`decode_find`, `decode_no_page`, `not_there`)
 - **It keeps:** `decode_reads`, `decode_writes`, `decode_from`, `decode_to`, `decode_size`, `decode_value` (what a part needs to know); `decode_kind`; `decode_how` (which counting: 0 add 1 or 2 adc 3 sbb 4 and 5 sub 6 xor 7 cmp 8 test 9 inc 10 dec 11 not 12 neg); `decode_box`, `decode_box_size`, `decode_with`, `decode_signed`; `decode_first`, `decode_last` (the part's places); `decode_bits`, `decode_rex`, `decode_wide`, `decode_again`; `decode_seg` (which memory part it reads from); `decode_bytes`, `decode_n`, `decode_bad` (the order's bytes, and how many were read so far); `decode_fault_`; `decode_later`
 
 | Piece | Line | What it does |
@@ -248,15 +248,16 @@ decode_from and decode_to are places of the room, as the part knows them; at lea
 | `decode_whole` | 59 | the whole box with this number. |
 | `decode_get` | 61 | read a register, in the width that the order has. |
 | `decode_put` | 67 | put a number of n bytes into the room's box number i. |
-| `decode_find` | 81 | what the program calls place x: where is that in the room? Like room_place (mantle/making/room.c), but the answer may lie outside the room's memory, and it looks if the program may write there. |
-| `decode_no_page` | 113 | tell the room's system "there's no page at x", as a real processor does. Then it can bring one, and the order is tried again. |
-| `decode_byte_at` | 116 | where byte number i of a piece at p lies. If the piece goes over the edge of its page, the rest lies in another page, "over": the program's next page can be anywhere, and what lies behind p may belong to somebody else. |
-| `decode_ram` | 119 | ordinary memory of the room, for the other end of a row. Outside of it: ones, and what's written is lost. |
-| `decode_ram_put` | 132 | write to the room's memory, never beyond its end. |
-| `decode_mine` | 142 | is this the place we are here for? |
-| `decode_base` | 146 | where a memory part begins. In 64 bits only fs (4) and gs (5) count. |
-| `decode_line` | 148 | the place that the order names, with its segment. |
-| `decode_place` | 159 | which place does the order mean? Behind most orders comes a byte that says it: a place out of boxes, and a number to add. decode_later: "counted from the end of this order", which isn't known yet. |
+| `not_there` | 80 | that number. (Not an enum: GitHub's compiler cuts those off at 32 bits.) |
+| `decode_find` | 82 | what the program calls place x: where is that in the room? Like room_place (mantle/making/room.c), but the answer may lie outside the room's memory, and it looks if the program may write there. |
+| `decode_no_page` | 114 | tell the room's system "there's no page at x", as a real processor does. Then it can bring one, and the order is tried again. |
+| `decode_byte_at` | 117 | where byte number i of a piece at p lies. If the piece goes over the edge of its page, the rest lies in another page, "over": the program's next page can be anywhere, and what lies behind p may belong to somebody else. |
+| `decode_ram` | 120 | ordinary memory of the room, for the other end of a row. Outside of it: ones, and what's written is lost. |
+| `decode_ram_put` | 133 | write to the room's memory, never beyond its end. |
+| `decode_mine` | 143 | is this the place we are here for? |
+| `decode_base` | 147 | where a memory part begins. In 64 bits only fs (4) and gs (5) count. |
+| `decode_line` | 149 | the place that the order names, with its segment. |
+| `decode_place` | 160 | which place does the order mean? Behind most orders comes a byte that says it: a place out of boxes, and a number to add. decode_later: "counted from the end of this order", which isn't known yet. |
 
 ## `mantle/chips/extra.c`
 
@@ -352,7 +353,7 @@ the processor's own numbers, as the room sees them
 *It belongs to mantle/chips/chips.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/keeping/notebook.c` (`cr4_ours`, `note_`, `noted`, `own` and 3 more); `golem/tools.c` (`get32`, `get64`, `put32`, `put64`); `mantle/chips/apic.c` (`apic_base_told`, `clock_moved`, `deadline_told`); `mantle/chips/chips.c` (`chip`, `chip_put`, `room_ticks`); `mantle/chips/extra.c` (`extra`); `mantle/chips/look.c` (`inside`); `mantle/chips/orders.c` (`order`); `mantle/walls/memory.c` (`ram`)
+- **It uses:** `mantle/keeping/notebook.c` (`cr4_not_yours`, `cr4_ours`, `note_`, `noted` and 4 more); `golem/tools.c` (`get32`, `get64`, `put32`, `put64`); `mantle/chips/apic.c` (`apic_base_told`, `clock_moved`, `deadline_told`); `mantle/chips/chips.c` (`chip`, `chip_put`, `room_ticks`); `mantle/chips/extra.c` (`extra`); `mantle/chips/look.c` (`inside`); `mantle/chips/orders.c` (`order`); `mantle/walls/memory.c` (`ram`)
 - **Used by:** `mantle/making/room.c` (`kinds_told`, `number_says`, `number_told`, `switch_told`); `mantle/making/run.c` (`big_rule`, `fast_golem`, `fast_room`, `numbers_start`); `mantle/chips/apic.c` (`place_bits`); `mantle/chips/power.c` (`numbers_start`); `mantle/walls/attack.c` (`fast_number`)
 - **It keeps:** `golems_fast`; `fast_in` (1 = the room's are in the processor); `number_is` (the answer of number_says)
 
@@ -550,7 +551,7 @@ reading the room's orders: which one it is, and doing it
 *It belongs to mantle/chips/decode.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/chips/decode.c` (`decode_byte`, `decode_find`, `decode_get`, `decode_line` and 10 more); `mantle/keeping/notebook.c` (`note_`, `noted`); `golem/tools.c` (`copy`); `mantle/making/uefi.c` (`uefi_flash`); `mantle/walls/memory.c` (`ram`)
+- **It uses:** `mantle/chips/decode.c` (`decode_byte`, `decode_find`, `decode_get`, `decode_line` and 11 more); `mantle/keeping/notebook.c` (`note_`, `noted`); `golem/tools.c` (`copy`); `mantle/making/uefi.c` (`uefi_flash`); `mantle/walls/memory.c` (`ram`)
 - **Used by:** `mantle/chips/apic.c` (`decode`, `decode_got`, `decode_next`); `mantle/view/card.c` (`decode`, `decode_got`, `decode_next`); `mantle/web/e1000in.c` (`decode`, `decode_got`, `decode_next`)
 - **It keeps:** `decode_from_over`, `decode_to_over` (those next pages, for the two ends of a row); `decode_page_from`, `decode_page_to` (the pages it's in now)
 

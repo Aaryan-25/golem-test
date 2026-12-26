@@ -1,4 +1,5 @@
 // disks-seniors.c: nasty wishes to the room's disk chip and to the BIOS's disk calls, against Mantle's own scripts, built by disks-seniors.sh.  1: the quick way's list lies across two pieces of the room's memory.  2: dice on the chip in a room that may only read: its disks must stay as they are.  3: a room is saved while its shared folder is unplugged: it must stay unplugged.  4: a room of 2 GB: its last bytes aren't "nowhere".  5: an ordinary program lets the disk write into its own system's pages (INS).  6: the power goes at each single step while a disk that stays is written back: afterwards it's all old or all new. ("6 1": a big disk, in boxes)
+int fork(void); void _exit(int);
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -44,7 +45,7 @@ int main(int n,char**v){
   ide_out(0x1f6,0xe0,1);ide_out(0x1f2,1,1);ide_out(0x1f3,3,1);ide_out(0x1f4,0,1);ide_out(0x1f5,0,1);ide_out(0x1f7,0x20,1);
   u64 went=many_bytes(0x1f0,1,1<<3|1<<4); u64 next=ide_in(0x1f0,2)&255; printf("the order: %s; the room's last byte is %02x (it was 11); the disk's next byte is %02x (a0 is the first)\n",went?"over, or the room was told":"no such memory",last[0],(int)next);
   // the same with pages for the last piece: the decoder must find every byte there
-  put32((u64)big+0x10000+511*4,0x11007); put32((u64)big+0x11000+1023*4,0x7ffff007); u64 lost=0; for(u64 i=0;i<4096;i++)if(decode_find(0x7ffff000+i,0)==NOT_THERE)lost++; printf("bytes of the room's last page that count as not there: %d\n",(int)lost);
+  put32((u64)big+0x10000+511*4,0x11007); put32((u64)big+0x11000+1023*4,0x7ffff007); u64 lost=0; for(u64 i=0;i<4096;i++)if(decode_find(0x7ffff000+i,0)==not_there())lost++; printf("bytes of the room's last page that count as not there: %d\n",(int)lost);
   return last[0]!=0x11||next!=0xa0||lost; }
  if(w==5){ // pages on (32 bits), and all four belong to the room. 400000: only for the system; 401000: may only be read; 402000: the program's own; 403000: isn't there
   disk_big("mantle\\disks\\small.img",65536); may_default(); if(!attack_make(0)||!disk_put((u8*)"small.img")){puts("not made");return 2;} plugs_start(); for(int i=0;i<1024;i++)disk_sector(3)[i]=0xa0;

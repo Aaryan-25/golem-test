@@ -54,7 +54,7 @@ void book_careful()
     note_(0x4012, switches(N_ENTER, 1 << 2 | 1 << 15 | has_kinds << 14) | (noted(0x4012) & 512));
     note_(0x4826, 0); note_(0x681a, noted(0x681a) & 0xffffffff);
     note_(R_CR0, noted(R_CR0) & 0x9fffffff);
-    u64 may_ = inside(N_CR4_MAY) & (CR4_NOT_YOURS ^ 0xffffffffffffffff);
+    u64 may_ = inside(N_CR4_MAY) & (cr4_not_yours() ^ 0xffffffffffffffff);
     note_(R_CR4, (noted(R_CR4) & may_) | cr4_ours()); note_(0x6006, noted(0x6006) & may_);
     // (the big boxes: mantle/chips/chips.c)
     if (own(OWN_KINDS) & (kinds_big ^ 0xffffffffffffffff) || !(own(OWN_KINDS) & 1)

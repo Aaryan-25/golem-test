@@ -93,15 +93,22 @@ int LLVMFuzzerInitialize(int*n,char***v)
     parts_find(); plain=1;begin_();disks_();srand(1);if(!attack_save_ready())abort();plain=0; held_first=held_many;
     for(u64 i=0;i<held_many;i++){held[i].was=malloc(held[i].n);memcpy(held[i].was,held[i].p,held[i].n);} for(u64 i=0;i<parts_many;i++)carry_(parts_[i].was,parts_[i].at,parts_[i].n); return 0;
 }
+// (a file with the numbers of pages in it is damaged: 8 bytes at a time at its beginning, or in one of its lines; the mark at the end is made to fit again)
+static void hurt(char*end,u64 from,u64 line)
+{
+    for(u64 i=0;i<64;i++)if(F_[i].there&&ends_with_(F_[i].n,end)){u64 n=F_[i].size;u8*p=F_[i].p;if(n<from+8)return;F_[i].wrote=1;u64 left=(n-from-8)/line; for(u64 k=roll(3);k--;){u64 at=roll(2)||!left?roll(2)?16+roll(7)*8:roll(512)*8:from+roll(left)*line;put64((u64)p+at,roll(2)?s_():roll(600)<<32|roll(600));} put64((u64)p+n-8,all_marks(p,n-8));return;}
+}
 // FOUR KINDS OF TRIES, the first byte says which: a room as in native.c; a last moment (mantle/keeping/last.c), kept twice, damaged and loaded; a save that somebody damaged (mantle/walls/wishes.c); wild packets out of the room and from the world, for both network cards and the door (mantle/trials/nasty.c)
 static int one_save(void)
 {
-    if(attack_save_make()!=1)return 0; for(u64 z=0;z<ROUNDS;z++)room_run(20); attack_reach(); if(!wall_right())return 1; screen_draw(0); picture_draw(1); room_pause();fetching=0;if(save_room())delete(save_path(save_name)); room_end(); return 0;
+    if(attack_save_make()!=1)return 0; for(u64 z=0;z<ROUNDS;z++)room_run(20); attack_reach(); if(!wall_right())return 1; screen_draw(0); picture_draw(1); room_pause();fetching=0;if(save_room()){hurt(".room",4096,4104);newest_save();for(u64 i=saves_count();i--;)save_look(i);delete(save_path(save_name));} room_end(); return 0;
 }
 static int one_last(void)
 {
-    u8*me=(u8*)"r"; u64 made; may_default(); may_read(me); PLAIN(made=attack_make(0)); may_default(); if(!made||!disk_put((u8*)"small.img"))return 1; put64(room_note+NOTE_KIND,KIND_PC); plugs_start();
-    for(u64 k=1+roll(2);k--;){for(u64 z=0;z<8&&ROUNDS;z++)room_run(20);fetching=0;room_pause();if(keep_room(0)!=1||!room_wake())break;} room_end();
+    u8*me=(u8*)"r"; u64 made; may_default(); may_read(me); u64 stays=roll(3)==0; if(stays)put64((u64)may_next+MA_STAYS,1); PLAIN(made=attack_make(0)); may_default(); if(!made||!disk_put((u8*)"small.img"))return 1; put64(room_note+NOTE_KIND,KIND_PC); plugs_start();
+    for(u64 k=1+roll(2);k--;){for(u64 z=0;z<8&&ROUNDS;z++)room_run(20);fetching=0;room_pause();if(keep_room(0)!=1||!room_wake())break;}
+    // (sometimes what it wrote goes into the disk's own file, and the pendrive may refuse in the middle: then the rest is done the next time the disk is put in. The last moment fits only with the pieces that were there before)
+    if(stays){room_pause();bad_pen=roll(3)?0:5+roll(60);disk_goes_back();bad_pen=0;if(roll(3)==0)hurt("small.img.back.list",4096,16);if(roll(2))hurt("small.img.was.1",4096,4104);} room_end();
     // (its list: the numbers at the beginning, the note, and 16 bytes for each page. The mark at the end is made to fit again, as somebody would who knows how)
     for(u64 i=0;i<64;i++)if(F_[i].there&&ends_with_(F_[i].n,"r.last")){u64 n=F_[i].size;u8*p=F_[i].p;if(n<8200)break;F_[i].wrote=1;u64 left=(n-8200)/16; for(u64 k=roll(6);k--;){u64 h=roll(4);u64 at=h==0?16+roll(6)*8:h==1?4096+roll(512)*8:left?8192+roll(left)*16+(h&1)*8:0;u64 v=s_();if(h==2)v=roll(4)?roll(1024)*PAGE+1:of_extra()*(roll(2))+of_disk()*(roll(2))+roll(64)*PAGE+1;put64((u64)p+at,v);} if(roll(8)==0&&left)F_[i].size=n=n-16*(1+roll(left)); put64((u64)p+n-8,all_marks(p,n-8));break;}
     if(!load_last(me))return 0; if(room_wake()){for(u64 z=0;z<8&&ROUNDS;z++)room_run(20);fetching=0;if(!wall_right())return 1;screen_draw(0);room_pause();keep_room(0);} room_end(); return 0;

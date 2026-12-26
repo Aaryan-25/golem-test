@@ -1,0 +1,16 @@
+#!/bin/sh
+# shadow-apply [KEY]: make your settings real (key repeat, layout, touchpad, idle times). Runs at login too.
+g() { shadow-get "$@"; }
+k=${1:-all}
+case $k in all|kbd_*) xset r rate "$(g kbd_delay 300)" "$(g kbd_rate 30)"; setxkbmap "$(g kbd_layout us)" ;; esac
+case $k in all|touchpad*|tap)
+  for id in $(xinput list --id-only 2>/dev/null); do
+    xinput list-props "$id" 2>/dev/null | grep -q "libinput Tapping Enabled (" || continue
+    if [ "$(g touchpad on)" = on ]; then xinput enable "$id"; else xinput disable "$id"; fi
+    xinput set-prop "$id" "libinput Accel Speed" "$(g touchpad_speed 0)" 2>/dev/null
+    xinput set-prop "$id" "libinput Tapping Enabled" "$([ "$(g tap on)" = on ] && echo 1 || echo 0)" 2>/dev/null
+  done ;;
+esac
+case $k in all|idle_*) systemctl --user restart shadow-idle.service 2>/dev/null ;; esac
+case $k in all|bt_at_start) : ;; esac
+exit 0

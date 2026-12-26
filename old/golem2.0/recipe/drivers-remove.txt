@@ -1,0 +1,21 @@
+# Kernel driver folders to REMOVE. Paths are inside the kernel's driver folder.
+# "keep:" after a folder removes everything in it EXCEPT the sub-folders named.
+# Every driver a laptop card (laptops/*.txt) names is checked after this; the cook stops if one is gone.
+# Every graphics and Wi-Fi driver is kept (5 Dec: GOLEM2.0 installs onto any PC). If something stops working, delete its line here.
+
+drivers/infiniband           # data-centre networking
+drivers/net/ethernet  keep: realtek intel   # wired internet: only Realtek (the Dell and Asus) and Intel (common)
+drivers/media  keep: cec rc mc v4l2-core common usb   # TV tuners and the like; keeps CEC and remote-control (Intel graphics need them: without them i915 can't load, no screen) and the webcam's parts (usb, v4l2-core, mc, common)
+drivers/staging              # unfinished drivers
+drivers/isdn                 # old phone-line internet
+drivers/md  keep: dm-mod.* dm-crypt.*   # disk arrays (RAID); keeps only the lock's two drivers (your rooms are locked)
+drivers/target               # storage servers
+drivers/iio                  # industrial sensors
+drivers/bluetooth  keep: btusb.* btintel.* btrtl.* btmtk.* btbcm.* btqca.*   # Bluetooth: only the USB radios inside laptops (Intel, Realtek, MediaTek, Broadcom)
+fs/btrfs                     # disk formats GOLEM2.0 doesn't use
+fs/xfs
+fs/ocfs2
+fs/gfs2
+fs/nfs
+fs/ceph
+fs/smb

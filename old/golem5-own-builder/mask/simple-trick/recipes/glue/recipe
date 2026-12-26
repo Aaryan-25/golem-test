@@ -1,0 +1,8 @@
+name: glue
+version: 1
+what: Golem 5's own files (ours): /init, start-up, network, wifi, the shell's settings
+licence: ours
+source: local mask/simple-trick/glue
+needs: toybox mksh golem-init carapace dhcpcd wpa-supplicant
+build:
+cp -a . "$DEST/"

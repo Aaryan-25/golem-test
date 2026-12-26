@@ -1,0 +1,49 @@
+# THE REALM
+Shilp is a system that does only what you say, and shows you what it did. Nothing runs in the background unless you can see it on the SERVICES page, and everything that matters is written in the truth log.
+Default is deny: an app gets nothing until its zone and its settings allow it. Nothing is ever asked when an app starts.
+
+# THE ZONES
+RED: nothing allowed. No internet, no files, no USB, no camera, no sound. Everything it made is wiped when it closes. For things you do not trust.
+OFFLINE: no internet. It sees one folder only (its own, or one you choose).
+YELLOW: internet if you allow it, and only its own folder. For browsers and things that must reach out.
+GREEN: trusted. It sees your files. Internet, camera and USB still only if you allow them. The Control Panel itself runs here.
+Every app also has hard limits for memory and CPU, so no app can freeze the laptop.
+
+# THE CONTROL PANEL
+Super+Z opens it. Q and E move between the groups (SYSTEM, CONTROLS, LOOK, YOU, CODEX). Tab and Shift+Tab move between pages, or press a page's number. F finds anything.
+Changes are made on a copy first. A asks your password once and makes them real. X throws them away. Esc leaves; if changes are waiting, it asks first.
+Some things happen at once, without Apply: closing an app, sound and screen settings, quests, quick actions. Things that need admin rights ask your password each time.
+
+# KEYS
+Every key is in ~/shilp/keys.conf and on the KEYS page. No key is locked. To change one, open it, choose KEY, and press the new keys together.
+If you ever lose the Control Panel key, type shilp-panel in a terminal.
+
+# THE TRUTH LOG
+Super+T, or the TRUTH page. Plain words, kept for at least 30 days: apps opened and closed with their zone and permissions, every internet connection, files made or removed inside sandboxes, settings and key changes, locking and wrong passwords, USB, admin use, Wi-Fi.
+On the TRUTH page: / searches, D picks a day, C clears the search. Today's log updates live.
+
+# THE LOCK SCREEN
+There is no username and no box. Just type your password. Wrong tries go to the truth log.
+Closing the lid sleeps. When it wakes it is locked, unless Caps Lock was ON when you closed it.
+The veil and its sigil can be tuned, or turned plain, on the LOOK page.
+
+# THE FACES
+Shadow is pale light on the void. Negative is ink on pale paper. Super+I switches. The LOOK page chooses which one Shilp starts in, and the colours of both.
+
+# LOADOUTS
+A loadout changes many look and sound settings at once, like a set of gear. Full show, Battery saver, Quiet and Focus come with Shilp; you can save your own from what you have now. Choosing one makes changes that wait for Apply, like any other.
+
+# SAVE SLOTS
+Every time Shilp is rebuilt, the old version is kept as a save slot. If a new version misbehaves, choose an older slot to start from next time, or hold Shift while starting to pick one.
+Old slots can be deleted to free space on the pendrive. The newest three, and the one in use, can never be deleted from the panel. Deleting a slot only frees space after "Free space now".
+
+# THE RED ALERT
+The only thing that may cover your screen. It stays until you press its key enough times. What triggers it, which key, how many presses and its sound are on the ALERT page.
+
+# SERVICES
+What the system runs in the background. Yours are shown first; H shows the system's own. Each can be started, stopped or restarted after your password. Ones Shilp needs to keep you logged in are marked in red: stopping those may end your session.
+
+# IF SOMETHING BREAKS
+If the Control Panel cannot open, a red alert says so and the truth log has the reason.
+If a new version of Shilp misbehaves, restart and hold Shift to choose an older save slot.
+Your own settings live in ~/shilp: apps, keys.conf, look.conf, alerts.conf, display.conf, quests.conf and loadouts. shilp-update keeps all of them.

@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# room: the engine under mantle. It gets one room ready, runs it, and cleans up after it. systemd calls it (each room is
+# a service called room-NAME, made in parts/mantle.nix); you use `mantle`.
+#   room up NAME     check memory, get the save, connect the network, take the hardware from the mainframe
+#   room run NAME    become the virtual PC (QEMU). This step runs behind walls: see parts/mantle.nix
+#   room off NAME    press the virtual PC's power button and wait
+#   room down NAME   undo everything `up` did: hardware goes back to the mainframe, a throwaway room is thrown away
+#
+# WHERE THINGS ARE
+#   /etc/mantle/NAME      the room's settings and permissions (written by NixOS from configuration.nix)
+#   /rooms/NAME/SAVE/     one save: the room's whole disk (disk.img). On btrfs each save is a subvolume, so copying one
+#                         takes no time and no space until the two differ.
+#   /run/rooms/NAME       points to the save that runs now         /run/rooms/NAME.args   the hardware it was given
+# (${X:?} below means: stop at once if X is empty, so a clean-up line can never hit the wrong folder.)
+set -euo pipefail
+NAME=${2:?}; . "/etc/mantle/$NAME"; ROOMS=/rooms; R=$ROOMS/$NAME; RUN=/run/rooms
+say() { echo "room $NAME: $*" >&2; }
+die() { say "$*"; exit 1; }
+
+# ---- Saves: a btrfs subvolume where possible, an ordinary folder elsewhere ----------------------------------------------
+new_save()    { btrfs -q subvolume create "$1" 2>/dev/null || mkdir -p "$1"; }
+copy_save()   { btrfs -q subvolume snapshot "$1" "$2" 2>/dev/null || cp -r --reflink=auto "$1" "$2"; }
+delete_save() { # only ever a folder two steps inside /rooms
+    case "${1:?}" in "$ROOMS"/?*/?*) ;; *) die "not a save: $1" ;; esac
+    [ ! -e "$1" ] || btrfs -q subvolume delete "$1" 2>/dev/null || rm -rf "${1:?}"
+}
+
+# ---- Hardware ------------------------------------------------------------------------------------------------------------
+# give ADDRESS: hand one PCI device to vfio, the driver that only holds it for a virtual PC. The walls between devices
+# (IOMMU groups) are the PC's own: devices in one group can only be handed over together, so a shared group is refused.
+give() {
+    local d=/sys/bus/pci/devices/$1 other
+    [ -e "$d/iommu_group" ] || { say "$1 can't be handed over: this PC's device walls (VT-d / AMD-Vi) are off or missing"; return 1; }
+    for other in "$d"/iommu_group/devices/*; do
+        other=${other##*/}
+        case "$(cat "/sys/bus/pci/devices/$other/class")" in 0x0604*|0x0600*) continue ;; esac      # bridges don't count
+        case " $TAKE " in *" $other "*) ;; *) say "$1 shares its walls with $other: it can't be handed over alone"; return 1 ;; esac
+    done
+    echo vfio-pci > "$d/driver_override"
+    [ ! -e "$d/driver" ] || echo "$1" > "$d/driver/unbind"
+    echo "$1" > /sys/bus/pci/drivers_probe
+    [ "$(basename "$(readlink "$d/driver")")" = vfio-pci ]
+}
+# back ADDRESS: the mainframe gets it back, with its own driver
+back() {
+    local d=/sys/bus/pci/devices/$1; [ -e "$d" ] || return 0
+    echo > "$d/driver_override"; [ ! -e "$d/driver" ] || echo "$1" > "$d/driver/unbind"
+    echo "$1" > /sys/bus/pci/drivers_probe || true
+}
+# The PCI addresses of everything this room may have: PCI holds ids (10de:1f99); OWNS_WIFI means every Wi-Fi card.
+wanted() {
+    local id
+    for id in $PCI; do lspci -Dn -d "$id" | cut -d' ' -f1; done
+    [ "$OWNS_WIFI" != 1 ] || lspci -Dn | awk '$2 == "0280:" { print $1 }'
+}
+hardware() {
+    local a u args=""; TAKE=$(wanted | sort -u | tr '\n' ' '); : > "$RUN/$NAME.took"
+    [ -z "$TAKE" ] || modprobe vfio-pci
+    for a in $TAKE; do
+        echo "$a" >> "$RUN/$NAME.took"
+        if give "$a"; then args="$args -device vfio-pci,host=$a"
+        elif [ "$OWNS_WIFI" = 1 ]; then back "$a"; say "the Wi-Fi card stays with the mainframe; the net room uses the mainframe's connection"
+        else return 1; fi
+    done
+    # USB: by id. A camera is any USB device that says it is one (video class, 0e).
+    if [ "$CAMERA" = 1 ]; then
+        for u in /sys/bus/usb/devices/*/bInterfaceClass; do
+            [ -e "$u" ] && [ "$(cat "$u")" = 0e ] || continue; u=$(dirname "$u"); u=${u%:*}
+            USB="$USB $(cat "$u/idVendor"):$(cat "$u/idProduct")"
+        done
+    fi
+    [ -z "${USB// /}" ] || args="$args -device qemu-xhci,id=hands"
+    for u in $(tr ' ' '\n' <<< "$USB" | sort -u); do args="$args -device usb-host,bus=hands.0,vendorid=0x${u%:*},productid=0x${u#*:}"; done
+    # Sound: a pretend sound card. Without the mic permission it has no input at all.
+    if [ "$SOUND" = 1 ]; then
+        args="$args -audiodev alsa,id=snd -device ich9-intel-hda"
+        if [ "$MIC" = 1 ]; then args="$args -device hda-micro,audiodev=snd"; else args="$args -device hda-output,audiodev=snd"; fi
+    fi
+    echo "$args" > "$RUN/$NAME.args"
+}
+
+# ---- The network -----------------------------------------------------------------------------------------------------------
+# cable TAP BRIDGE [walls]: a virtual cable from the room into one of the mainframe's two switches:
+#   rooms   every room that may use the internet, and the net room. With "walls" (all but the net room) a room can only
+#           talk to the net room and the mainframe's closed door, never to another room.
+#   uplink  only the net room: its way out when it doesn't own the Wi-Fi card.
+cable() {
+    # Right after start-up NetworkManager may still be making the switches: wait for them.
+    for _ in $(seq 60); do [ ! -e "/sys/class/net/$2" ] || break; sleep 0.5; done
+    ip link delete "$1" 2>/dev/null || true
+    local queues=""; [ "$PROCESSORS" -gt 1 ] && [ "$KIND" = golem ] && queues=multi_queue
+    ip tuntap add name "$1" mode tap vnet_hdr $queues
+    ip link set "$1" master "$2" up
+    [ -z "${3:-}" ] || bridge link set dev "$1" isolated on
+}
+
+case "$1" in
+up)
+    mkdir -p "$RUN" "$R"; chmod 700 "$ROOMS"
+    # The mainframe is limited like any other room, and so are the rooms by it: it always keeps this much memory.
+    free=$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
+    [ $((free - MEMORY)) -ge "$MAINFRAME_KEEPS" ] || die "needs $MEMORY MB, but only $free MB are free and the mainframe keeps $MAINFRAME_KEEPS"
+    save=$(cat "$R/.chosen" 2>/dev/null || echo main)
+    [ -d "$R/$save" ] || { [ "$save" = main ] || die "there's no save called $save"; new_save "$R/main"; }
+    if [ "$KEEP" = 0 ]; then   # throwaway: it runs on a copy, which goes away with it
+        delete_save "$R/.throwaway"; copy_save "$R/$save" "$R/.throwaway"; save=.throwaway
+    fi
+    ln -sfn "$R/$save" "$RUN/$NAME"
+    if [ "$NAME" = net ]; then
+        cable "$TAP" rooms; cable up0 uplink
+        # The Wi-Fi networks the mainframe knows go along, without the line that ties them to the mainframe's card.
+        mkdir -p "$R/.wifi" "$R/.record"; chmod 700 "$R/.wifi"
+        find "${R:?}/.wifi" -mindepth 1 -maxdepth 1 -type f -delete
+        for f in /etc/NetworkManager/system-connections/*; do
+            if [ -f "$f" ] && grep -q '^type=wifi' "$f"; then sed '/^interface-name=/d' "$f" > "$R/.wifi/$(basename "$f")"; fi
+        done
+    elif [ "$INTERNET" = 1 ]; then cable "$TAP" rooms walls; fi
+    hardware || die "its hardware couldn't be handed over (the reason is above)" ;;
+run)
+    cd "$RUN/$NAME"; exec "$RUNNER" ;;
+off)
+    s=$RUN/$NAME/$NAME.sock; [ -S "$s" ] || exit 0
+    printf '{"execute":"qmp_capabilities"}\n{"execute":"system_powerdown"}\n' | socat -t2 - "UNIX:$s" > /dev/null || exit 0
+    for _ in $(seq 60); do socat -u /dev/null "UNIX:$s" 2>/dev/null || exit 0; sleep 1; done ;;
+down)
+    ip link delete "$TAP" 2>/dev/null || true; [ "$NAME" != net ] || ip link delete up0 2>/dev/null || true
+    # The graphics card stays with vfio (it was put aside at start-up, see golem.vfio); all else goes back.
+    for a in $(cat "$RUN/$NAME.took" 2>/dev/null); do
+        case " $STAYS " in *" $(lspci -Dn -s "$a" | cut -d' ' -f3) "*) ;; *) back "$a" ;; esac
+    done
+    rm -f "${RUN:?}/${NAME:?}.took" "${RUN:?}/${NAME:?}.args" "${RUN:?}/${NAME:?}"
+    delete_save "$R/.throwaway" ;;
+new) new_save "$3" ;; copy) copy_save "$3" "$4" ;; delete) delete_save "$3" ;;
+esac

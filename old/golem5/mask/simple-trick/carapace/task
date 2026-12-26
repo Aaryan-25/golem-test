@@ -1,0 +1,24 @@
+#!/bin/sh
+# task: runs a task Claude prepared, only after your yes, and sends back what happened.
+#   task          fetch the newest task not done yet, show it, ask, run it, report the output
+#   task --list   show the tasks waiting (runs nothing)
+# Claude puts tasks in your private golem-reports repo, folder golem6/tasks/ (one shell file each, e.g.
+# 2026-12-22_1130-check-wifi.sh). Done tasks are noted in /root/golem/tasks-done, so each runs only once.
+set -eu
+REPO=Aaryan-25/golem-reports; DIR=golem6/tasks; DONE=/root/golem/tasks-done
+TOKEN=$(golem-token) || { echo "task: no GitHub token (put it in /root/golem/token)"; exit 1; }
+api() { curl -fsS -H "Authorization: token $TOKEN" -H "Accept: $1" "https://api.github.com/repos/$REPO/contents/$2"; }
+mkdir -p /root/golem; touch "$DONE"
+# The folder's list (JSON) -> the file names, oldest first (names start with the date) -> drop the done ones.
+waiting=$(api application/vnd.github+json "$DIR" | grep -o '"name": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/' | sort | grep -vxF -f "$DONE" || true)
+if [ "${1:-}" = --list ]; then echo "${waiting:-no tasks waiting}"; exit 0; fi
+name=$(echo "$waiting" | head -1)
+[ -n "$name" ] || { echo "task: no tasks waiting"; exit 0; }
+body=$(api application/vnd.github.raw "$DIR/$name")
+printf '==== task %s ====\n%s\n==================\nRun it? Type yes: ' "$name" "$body"
+read -r a; [ "$a" = yes ] || { echo "task: not run"; exit 0; }
+# Runs it, keeps everything it printed, and sends that back (whatever happened).
+out=$(printf '%s\n' "$body" | sh 2>&1) && status=ok || status="failed ($?)"
+echo "$out"
+echo "$name" >> "$DONE"
+printf 'task %s: %s\n\n%s\n' "$name" "$status" "$out" | report

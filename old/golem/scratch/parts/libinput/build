@@ -1,0 +1,24 @@
+# libinput (part): keyboard, touchpad and mouse for the desktop (taps, scrolling, palm detection). Static.
+# libinput's own recipe always makes a shared library (it ignores default_library), so after building, its pieces
+# are packed into libinput.a by hand and the shared file is removed: then Lantern bakes it in.
+meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true \
+    -Dlibwacom=false -Ddebug-gui=false -Dtests=false -Ddocumentation=false -Dinstall-tests=false \
+    -Dudev-dir="$SYS/lib/udev"
+ninja -C b install
+if [ ! -f "$SYS/lib/libinput.a" ]; then
+    { echo "create $SYS/lib/libinput.a"
+      for o in b/libinput.so*.p/*.o; do echo "addmod $o"; done
+      for a in b/*.a; do echo "addlib $a"; done
+      echo save; echo end; } | ar -M
+fi
+rm -f "$SYS"/lib/libinput.so*
+# Its pkg-config note was written for the shared file, which carries its own needs; a baked-in copy must name
+# them, or linking Lantern misses them (libevdev, mtdev, udev).
+pc=$SYS/lib/pkgconfig/libinput.pc
+sed -i '/^Requires.private:/d; /^Libs.private:/d' "$pc"
+req=; libs=-lm
+for d in libevdev:-levdev mtdev:-lmtdev libudev:-ludev; do                 # by name if it has a note, else by file
+    if [ -f "$SYS/lib/pkgconfig/${d%%:*}.pc" ]; then req="$req ${d%%:*}"; else libs="$libs ${d#*:}"; fi
+done
+printf 'Requires.private:%s\nLibs.private: -L%s/lib %s\n' "$req" "$SYS" "$libs" >> "$pc"
+[ -s "$SYS/lib/libinput.a" ] || { echo "libinput.a wasn't made"; exit 1; }

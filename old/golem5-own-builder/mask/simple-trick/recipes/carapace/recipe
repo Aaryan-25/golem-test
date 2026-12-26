@@ -1,0 +1,10 @@
+name: carapace
+version: 1
+what: Carapace (ours): drivers (fetches what this PC's chips need), report (to golem-reports), golem-token
+licence: ours
+source: local mask/simple-trick/carapace
+needs: curl toybox
+build:
+mkdir -p "$DEST/bin"
+gcc -static -O2 -o "$DEST/bin/hwmatch" hwmatch.c
+install -m755 drivers report golem-token "$DEST/bin/"

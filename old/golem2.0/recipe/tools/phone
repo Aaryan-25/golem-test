@@ -1,0 +1,20 @@
+#!/usr/local/bin/sh
+# phone: get online through your phone's USB cable.
+# Use: plug in the phone, turn on "USB tethering" on it, then type:  doas phone
+bb=/usr/local/bin/busybox
+# The Lantern decides: while it's dark, nothing goes online.
+[ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || [ "$1" = off ] || {
+    echo "The Lantern is dark. Light it first: WEAVE > Lantern (or: doas lantern lit)."; exit 1; }
+
+# Find the phone: the network whose driver is a phone-sharing driver.
+dev=""
+for n in /sys/class/net/*; do
+    drv=$($bb basename "$($bb readlink "$n/device/driver" 2>/dev/null)" 2>/dev/null)
+    case "$drv" in rndis_host|cdc_ether|cdc_ncm) dev=${n##*/} ;; esac
+done
+if [ -z "$dev" ]; then
+    echo "Phone not found. Plug it in, turn on USB tethering, and let it in (WEAVE > Lantern, USB waiting)."; exit 1
+fi
+
+# Ask the phone for an address.
+$bb udhcpc -i "$dev" -s /etc/golem/udhcpc.script -q -n && echo "Online through the phone."

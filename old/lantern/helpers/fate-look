@@ -1,0 +1,4 @@
+#!/bin/sh
+# fate-look KEY: one of FATE's look values from fate.conf (for scripts like shadow-lock).
+f="${FATE_CONF:-${XDG_CONFIG_HOME:-$HOME/.config}/shadow/fate.conf}"
+awk -v k="$1" '/^[ \t]*look[ \t]*$/{s=1;next} /^[ \t]*(keys|tab|include)([ \t]|$)/{s=0} s && $1==k {print $2; exit}' "$f"

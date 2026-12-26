@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# collect: gathers the exact code of programs, packed. Used by GitHub (for all of Golem 5) and by eye on the laptop
+# (for one program that isn't in the pack, e.g. after an update).
+#   collect OUT FLAKE SYSTEM.drv < list-of-/nix/store-paths
+# Makes:
+#   OUT/index.tsv   one line per /nix/store folder (its columns are listed at "write the index" below)
+#   OUT/code.pack   every program's code, one after another. The index says where each one starts and how long it is,
+#                   so one program can be cut out (or downloaded) without touching the rest.
+#
+# How it finds the code: Nix keeps a recipe (a .drv file) for everything it built. A program's recipe names its source
+# ("src"), NixOS's patches ("patches") and, for Rust and Go programs, the libraries they carry ("cargoDeps",
+# "goModules"). Each of those has a recipe of its own, which says where to download it and its fingerprint. So:
+#   1 which recipe made which folder   2 what code each recipe names   3 download it
+#   4 its place in NixOS (for eye build), and whether it's closed      5 pack it   6 write the index
+set -euo pipefail
+OUT=$1 FLAKE=$2 SYSTEM=$3
+HERE=$(dirname "$(readlink -f "$0")")
+mkdir -p "$OUT"; OUT=$(readlink -f "$OUT"); T=$(mktemp -d "$OUT/work.XXXXXX"); trap 'rm -rf "${T:?}"' EXIT
+nixx() { nix --extra-experimental-features 'nix-command flakes' "$@"; }
+sort -u > "$T/paths"
+
+# jq pieces used below. Nix has written this JSON in two shapes over time; these lines read both.
+#   recipes: every recipe with its full .drv path      attrs: what the recipe was told (src, patches, ...)
+#   words:   a value as a list, whether it was a list or one text with spaces
+JQ='def full: if startswith("/nix/store/") then . else "/nix/store/" + . end;
+    def recipes: (.derivations // .) | to_entries[] | {drv: (.key | full), d: .value};
+    def attrs: .d | (.structuredAttrs // (.env.__json // "null" | fromjson) // .env);
+    def words: if type == "array" then .[] | tostring elif type == "string" then splits("[ \n]+") else empty end;
+    def outs: .d as $d | $d.outputs | to_entries[] | (.value.path // $d.env[.key] // empty) | full;
+    def needs: .d | (.inputs.drvs // .inputDrvs) | keys[] | full;'
+
+# ---- 1. Which recipe made which folder --------------------------------------------------------------------------
+# The system's recipe leads to all others (thousands, back to the very first compiler). Only the ones whose name fits a
+# wanted folder are opened: folder HASH-less-710-man comes from a recipe called HASH-less-710.drv.
+nix-store -qR "$SYSTEM" | grep '\.drv$' > "$T/all"
+awk 'NR == FNR { n = substr($0, 45); while (1) { want[n]; if (!match(n, /-[^-]*$/)) break; n = substr(n, 1, RSTART - 1) } next }
+     { n = substr($0, 45); sub(/\.drv$/, "", n); if (n in want) print }' "$T/paths" "$T/all" > "$T/fit"
+nixx derivation show --stdin < "$T/fit" > "$T/recipes.json"
+
+# ---- 2. What code each recipe names -------------------------------------------------------------------------------
+# One line per wanted folder: folder, recipe, name, version, sources (|between|), patches (|between|)
+jq -r "$JQ"' recipes | . as $r | attrs as $a |
+    ([$a.src, $a.srcs, $a.cargoDeps, $a.goModules] | map([words]) | add | map(select(startswith("/nix/store/"))) | unique) as $s |
+    [$a.patches | words | select(startswith("/nix/store/"))] as $p |
+    ($a.pname // ($a.name // $r.d.name | tostring | sub("-[0-9].*"; ""))) as $n |
+    $r | outs | [., $r.drv, $n, ($a.version // "" | tostring | if . == "" then "-" else . end),
+                 "|" + ($s | join("|")), "|" + ($p | join("|"))] | @tsv' "$T/recipes.json" |
+    awk -F'\t' 'NR == FNR { want[$0]; next } $1 in want' "$T/paths" - > "$T/named"
+
+# ---- 3. Download the code -----------------------------------------------------------------------------------------
+# Code that isn't here yet: find the recipe that fetches it, among the recipes its program needs.
+cut -f5,6 "$T/named" | tr '|\t' '\n\n' | { grep -oE '^/nix/store/[^/]+' || true; } | sort -u > "$T/code"
+jq -r "$JQ"' recipes | [.drv, needs] | @tsv' "$T/recipes.json" |
+    awk -F'\t' 'NR == FNR { used[$2]; next } $1 in used { for (i = 2; i <= NF; i++) print $i }' "$T/named" - | sort -u > "$T/needed"
+if [ -s "$T/needed" ]; then
+    nixx derivation show --stdin < "$T/needed" | jq -r "$JQ"' recipes | .drv as $d | outs | [., $d] | @tsv' |
+        awk -F'\t' 'NR == FNR { want[$0]; next } $1 in want { print $2 }' "$T/code" - | sort -u > "$T/fetch"
+    # --keep-going: one dead download shouldn't stop the rest. What's still missing is marked in the index.
+    if [ -s "$T/fetch" ] && ! xargs -a "$T/fetch" nix-store --realise --keep-going > /dev/null 2> "$T/fetch.log"; then
+        echo "collect: some code couldn't be fetched:" >&2; { grep -i '^error' "$T/fetch.log" | head -20 || true; } >&2
+    fi
+fi
+# Asked of Nix, not of the disk: a download that broke off can leave an empty file behind that looks like the real one.
+: > "$T/bad"; [ -s "$T/code" ] && xargs -a "$T/code" nix-store --check-validity --print-invalid > "$T/bad"
+
+# ---- 4. Its place in NixOS, its home page, and whether it's closed (attrs.nix) -------------------------------------
+# One line per folder: folder, place (e.g. "less" or "linux_latest"; - if not found), open or closed, home page
+cut -f1,3 "$T/named" > "$T/ask"
+nixx eval --impure --raw --expr "import $HERE/attrs.nix { flake = \"$FLAKE\"; ask = \"$T/ask\"; }" > "$T/place"
+
+# ---- 5. Pack ------------------------------------------------------------------------------------------------------
+# Programs with exactly the same code and patches (e.g. systemd and its small sibling) share one pack piece.
+# A piece is a tar with:  code/ (the source as it was downloaded), patches/ (NixOS's, numbered in the order they're
+# laid on), RECIPE (how NixOS builds it, in Nix's own words).
+mkdir -p "$T/piece"
+awk -F'\t' '$5 != "|" && !seen[$5 $6]++ { print ++n "\t" $0 }' "$T/named" > "$T/pieces"
+while IFS=$'\t' read -r n folder drv name version src pat; do
+    closed=$(awk -F'\t' -v f="$folder" '$1 == f { print $3 }' "$T/place")
+    [ "$closed" = closed ] && { printf '%s\tclosed\n' "$n" >> "$T/done"; continue; }
+    d=$(mktemp -d "$T/one.XXXXXX"); mkdir -p "$d/code" "$d/patches"; missing=""
+    IFS='|' read -ra list <<< "${src#|}"
+    for s in "${list[@]}"; do
+        if grep -qxF "${s:0:11}$(echo "${s:11}" | cut -d/ -f1)" "$T/bad"; then missing=1; continue; fi
+        b=$(basename "$s" | sed -E 's/^[a-z0-9]{32}-//')
+        while [ -e "$d/code/$b" ] || [ -e "$d/code/$b.tar.zst" ]; do b=_$b; done      # two sources called the same
+        if [ -d "$s" ]; then tar -C "$s" --sort=name --mtime=@1 --mode=u+w -c . | zstd -q -10 -T0 > "$d/code/$b.tar.zst"
+        else cp "$s" "$d/code/$b"; fi
+    done
+    i=100; IFS='|' read -ra list <<< "${pat#|}"
+    for p in "${list[@]}"; do
+        i=$((i + 1)); if grep -qxF "$p" "$T/bad"; then missing=1; continue; fi
+        [ -f "$p" ] || continue
+        cp "$p" "$d/patches/$i-$(basename "$p" | cut -c34-)"
+    done
+    # Without one of its sources or patches it isn't the exact code any more: say so instead of packing half of it.
+    if [ -n "$missing" ]; then printf '%s\tmissing\n' "$n" >> "$T/done"; rm -rf "${d:?}"; continue; fi
+    jq -r --arg drv "$drv" "$JQ"' recipes | select(.drv == $drv) | attrs | to_entries[] |
+        "\(.key) = \(if .value | type == "string" then .value else .value | tojson end)"' "$T/recipes.json" > "$d/RECIPE"
+    tar -C "$d" --sort=name --mtime=@1 --owner=0 --group=0 -cf "$T/piece/$n" code patches RECIPE
+    printf '%s\tcode\n' "$n" >> "$T/done"
+    rm -rf "${d:?}"
+done < "$T/pieces"
+touch "$T/done"
+# The kernel first, then from small to big: the pendrive carries the start of the pack (as much as fits), so it has the
+# kernel and as many programs as possible.
+: > "$OUT/code.pack"; at=0; : > "$T/where"
+kern=$(awk -F'\t' '$4 == "linux" { print $1; exit }' "$T/pieces")
+for n in $(cd "$T/piece" && ls -Sr | awk -v k="$kern" '$0 == k { print "0 " $0; next } { print "1 " $0 }' | sort -s -n -k1,1 | cut -d' ' -f2); do
+    size=$(stat -c %s "$T/piece/$n"); sum=$(sha256sum "$T/piece/$n" | cut -d' ' -f1)
+    cat "$T/piece/$n" >> "$OUT/code.pack"; rm "$T/piece/$n"
+    printf '%s\t%s\t%s\t%s\n' "$n" "$at" "$size" "$sum" >> "$T/where"; at=$((at + size))
+done
+
+# ---- 6. Write the index -------------------------------------------------------------------------------------------
+# Columns: 1 folder  2 name  3 version  4 kind  5 place in NixOS  6 where it starts  7 length  8 fingerprint  9 home page
+# Kinds: code     its code is in the pack
+#        recipe   no source of its own: NixOS wrote this file itself (from configuration.nix), so the file is its code
+#        closed   firmware or closed programs: nobody outside has the code
+#        missing  its code couldn't be downloaded
+awk -F'\t' -v OFS='\t' '
+    FILENAME ~ /place$/  { place[$1] = $2; closed[$1] = $3; home[$1] = $4; next }
+    FILENAME ~ /pieces$/ { piece[$6 $7] = $1; next }
+    FILENAME ~ /done$/   { state[$1] = $2; next }
+    FILENAME ~ /where$/  { at[$1] = $2; size[$1] = $3; sum[$1] = $4; next }
+    FILENAME ~ /named$/  { got[$1] = 1; n = piece[$5 $6]
+                           kind = closed[$1] == "closed" ? "closed" : $5 == "|" ? "recipe" : state[n]
+                           c = kind == "code"
+                           print $1, $3, $4, kind, place[$1] ? place[$1] : "-", c ? at[n] : "-", c ? size[n] : "-", c ? sum[n] : "-", home[$1] ? home[$1] : "-"; next }
+    !($1 in got)         { name = substr($0, 45); v = "-"
+                           if (match(name, /-[0-9]/)) { v = substr(name, RSTART + 1); name = substr(name, 1, RSTART - 1) }
+                           print $0, name, v, "recipe", "-", "-", "-", "-", "-" }
+' "$T/place" "$T/pieces" "$T/done" "$T/where" "$T/named" "$T/paths" | sort -t$'\t' -k2,2 -k3,3 > "$OUT/index.tsv"
+echo "collect: $(cut -f4 "$OUT/index.tsv" | sort | uniq -c | awk '{printf "%s %s, ", $1, $2}')pack $(( at / 1048576 )) MB" >&2

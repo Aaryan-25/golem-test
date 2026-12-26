@@ -1,0 +1,29 @@
+#!/bin/busybox sh
+# net-init: the first program of the test Linux (net.sh): it tries the network card and the door, and says how it went.
+/bin/busybox --install -s /bin
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+export PATH=/bin HOME=/ TERM=linux PS1='room# '
+exec >/dev/ttyS0 2>&1
+for m in e1000 8390 ne2k-pci; do [ -f /$m.ko ] && insmod /$m.ko; done      # (Ubuntu keeps the drivers in files of their own: test/rooms/e1000.sh)
+echo; echo "NETTEST BEGINS"; uname -r; dmesg | grep -i -E "ne2|eth0|ne\.|e1000"
+ifconfig lo 127.0.0.1 up
+if [ ! -d /sys/class/net/eth0 ]; then echo "NO CARD HERE"; else
+ifconfig eth0 up
+udhcpc -i eth0 -s /dhcp.sh -n -q -t 5 -T 2
+ifconfig eth0 | grep -E "inet|HW"; cat /etc/resolv.conf
+echo "- ping the door"; ping -c 2 -W 2 10.0.2.1
+echo "- a name"; nslookup -type=a page.example
+echo "- a page"; wget -T 20 -q -O - http://page.example/
+echo "- a name that isn't there"; nslookup -type=a nothing.example
+echo "- a big page"; wget -T 60 -q -O /tmp/big http://page.example/big; ls -l /tmp/big; md5sum /tmp/big
+echo "- two at once"; (wget -T 60 -q -O /tmp/b1 http://page.example/big & wget -T 60 -q -O /tmp/b2 http://page.example/big; wait); md5sum /tmp/b1 /tmp/b2
+echo "- forbidden"; for a in 192.168.1.1 127.0.0.1 10.0.0.1 10.0.2.77 172.16.0.1 169.254.1.1 100.64.0.1 203.0.113.99 203.0.113.1 224.0.0.1; do echo "x" | nc -w 3 $a 80 >/dev/null 2>&1 && echo "OPEN $a" || echo "shut $a"; done
+ip route add 127.0.0.1 via 10.0.2.1 2>/dev/null; ip route del local 127.0.0.1 table local 2>/dev/null; ip addr del 127.0.0.1/8 dev lo; echo 1 > /proc/sys/net/ipv4/conf/all/route_localnet; echo 1 > /proc/sys/net/ipv4/conf/eth0/route_localnet; ip route add 127.0.0.0/8 via 10.0.2.1; (echo x | nc -w 3 127.0.0.1 80 >/dev/null 2>&1) && echo "OPEN 127.0.0.1 by cable" || echo "shut 127.0.0.1 by cable"
+echo "- a door that's shut"; echo x | nc -w 5 203.0.113.80 81 && echo OPEN || echo "shut 81"
+echo "- upload"; dd if=/dev/zero bs=1000 count=100 2>/dev/null | nc -w 20 203.0.113.80 9 ; echo "sent"
+echo "- udp"; cd /tmp; busybox timeout 4 tftp -g -r hello 203.0.113.80; cd /
+echo "- a name in the home network"; wget -T 5 -q -O - http://home.example/ || echo "shut home.example"
+echo "- 40 at once"; n=0; while [ $n -lt 40 ]; do nc -w 2 203.0.113.99 80 </dev/null >/dev/null 2>&1 & n=$((n+1)); done; sleep 3; echo flooded; killall nc 2>/dev/null
+fi
+echo "NETTEST IS OVER"
+while true; do sleep 1; wget -T 5 -q -O /tmp/p http://page.example/ 2>/dev/null && echo "AGAIN $(wc -c </tmp/p)"; done

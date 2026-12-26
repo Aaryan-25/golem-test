@@ -1,0 +1,6 @@
+#!/bin/sh
+# shadow-set KEY VALUE: change one of your settings, then apply it at once (shadow-apply).
+[ $# -ge 2 ] || { echo "shadow-set KEY VALUE"; exit 2; }
+d="${XDG_CONFIG_HOME:-$HOME/.config}/shadow"; f="$d/settings"; mkdir -p "$d"; touch "$f"
+{ grep -v "^$1=" "$f"; echo "$1=$2"; } > "$f.new" && mv "$f.new" "$f"
+exec shadow-apply "$1"

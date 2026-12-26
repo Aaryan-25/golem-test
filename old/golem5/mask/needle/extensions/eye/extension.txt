@@ -1,0 +1,10 @@
+# Where is my eye, shown in Needle (Golem 5): the map, any program's code, the record, edit and build.
+name: eye
+about: Where is my eye. Ctrl+Alt+E: type any program, command or file and see its place on the map and its code in the folder tree. Ctrl+Alt+I does the same for the file on the page. Commands: eye:map (everything), eye:record (what it asked for and gave), eye:edit (your own copy), eye:build (rebuild just that program). Needs Golem 5's eye.
+kind: lua
+run: init.lua
+needs: panels, files
+version: 1
+author: Aaryan
+key: ctrl+alt+e
+setting: eye = eye | words | The eye command.

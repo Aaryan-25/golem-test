@@ -1,0 +1,5 @@
+#!/bin/sh
+# shadow-get KEY [DEFAULT]: one of your settings (from ~/.config/shadow/settings, KEY=VALUE lines).
+f="${XDG_CONFIG_HOME:-$HOME/.config}/shadow/settings"
+v=$(grep "^$1=" "$f" 2>/dev/null | tail -n1 | cut -d= -f2-)
+echo "${v:-$2}"

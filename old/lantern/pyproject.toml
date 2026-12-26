@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lantern-fate"
+version = "0.1.0"
+description = "Lantern (FATE): a game-menu desktop and a settings panel whose every row comes from one config file"
+requires-python = ">=3.9"
+dependencies = ["moderngl", "glfw", "numpy", "pillow", "python-xlib"]
+
+[project.scripts]
+fate = "fate.fate:main"
+
+[tool.setuptools]
+packages = ["fate"]
+
+[tool.setuptools.package-data]
+fate = ["fate.conf", "sounds/*.wav"]

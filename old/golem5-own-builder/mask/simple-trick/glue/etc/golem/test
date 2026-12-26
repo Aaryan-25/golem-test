@@ -1,0 +1,9 @@
+#!/bin/sh
+# test: only for the GitHub test machine (it hands over a word through QEMU). On a real PC this does nothing.
+#   install   install onto /dev/vda beside the pretend Windows there, then switch off
+#   report    check that report would send (without sending)
+t=$(cat /run/golem/test 2>/dev/null) || exit 0
+case "$t" in
+install) sleep 3; GOLEM_YES=YES GOLEM_SIZE_GB=6 golem-install /dev/vda > /dev/ttyS0 2>&1; sync; poweroff;;
+report)  REPORT_DRY=1 report "test" > /dev/ttyS0 2>&1;;
+esac

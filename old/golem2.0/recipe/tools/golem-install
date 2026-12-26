@@ -1,0 +1,82 @@
+#!/usr/local/bin/sh
+# golem-install: puts GOLEM2.0 onto this PC's own disk (SPELL > Install onto this PC).
+#   golem-install disks           the disks it may use: name|size|model (never the one GOLEM2.0 runs from,
+#                                 never a USB drive)
+#   golem-install to /dev/X ERASE erases that whole disk and installs (the word ERASE is the "yes")
+#   golem-install check           checks this PC's parts by itself: what has its driver, what's missing
+#                                 (doas laptop find gets what's missing, through the Lantern)
+# The PC gets the same rooms as the pendrive: start (boot menu), room A (this system, so your password
+# and settings come along), room B (for updates), and the data room (a copy of your files).
+# The letterbox (GOLEMBOX) stays on the pendrive. Afterwards, pick the PC's disk in its boot menu (F12).
+bb=/usr/local/bin/busybox
+mine=$($bb readlink -f /run/golem/rooms/start); mine=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${mine##*/}/..")")
+say() { echo "$*"; }
+
+disks() {
+    for b in /sys/block/*; do
+        n=${b##*/}; case $n in loop*|ram*|zram*|sr*|mmcblk*boot*|dm-*|md*|nbd*) continue ;; esac   # (dm-: the locked rooms themselves, never a disk; task 4 on the Dell)
+        [ "/dev/$n" = "$mine" ] && continue
+        [ "$($bb cat "$b/removable")" = 1 ] && continue
+        $bb readlink -f "$b" | $bb grep -q /usb && continue                      # USB drives aren't "this PC"
+        gb=$(( $($bb cat "$b/size") / 2097152 )); [ $gb -ge 8 ] || continue    # at least 8 GB  # fixed: only disks of at least 8 GB are offered (2097152 sectors make 1 GB)
+        echo "/dev/$n|$gb GB|$($bb cat "$b/device/model" 2>/dev/null | $bb tr -s ' ')"
+    done
+}
+# On every PC (Aaryan, 5 Dec: "install golem anytime I feel like it, on any PC"; replaces the 24 Nov
+# pendrive-only decision). The safety is the disk list (never the one GOLEM2.0 runs from, never a USB
+# drive) and the word ERASE.
+case "$1" in
+    allowed) echo "Install is offered on this PC."; exit 0 ;;
+    disks) disks; exit 0 ;;
+    check) /usr/local/bin/laptop missing; exit 0 ;;
+    to) ;;
+    *) say "Use: golem-install disks | golem-install to /dev/X ERASE"; exit 1 ;;
+esac
+dev=$2
+[ "$3" = ERASE ] || { say "Nothing done: type ERASE to say yes."; exit 1; }
+disks | $bb grep -q "^$dev|" || { say "Nothing done: $dev isn't a disk of this PC GOLEM2.0 may use."; exit 1; }
+
+say "This PC's parts, checked: $(/usr/local/bin/laptop missing 2>/dev/null | $bb grep -c -v '^Every part') missing (any downloaded firmware comes along with your files)."
+say "Erasing $dev and making GOLEM2.0's rooms..."
+printf 'label: gpt\nstart=1MiB, size=256MiB, type=uefi, name=golem-start\nstart=257MiB, size=1024MiB, type=linux, name=golem-a\nstart=1281MiB, size=1024MiB, type=linux, name=golem-b\nstart=2305MiB, type=linux, name=golem-data\n' \
+    | /usr/bin/sfdisk -q --wipe always "$dev" || { say "Couldn't write the room table."; exit 1; }
+/usr/bin/partx -u "$dev" 2>/dev/null; /usr/bin/udevadm settle
+part() { for p in /sys/class/block/${dev##*/}*; do [ "$($bb grep '^PARTN=' "$p/uevent" | $bb cut -d= -f2)" = "$1" ] && echo "/dev/${p##*/}"; done; }
+p1=$(part 1); p2=$(part 2); p4=$(part 4)  # fixed: the 4th part of the disk (the data room)
+[ -b "$p1" ] && [ -b "$p2" ] && [ -b "$p4" ] || { say "The new rooms didn't appear."; exit 1; }
+
+say "Copying the boot menu..."
+$bb dd if=/run/golem/rooms/start of="$p1" bs=1M 2>/dev/null
+$bb mkdir -p /run/inst && $bb mount -t vfat "$p1" /run/inst && { $bb mkdir -p /run/inst/golem
+    echo "set default=0" > /run/inst/golem/room.cfg
+    case "$($bb cat /proc/cmdline)" in *golem.room=b*) $bb cp /run/inst/golem/b/* /run/inst/golem/a/ ;; esac   # (its room A = this room)
+    $bb sha256sum /usr/local/lib/golem/system.sha256 | $bb cut -d' ' -f1 > /run/inst/golem/a.sum    # (the Mask's start check)
+    $bb rm -f /run/inst/golem/b.sum /run/inst/golem/fallback
+    $bb umount /run/inst; }
+
+case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b ;; *) here=a ;; esac
+say "Copying this system into room A (a minute or two)..."
+$bb sync; $bb mount -o remount,ro / 2>/dev/null                                  # a still copy of the room
+$bb dd if="/run/golem/rooms/$here" of="$p2" bs=1M 2>/dev/null; ok=$?
+$bb mount -o remount,rw /
+[ $ok = 0 ] || { say "Copying the system failed."; exit 1; }
+
+say "Making the data room and copying your files..."
+# Locked like the pendrive's: the room key (inside the locked system room) opens it by itself.
+# fixed: the first lock uses a quick key setting (the password is set at once with the strong one, argon2id)
+/usr/bin/cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 --key-file /etc/golem/rooms.key "$p4" \
+  && /usr/bin/cryptsetup open --key-file /etc/golem/rooms.key "$p4" golem-instdata \
+  && /usr/bin/mkfs.ext4 -q -F -L GOLEMDATA /dev/mapper/golem-instdata || { say "Couldn't make the data room."; exit 1; }
+$bb mount /dev/mapper/golem-instdata /run/inst && { $bb cp -a /home/. /run/inst/; $bb rm -rf /run/inst/.parts-sent; $bb umount /run/inst; }
+/usr/bin/cryptsetup close golem-instdata; $bb sync
+# Its second key, your password, like the pendrive's (the audit, 5 Dec: so the Rescue guide's "your password alone" works on
+# the PC too). Your password comes from GI_PASS (the page) or is asked here; it must be your current one.
+pw=$GI_PASS
+if [ -z "$pw" ] && [ -t 0 ]; then printf "Your password, so the PC's data room opens with it alone too (nothing shows): "; $bb stty -echo; read -r pw; $bb stty echo; echo; fi
+if [ -n "$pw" ] && printf '%s' "$pw" | /usr/local/bin/golem-passwd check; then
+    # fixed: argon2id with 256 MB, as on the pendrive (the next line)
+    printf '%s' "$pw" | /usr/bin/cryptsetup luksAddKey -q --key-file /etc/golem/rooms.key --pbkdf argon2id --pbkdf-memory 262144 "$p4" - \
+        && say "The PC's data room opens with your password too." || say "(The PC's data room's second key wasn't added: after the restart, SPELL > Password adds it.)"  # fixed: argon2id with 256 MB, as on the pendrive
+else say "(The PC's data room opens with the room key; after the restart, SPELL > Password (even the same password) gives it your password as a second key.)"; fi
+say "Installed. Restart, and pick this PC's disk in its boot menu (F12)."
+/usr/local/bin/laptop missing 2>/dev/null | $bb grep -q '^Every part' || say "Some parts miss a driver or firmware: after the restart, light the Lantern and run doas laptop find (or WEAVE > Drivers > Find and get what's missing)."

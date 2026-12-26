@@ -1,0 +1,15 @@
+name: limine
+version: latest
+what: the boot menu: picks Golem 5 or Windows when the PC starts (copied in from Limine)
+licence: BSD-2-Clause
+source: none
+needs:
+build:
+# The newest Limine release, built from source (the address comes from Limine's own release list).
+url=$(curl -fsSL https://codeberg.org/api/v1/repos/Limine/Limine/releases/latest | grep -o 'https://[^"]*/limine-[0-9.]*\.tar\.xz' | head -1)
+echo "limine from $url"
+curl -fsSL "$url" | tar -xJ --strip-components=1
+./configure -q CC_FOR_TARGET=clang LD_FOR_TARGET=ld.lld OBJCOPY_FOR_TARGET=llvm-objcopy OBJDUMP_FOR_TARGET=llvm-objdump \
+    READELF_FOR_TARGET=llvm-readelf --enable-uefi-x86-64 >/dev/null
+make -s -j"$(nproc)"
+install -Dm644 bin/BOOTX64.EFI "$DEST/share/limine/BOOTX64.EFI"

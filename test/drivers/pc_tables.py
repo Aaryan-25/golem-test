@@ -1,0 +1,6 @@
+import os; src=open("/tmp/t/look.py").read().replace("FAKE=len(sys.argv)>1","FAKE=False"); src=src[:src.index('go("auto off")')].replace('extra=(','extra=("-acpitable","file=/tmp/x/t.aml","-audiodev","wav,id=a,path=/tmp/t/out.wav","-device","intel-hda","-device","hda-output,audiodev=a",')
+exec(src); go("auto off")
+if os.environ.get("SELF"): go("build golem","Type restart",90); p.buf=b""; p.send("restart\r"); p.wait("BdsDxe: starting",60); p.buf=b""; p.wait("golem> ",150); time.sleep(1)
+for c in ["battery","tables ask \\TST","tables ask \\_SB.RAMT","tables ask \\_SB.HB.IDS","battery"]: go(c)
+p.buf=b""; p.send("health test\r"); p.wait("Golem itself:",120); print(p.text()[-1500:])
+p.off()

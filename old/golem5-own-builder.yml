@@ -1,0 +1,219 @@
+# Golem 5: build, test and publish. A note for GitHub's computers; it never goes on Golem 5 itself.
+#   kernel  : the kernel and every driver (trick build linux), then every driver + all firmware onto your private
+#             "drivers" branch, where Carapace fetches them from. Reused while the kernel's recipe doesn't change.
+#   pieces  : every other piece in system.list (trick build …). Reused while nothing in them changes.
+#   image   : trick link -> the system -> the start-up image -> golem5.img (the pendrive)
+#   test    : start it from a pretend USB pendrive (internet, drivers fetched), and install it beside a pretend
+#             Windows, then start from that disk
+#   publish : golem5.img.xz in this repo's Releases (private, like the repo)
+# Builds happen in Alpine Linux (musl), in Docker, as Golem 4's did. Fingerprints (trick folder) are the cache keys,
+# so "same recipe = same folder = nothing to build" holds here too.
+name: Golem 5
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mask/**', '.github/workflows/golem5.yml', '!**/*.md', '!mask/simple-trick/nixos/**']
+permissions:
+  contents: write
+concurrency: { group: golem5, cancel-in-progress: true }
+env:
+  ST: mask/simple-trick
+  # The build machine's tools (Alpine packages). Used only while building; none of them end up on Golem 5.
+  PKGS: >-
+    bash build-base linux-headers bc bison flex perl elfutils-dev openssl-dev openssl-libs-static zlib-dev zlib-static
+    xz curl git cpio diffutils findutils tar kmod coreutils grep sed pkgconf libnl3-dev libnl3-static clang lld llvm
+    nasm mtools ncurses-dev ncurses-static gawk autoconf automake libtool gettext-dev lzo-dev zstd-dev zstd-static openssl libgcrypt-dev python3 ca-certificates
+
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The kernel's fingerprint (trick folder linux)
+        id: key
+        run: |
+          gcc -O2 -o /tmp/trick $ST/trick/trick.c
+          echo "key=golem5-$(TRICK_RECIPES=$ST/recipes TRICK_REPO=. /tmp/trick folder linux)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with: { path: kernel.tar, key: "${{ steps.key.outputs.key }}" }
+      - name: Make room (the kernel and every driver need a lot of disk)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: Build the kernel and every driver (trick build linux)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm -e PKGS -e ST -v "$PWD:/w" -w /w alpine:3.21 sh -c '
+            apk add -q $PKGS && gcc -O2 -o /tmp/trick $ST/trick/trick.c &&
+            TRICK_RECIPES=/w/$ST/recipes TRICK_REPO=/w TRICK_STORE=/w/out/store TRICK_WORK=/tmp/work TRICK_OUT=/w/out /tmp/trick build linux'
+          sudo chown -R "$USER" out
+      - name: Every driver and all firmware onto the private "drivers" branch
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          KVER=$(cat out/drivers/kernel-version); M=out/drivers/lib/modules/$KVER; D=drv/$KVER
+          mkdir -p "$D/modules" fw
+          # Drivers: each one packed on its own (.ko.xz), at the same path modules.dep gives it.
+          (cd "$M" && find kernel -name '*.ko') > list
+          xargs -P"$(nproc)" -I{} sh -c 'mkdir -p "$(dirname "'"$D"'/modules/{}")" && xz -9 -c "'"$M"'/{}" > "'"$D"'/modules/{}.xz"' < list
+          cp "$M"/modules.alias "$M"/modules.dep "$M"/modules.builtin "$D/"
+          # Firmware: the newest linux-firmware release. Its "Link:" lines (one file under two names) become copies,
+          # because a branch's raw files can't follow links.
+          F=$(curl -fsSL https://cdn.kernel.org/pub/linux/kernel/firmware/ | grep -oE 'linux-firmware-[0-9]{8}\.tar\.xz' | sort -u | tail -1)
+          echo "firmware: $F"
+          curl -fsSL "https://cdn.kernel.org/pub/linux/kernel/firmware/$F" | tar -xJ -C fw --strip-components=1
+          (cd fw && find . -type f ! -name '*.sh' ! -name '*.py' ! -path './.*' | sed 's|^\./||') > fwlist
+          xargs -P"$(nproc)" -I{} sh -c 'mkdir -p "$(dirname "'"$D"'/firmware/{}")" && xz -9 -c "fw/{}" > "'"$D"'/firmware/{}.xz"' < fwlist
+          sed -n 's/^Link: *\(.*\) -> \(.*\)$/\1 \2/p' fw/WHENCE | while read -r link to; do
+            src="$D/firmware/$(dirname "$link")/$to.xz"
+            [ -f "$src" ] && mkdir -p "$(dirname "$D/firmware/$link")" && cp "$src" "$D/firmware/$link.xz"
+          done
+          echo "${{ steps.key.outputs.key }} $F" > "$D/made-by"
+          du -sh drv
+          cd drv && git init -q && git checkout -q -b drivers && git add -A
+          git -c user.name="Golem 5 build" -c user.email="golem5@users.noreply.github.com" commit -q -m "drivers and firmware for $KVER"
+          git -c http.postBuffer=524288000 push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" drivers
+      - name: Keep the kernel's store folders (for the next jobs, and the next run)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: tar -C out -cf kernel.tar store
+
+  pieces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every other piece's fingerprint
+        id: key
+        run: |
+          gcc -O2 -o /tmp/trick $ST/trick/trick.c
+          export TRICK_RECIPES=$ST/recipes TRICK_REPO=.
+          /tmp/trick list $ST/system.list | grep -vx linux > pieces
+          echo "key=golem5-pieces-$(for p in $(cat pieces); do /tmp/trick folder $p; done | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          tr '\n' ' ' < pieces
+      - uses: actions/cache@v4
+        id: cache
+        with: { path: pieces.tar, key: "${{ steps.key.outputs.key }}" }
+      - name: Build them (trick build …)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm -e PKGS -e ST -v "$PWD:/w" -w /w alpine:3.21 sh -c '
+            apk add -q $PKGS && gcc -O2 -o /tmp/trick $ST/trick/trick.c &&
+            TRICK_RECIPES=/w/$ST/recipes TRICK_REPO=/w TRICK_STORE=/w/out/store TRICK_WORK=/tmp/work TRICK_KEEP_GOING=1 /tmp/trick build $(cat pieces)'
+          sudo tar -C out -cf pieces.tar store
+
+  image:
+    needs: [kernel, pieces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: kernel.tar, key: "${{ needs.kernel.outputs.key }}", fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v4
+        with: { path: pieces.tar, key: "${{ needs.pieces.outputs.key }}", fail-on-cache-miss: true }
+      - name: The system (trick link), the start-up image, the pendrive
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mtools dosfstools cpio >/dev/null
+          gcc -O2 -o /tmp/trick $ST/trick/trick.c
+          mkdir -p root/store && sudo tar -C root -xf kernel.tar && sudo tar -C root -xf pieces.tar
+          sudo env TRICK_RECIPES=$ST/recipes TRICK_REPO=. TRICK_STORE=root/store /tmp/trick link $ST/system.list root
+          sudo mkdir -p root/proc root/sys root/dev root/run root/tmp root/root root/data root/mnt
+          # The start-up image: Intel's processor fixes first (the kernel reads them before anything else, unpacked),
+          # then the whole system, packed.
+          mkdir -p early/kernel/x86/microcode
+          cat root/store/*-microcode-*/lib/firmware/intel-ucode/* > early/kernel/x86/microcode/GenuineIntel.bin
+          (cd early && find . | cpio -o -H newc 2>/dev/null) > initramfs.gz
+          (cd root && sudo find . | sudo cpio -o -H newc 2>/dev/null | gzip -9) >> initramfs.gz
+          # The pendrive: one FAT part labelled GOLEM5 (Windows can open it: that's where golem\token goes).
+          mkdir -p fat/EFI/BOOT fat/boot fat/golem
+          cp root/store/*-linux-*/boot/vmlinuz fat/boot/vmlinuz; cp initramfs.gz fat/boot/
+          cp root/store/*-limine-*/share/limine/BOOTX64.EFI fat/EFI/BOOT/
+          printf 'timeout: 3\n\n/Golem 5 (runs in memory: nothing on the PC is touched)\n    protocol: linux\n    path: boot():/boot/vmlinuz\n    module_path: boot():/boot/initramfs.gz\n    cmdline: console=ttyS0 console=tty0 quiet\n' > fat/limine.conf
+          printf 'Put your GitHub token in this folder, in a file called token (no ending), so Golem 5 can fetch drivers\r\nfrom your private Golem5 repo and send reports to golem-reports. Only this folder is read.\r\n' > fat/golem/README.txt
+          MB=$(( $(du -sm fat | cut -f1) + 64 )); [ $MB -lt 300 ] && MB=300
+          truncate -s ${MB}M part.img && mkfs.fat -F 32 -n GOLEM5 part.img >/dev/null
+          MTOOLS_SKIP_CHECK=1 mcopy -s -i part.img fat/* ::/
+          truncate -s $((MB + 2))M golem5.img
+          printf 'label: gpt\nstart=2048, size=%s, type=U, name="GOLEM5"\n' $((MB * 2048)) | sfdisk -q golem5.img
+          dd if=part.img of=golem5.img bs=1M seek=1 conv=notrunc status=none
+          ls -lh golem5.img initramfs.gz fat/boot/vmlinuz
+      - uses: actions/upload-artifact@v4
+        with: { name: golem5, path: golem5.img, retention-days: 5 }
+
+  test:
+    name: test ${{ matrix.test }}
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { test: [start, install] }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: golem5 }
+      - name: Get the virtual PC ready (UEFI, like the Dell)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf ntfs-3g dosfstools >/dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          echo "PC=-enable-kvm -machine q35 -m 2048 -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd -display none -no-reboot" >> "$GITHUB_ENV"
+          echo "PENDRIVE=-device qemu-xhci -drive if=none,id=pd,format=raw,file=golem5.img -device usb-storage,drive=pd" >> "$GITHUB_ENV"
+      - name: Start from the pendrive; internet; a sound card's driver fetched from the drivers branch
+        if: matrix.test == 'start'
+        run: |
+          qemu-system-x86_64 $PC $PENDRIVE -nic user,model=virtio-net-pci -audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
+            -fw_cfg name=opt/golem/token,string=${{ github.token }} -serial file:serial.log &
+          for want in "GOLEM READY" "HTTPS OK" "DRIVERS: loaded snd_hda_intel"; do
+            for i in $(seq 1 90); do grep -q "$want" serial.log 2>/dev/null && break; sleep 2; done
+            grep -q "$want" serial.log && echo "OK: $want" || { tail -60 serial.log; echo "MISSING: $want"; exit 1; }
+          done
+          grep -E "DRIVERS|drivers:" serial.log
+      - name: Install beside a pretend Windows, then start from that disk
+        if: matrix.test == 'install'
+        run: |
+          # The pretend Windows disk: an EFI part with Windows' start-up file, and an NTFS part with one file in it.
+          truncate -s 20G disk.img
+          printf 'label: gpt\nsize=260M, type=U\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name="Basic data partition"\n' | sfdisk -q disk.img
+          L=$(sudo losetup -Pf --show disk.img)
+          sudo mkfs.fat -F 32 "${L}p1" >/dev/null && sudo mkntfs -Q -L Windows "${L}p2" >/dev/null
+          sudo mkdir -p /mnt/e /mnt/w && sudo mount "${L}p1" /mnt/e && sudo mkdir -p /mnt/e/EFI/Microsoft/Boot
+          echo pretend | sudo tee /mnt/e/EFI/Microsoft/Boot/bootmgfw.efi >/dev/null && sudo umount /mnt/e
+          sudo ntfs-3g "${L}p2" /mnt/w && echo "Windows' own file" | sudo tee /mnt/w/hello.txt >/dev/null && sudo umount /mnt/w
+          UUID_BEFORE=$(sudo sfdisk --part-uuid disk.img 2); sudo losetup -d "$L"
+          # Golem 5 from the pendrive, told (through QEMU) to install onto the disk, then switch off.
+          qemu-system-x86_64 $PC $PENDRIVE -drive file=disk.img,format=raw,if=virtio -fw_cfg name=opt/golem/test,string=install -serial file:install.log
+          grep -E "^[1-5]/5|Windows|plan|new:|INSTALL|golem-install|bootentry|start-up choice" install.log || true
+          grep -q "INSTALL DONE" install.log || { tail -60 install.log; echo "the install didn't finish"; exit 1; }
+          # Windows is still whole: same part id, its file is there, and ntfs says the part is fine.
+          sudo sfdisk --dump disk.img
+          [ "$(sudo sfdisk --part-uuid disk.img 2)" = "$UUID_BEFORE" ] || { echo "Windows' part id changed"; exit 1; }
+          L=$(sudo losetup -Pf --show disk.img)
+          sudo ntfsfix -n "${L}p2" && sudo ntfs-3g -o ro "${L}p2" /mnt/w && grep -q "Windows' own file" /mnt/w/hello.txt && echo "OK: Windows' file is still there"
+          sudo umount /mnt/w; sudo losetup -d "$L"
+          # Now start from the disk alone (no pendrive): the PC's start-up list -> the boot menu -> Golem 5 from disk.
+          qemu-system-x86_64 $PC -drive file=disk.img,format=raw,if=virtio -serial file:disk.log &
+          for i in $(seq 1 60); do grep -q "GOLEM READY (disk" disk.log 2>/dev/null && break; sleep 2; done
+          kill %1 || true
+          grep -q "GOLEM READY (disk: mainframe)" disk.log || { tail -40 disk.log; echo "it didn't start from the disk"; exit 1; }
+          echo "OK: Golem 5 started from the disk, beside Windows"
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: golem5 }
+      - name: Publish (this repo's Releases; private like the repo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          xz -T0 -6 golem5.img
+          gh release create "golem5-${{ github.run_number }}" golem5.img.xz --repo "${{ github.repository }}" \
+            --title "Golem 5 (${{ github.run_number }})" \
+            --notes "Flash golem5.img.xz onto the pendrive with Rufus (DD mode) or balenaEtcher. Then, in Windows, open the pendrive and put your GitHub token in golem\\token. Start the Dell from the pendrive (F12). To install beside Windows: golem-install."

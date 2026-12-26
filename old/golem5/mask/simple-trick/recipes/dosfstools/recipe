@@ -1,0 +1,11 @@
+name: dosfstools
+version: 4.2
+what: mkfs.fat: makes the small start-up part that the PC's firmware can read
+licence: GPL-3.0
+source: https://github.com/dosfstools/dosfstools/releases/download/v4.2/dosfstools-4.2.tar.gz unpinned
+needs:
+build:
+./configure -q --prefix=/ --without-iconv LDFLAGS=-static >/dev/null
+make -s -j"$(nproc)"
+install -Dm755 src/mkfs.fat "$DEST/bin/mkfs.fat"
+ln -s mkfs.fat "$DEST/bin/mkfs.vfat"

@@ -1,0 +1,34 @@
+#!/bin/sh
+# wifi: Wi-Fi, simply. wpa_supplicant joins the network; dhcpcd (already running) then gets the address.
+#   wifi scan          the networks around
+#   wifi join NAME     join one (asks the password; saved for next time in /data/wifi)
+#   wifi status        connected or not
+#   wifi start         start Wi-Fi (net-up does this at start-up when a network is saved)
+D=/data/wifi; CONF=$D/networks.conf; CTRL=/run/wpa_supplicant
+IF=$(for d in /sys/class/net/*; do [ -d "$d/wireless" ] && { echo "${d##*/}"; break; }; done)
+[ -n "$IF" ] || { echo "wifi: no Wi-Fi card found (try: drivers)"; exit 1; }
+# First use: the settings file (country IN = India's Wi-Fi rules). Only root can read it: it holds passwords.
+[ -f "$CONF" ] || { mkdir -p "$D"; printf 'ctrl_interface=%s\nupdate_config=1\ncountry=IN\n' "$CTRL" > "$CONF"; chmod 600 "$CONF"; }
+cli() { wpa_cli -p "$CTRL" -i "$IF" "$@"; }
+start() {
+    ifconfig "$IF" up
+    cli ping >/dev/null 2>&1 || wpa_supplicant -B -i "$IF" -c "$CONF" >/dev/null
+    for i in 1 2 3 4 5; do cli ping >/dev/null 2>&1 && break; sleep 1; done
+}
+case "${1:-status}" in
+start)  start;;
+scan)   start; cli scan >/dev/null; sleep 4
+        cli scan_results | tail -n +2 | cut -f3,5 | while IFS="$(printf '\t')" read -r sig name; do
+            [ -n "$name" ] && echo "$name   ($sig dBm)"; done | sort -u;;
+join)   [ -n "${2:-}" ] || { echo "which network? (wifi join NAME)"; exit 1; }
+        start
+        printf 'Password for %s (empty for an open network): ' "$2"; stty -echo 2>/dev/null; read -r pw; stty echo 2>/dev/null; echo
+        if [ -n "$pw" ] && [ ${#pw} -lt 8 ]; then echo "wifi: a Wi-Fi password has at least 8 letters; nothing changed"; exit 1; fi
+        id=$(cli add_network | tail -1)
+        cli set_network "$id" ssid "\"$2\"" >/dev/null
+        if [ -n "$pw" ]; then cli set_network "$id" psk "\"$pw\"" >/dev/null; else cli set_network "$id" key_mgmt NONE >/dev/null; fi
+        cli enable_network "$id" >/dev/null; cli save_config >/dev/null
+        echo "joining $2 …"; sleep 6; cli status | grep -E '^(ssid|wpa_state)=';;
+status) cli status 2>/dev/null | grep -E '^(ssid|wpa_state|ip_address)=' || echo "Wi-Fi is off (wifi start)";;
+*)      sed -n '2,7p' "$0";;
+esac

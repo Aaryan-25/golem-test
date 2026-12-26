@@ -1,0 +1,6 @@
+#!/bin/sh
+# shadow-charge-limit PERCENT: stop charging at this level (kept across restarts). Run as admin.
+ok=""
+for b in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -w "$b" ] && echo "$1" > "$b" && ok=1; done
+[ -n "$ok" ] || { echo "This laptop doesn't let the system set a charge limit (try its BIOS)."; exit 1; }
+mkdir -p /var/lib/shadow && echo "$1" > /var/lib/shadow/charge-limit

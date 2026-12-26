@@ -1,0 +1,131 @@
+#!/usr/local/bin/sh
+# The Start panel's pages (same template and format as the Control Panel's: see pages).
+# 📝 based on old Golem: realm/realm.py (TABS: CONTINUE, GADA, ECHO, FATE, SUMMON/MEMORIES, SLUMBER).
+# It runs as admin without a password (like the power button); FATE leaves it so the Control Panel
+# can ask your password as always (the "start" loop does that).
+bb=/usr/local/bin/busybox
+page=$1; verb=$2; act=$3
+if [ "$page" = index ]; then cat <<'X'
+CONTINUE|Continue|continue|back text screen shell
+GADA|GADA|gada|editor terminal code
+FATE|FATE|fate|control panel settings
+LANTERN|The Lantern|lantern|internet firewall dark lit panic usb blocklist trackers memories
+LANTERN|Who's connected|live|connections sites companies countries programs
+LANTERN|Wi-Fi|wifi|internet network online
+LANTERN|Phone and cable|phone|tethering usb internet
+LANTERN|USB and devices|devices|usb projector webcam camera printer
+LANTERN|Lantern settings|set-lantern|setting settings number value
+MASK|The map|map|mask law programs allow block room cage trusted private online memories
+MASK|Running now|running|programs processes memory close
+MASK|Truth log|truth|log mask
+MASK|Startup|startup|starts boot services
+MASK|Mask settings|set-mask|setting settings number value
+NEEDLE|The Needle|needle|mods configs dashboard memories
+NEEDLE|Mods|mods|mod modding load order safe mode clash
+NEEDLE|Extensions|exts|extension plug echo gada guide
+NEEDLE|Configs: Look|set-look|setting settings config
+NEEDLE|Configs: Keys|set-keys|setting settings config
+NEEDLE|Configs: Power|set-power|setting settings config
+NEEDLE|Configs: Speed|set-speed|setting settings config
+NEEDLE|Configs: Mods|set-mods|setting settings config
+NEEDLE|Binds|keys|keys shortcuts binds
+NEEDLE|Updates|update|new version signed key
+NEEDLE|Saves|saves|snapshots history come back
+SLUMBER|SLUMBER|slumber|sleep restart switch off power
+X
+exit 0; fi
+if [ "$page" = check ]; then
+    for id in $("$0" index | $bb cut -d'|' -f3); do "$0" "$id" show | $bb grep -qv '^[a-z]*|' && { echo "BAD PAGE: $id"; exit 1; }; done
+    echo "ALL PAGES OK"; exit 0
+fi
+case "$page.$verb" in
+continue.show) echo "row|Back to where I was||back|Closes the Start panel (type start to open it again)." ;;
+continue.do)   echo "EXIT 0" ;;
+gada.show)     echo "row|Open GADA||gada|The editor and terminal (F1 shows every key; Ctrl+Q closes it)."
+               echo "row|Open the terminal, full screen||term|GADA's terminal on the whole screen (also Ctrl+Alt+T anywhere)." ;;
+gada.do)       case "$act" in term) echo "EXIT 21" ;; *) echo "EXIT 20" ;; esac ;;
+echochat.show)
+    [ -x /home/.echo/engine/bin/llama-completion ] || echo "row|Install Echo's engine||install|From GOLEMBOX/packs on the pendrive (fingerprint-checked): no internet needed."
+    [ -e /run/golem/echo-stop ] && echo "row|Echos are stopped (STOP)|go|go|Enter: they may answer again."
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "ask|Talk to $n||say $n|Type, then Enter: $n answers (offline, in its own room)."
+        [ -z "$shown" ] && { m=$($bb sed -n 's/^mood=//p' "$d/card.txt" | $bb tail -n 1); m=${m:-idle}; [ -f "/home/.golem/avatars/$n/$m.png" ] && echo "pic|/home/.golem/avatars/$n/$m.png|||"; shown=1; }; done
+    [ -s /run/golem/echo-last ] && $bb tail -n 6 /run/golem/echo-last | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||"; done  # fixed: the chat shows the newest 6 lines
+    echo "row|STOP every Echo||stop|Ctrl+Alt+End does it from anywhere." ;;
+echochat.do)
+    case $act in install) /usr/local/bin/echoes install 2>&1 | $bb tail -n 2 ;;
+                 go) /usr/local/bin/echoes go ;; stop) /usr/local/bin/echoes stop ;;
+                 say\ *) /usr/local/bin/echoes chat "${act#say }" "$PANEL_INPUT" 2>&1 | $bb tail -n 6 | /usr/bin/tee /run/golem/echo-last ;; esac ;;  # fixed: the chat shows the newest 6 lines
+echos.show)
+    echo "ask|New Echo (name brain)||new|Type a name and a brain from the shelf, like: riya tiny"
+    /usr/local/bin/echoes list | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||Its card: who it is, language, rules, brain."; done ;;
+echos.do) case $act in new) set -- $PANEL_INPUT; /usr/local/bin/echoes new "$1" "$2" ;; esac ;;
+brains.show)
+    echo "ask|Add a brain from a file (name file)||local|Type: NAME /PATH/FILE.gguf (a brain you brought on a USB stick or in GOLEMBOX)."
+    echo "ask|Download a brain (name address fingerprint)||add|Type: NAME ADDRESS FINGERPRINT (the Lantern lit; any open model llama.cpp runs, .gguf)."
+    /usr/local/bin/echoes brains | while read -r n m f u; do echo "text|$n|$m||${u:-}"; done ;;
+brains.do) case $act in add) set -- $PANEL_INPUT; /usr/local/bin/echoes brain add "$1" "$2" "$3" 2>&1 | $bb tail -n 2 ;;
+    local) set -- $PANEL_INPUT; /usr/local/bin/echoes brain local "$1" "$2" 2>&1 | $bb tail -n 2 ;; esac ;;
+echoperm.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        f=$($bb grep -c '^folder=' "$d/card.txt"); s=$($bb grep -c '^site=' "$d/card.txt"); c=$($bb grep '^commands=' "$d/card.txt" | $bb cut -d= -f2)
+        echo "text|$n|folders $f, sites $s, commands $c|Change: echoes allow $n folder DIR | internet SITE | commands none|suggest"; done
+    echo "text|Nothing is allowed by default||Every Echo starts with no folders, no internet and no commands." ;;
+echorules.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "ask|Add a rule for $n||rule $n|Type a rule it always follows (like: answer in Hinglish)."; done ;;
+echorules.do) case $act in rule\ *) /usr/local/bin/echoes set "${act#rule }" rule "$PANEL_INPUT" ;; esac ;;
+diaries.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "sure|Wipe $n's diary|$($bb grep -c . "$d/diary.txt") lines|wipe $n|Enter twice: its memory starts empty again."; done ;;
+diaries.do) case $act in wipe\ *) /usr/local/bin/echoes diary "${act#wipe }" wipe ;; esac ;;
+compare.show) echo "ask|Compare two Echos (A B message)||cmp|Type: A B and what to ask; both answer side by side." ;;
+compare.do) case $act in cmp) set -- $PANEL_INPUT; a=$1 b=$2; shift 2; /usr/local/bin/echoes compare "$a" "$b" "$*" 2>&1 | $bb tail -n 8 ;; esac ;;  # fixed: the comparison shows its first lines
+echoext.show) /usr/local/bin/echoes ext | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||Switch one on for an Echo: echoes ext on NAME ECHO"; done ;;
+echoact.show) /usr/local/bin/mask truth 400 | $bb grep ' | echo | ' | $bb tail -n 10 | while IFS='|' read -r w who what rest; do echo "text|$what|$w|"; done ;;  # fixed: the newest 10 of the last 400 truth-log lines about Echos
+echousage.show)
+    echo "text|Memory free|$($bb grep MemAvailable /proc/meminfo | $bb tr -s ' ' | $bb cut -d' ' -f2) kB|"
+    echo "text|Echos thinking now|$($bb pgrep llama-completion | $bb grep -c .)|" ;;
+echosaves.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "row|Save $n||save $n|A snapshot you can go back to."
+        echo "row|Carry $n to the Asus||asus $n|Goes with the next sync."; done ;;
+echosaves.do) case $act in save\ *) /usr/local/bin/echoes save "${act#save }" ;; asus\ *) /usr/local/bin/echoes carry "${act#asus }" asus ;; esac ;;
+lab.show)
+    [ -x /home/.lab/engine/bin/python3 ] || echo "row|Install the Lab's engine||install|On the Asus: Python and the training tools, only in the Lab's room (several GB, fingerprint-checked)."
+    echo "ask|New run (name method)||new|Type a name and a method: from-scratch, lora or qlora."
+    /usr/local/bin/lab runs | while read -r n m rest; do echo "row|$n|$m|start $n|Enter: start it (the curve and samples fill in as it learns). $rest"; done
+    /usr/local/bin/lab methods | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||"; done ;;
+lab.do)
+    case $act in install) /usr/local/bin/lab install 2>&1 | $bb tail -n 2 ;;
+                 new) set -- $PANEL_INPUT; /usr/local/bin/lab new "$1" "$2" ;;
+                 start\ *) /usr/local/bin/lab queue "${act#start }"; ( /usr/local/bin/lab queue go >/dev/null 2>&1 & ); echo "Started (it keeps learning in the background)." ;; esac ;;
+fate.show)     echo "row|Open the Control Panel||fate|It asks your password (it changes the system)." ;;
+fate.do)       echo "EXIT 10" ;;
+# THE LANTERN, THE MASK, THE NEEDLE (Aaryan, 6 Dec): looking is free, here without a password; changing
+# opens the same page in FATE, which asks your password.
+lantern.show|live.show|wifi.show|phone.show|devices.show|map.show|running.show|truth.show|startup.show|mods.show|exts.show|keys.show|update.show|saves.show|set-*.show)
+    /usr/local/lib/golem/pages "$page" show
+    echo "text|Looking is free; Enter on a row opens it in FATE to change it (your password).||" ;;
+lantern.do|live.do|wifi.do|phone.do|devices.do|map.do|running.do|truth.do|startup.do|mods.do|exts.do|keys.do|update.do|saves.do|set-*.do)
+    echo "$page" > /run/golem/fate-open; echo "EXIT 10" ;;
+needle.show)
+    echo "text|The Needle changes what the system is: configs, mods, extensions, binds, updates.||"
+    on=0; for d in /home/.golem/mods/*/; do [ -e "$d/.on" ] && on=$((on + 1)); done
+    echo "text|Mods on|$on|"
+    c=$(/usr/local/bin/golem-mod 2>/dev/null | $bb grep -c '^Clash'); echo "text|Clashes|$c|"
+    [ -e /run/golem/safe-mode ] && echo "text|Safe mode|on: every mod is off this time|" || echo "text|Safe mode|off|"
+    [ -f /home/.golem/keys/update.key ] && echo "text|Your update key|made|" || echo "text|Your update key|not made yet (doas golem-key new)|"
+    l=$(/usr/local/bin/mask truth 200 2>/dev/null | $bb tail -n 1 | $bb cut -d'|' -f1,3 | $bb tr '|' ' '); echo "text|Last change|${l:-none}|"   # fixed: the newest of the last 200 truth-log lines
+    echo "row|Open FATE's Mods to change them||mods|Your password." ;;
+needle.do) echo mods > /run/golem/fate-open; echo "EXIT 10" ;;
+slumber.show)
+    echo "sure|Sleep||sleep|Enter twice: the laptop sleeps; press a key or the power button to wake it."
+    echo "sure|Restart||reboot|Enter twice: restarts GOLEM2.0."
+    echo "sure|Switch off||poweroff|Enter twice: switches off properly." ;;
+slumber.do)
+    case $act in sleep) $bb sync; echo mem > /sys/power/state 2>/dev/null || echo "This computer can't sleep." ;;
+                 reboot) $bb reboot ;; poweroff) $bb poweroff ;; esac ;;
+*.show) echo "text|Nothing here yet.||" ;;
+esac
+exit 0

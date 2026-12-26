@@ -1,0 +1,11 @@
+name: mksh
+version: R59c
+what: the shell: where you type commands (copied in from MirBSD, the shell Android uses)
+licence: MirOS
+source: https://www.mirbsd.org/MirOS/dist/mir/mksh/mksh-R59c.tgz|https://distfiles.alpinelinux.org/distfiles/v3.21/mksh-R59c.tgz|https://distcache.freebsd.org/ports-distfiles/mksh-R59c.tgz|https://pub.allbsd.org/MirOS/dist/mir/mksh/mksh-R59c.tgz 77ae1665a337f1c48c61d6b961db3e52119b38e58884d1c89684af31f87bc506
+needs:
+build:
+# Build.sh is mksh's own builder. -r = skip its slow self-checks. LDSTATIC: one file, nothing outside needed.
+LDSTATIC=-static sh ./Build.sh -r >/dev/null
+install -Dm755 mksh "$DEST/bin/mksh"
+ln -s mksh "$DEST/bin/sh"

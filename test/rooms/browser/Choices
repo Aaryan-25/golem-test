@@ -1,0 +1,15 @@
+homepage_url:file:///tmp/home.html
+enable_javascript:0
+animate_images:0
+send_referer:1
+ca_bundle:/usr/share/room/ca-bundle.crt
+memory_cache_size:33554432
+disc_cache_size:0
+font_sans:Liberation Sans
+font_serif:Liberation Serif
+font_mono:Liberation Mono
+font_size:140
+window_width:1024
+window_height:768
+window_x:0
+window_y:0

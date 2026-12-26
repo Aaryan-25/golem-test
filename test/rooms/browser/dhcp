@@ -1,0 +1,4 @@
+#!/bin/busybox sh
+# dhcp: Golem's door gave us an address: use it.
+[ "$1" = bound ] || [ "$1" = renew ] || exit 0
+ip addr flush dev "$interface"; ip addr add "$ip/${mask:-24}" dev "$interface"; ip route replace default via $router; echo "nameserver $dns" > /tmp/resolv.conf

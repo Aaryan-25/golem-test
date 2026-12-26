@@ -1,0 +1,7 @@
+name: manager
+about: The extension manager (Ctrl+Shift+X): turn extensions on and off, install one from a Git link, remove one of yours. Enter on one opens its info and settings (Ctrl+,).
+kind: lua
+run: init.lua
+version: 1
+author: Needle
+key: ctrl+shift+x

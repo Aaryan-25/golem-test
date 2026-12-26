@@ -1,0 +1,13 @@
+name: ntfs-3g
+version: 2022.10.3
+what: ntfsresize: safely makes Windows' part smaller, to make room for Golem 5
+licence: GPL-2.0
+source: git https://github.com/tuxera/ntfs-3g 2022.10.3
+needs:
+build:
+# Only the ntfs tools (no ntfs-3g driver itself); ntfsresize is the one Golem 5 uses.
+./autogen.sh
+./configure -q --disable-ntfs-3g --disable-ldconfig --disable-shared --enable-static --disable-crypto \
+    --without-uuid --without-hd --enable-really-static >/dev/null
+make -s -j"$(nproc)" LDFLAGS=-all-static
+install -Dm755 ntfsprogs/ntfsresize "$DEST/bin/ntfsresize"

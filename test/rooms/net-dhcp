@@ -1,0 +1,4 @@
+#!/bin/sh
+# net-dhcp: busybox calls this when the door gave us an address: use it.
+[ "$1" = bound ] || [ "$1" = renew ] || exit 0
+ifconfig $interface $ip netmask $subnet; ip route add default via $router; echo "nameserver $dns" > /etc/resolv.conf; echo "address $ip from $serverid"

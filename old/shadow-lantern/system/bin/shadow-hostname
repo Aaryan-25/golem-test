@@ -1,0 +1,4 @@
+#!/bin/sh
+# shadow-hostname NAME: the laptop's name (kept across restarts). Run as admin.
+echo "$1" | grep -Eq '^[A-Za-z0-9-]{1,63}$' || { echo "Letters, numbers and - only."; exit 1; }
+mkdir -p /var/lib/shadow && echo "$1" > /var/lib/shadow/hostname && hostname "$1"

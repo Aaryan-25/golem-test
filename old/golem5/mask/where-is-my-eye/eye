@@ -1,0 +1,266 @@
+#!/usr/bin/env bash
+# eye: Where is my eye. See, change and rebuild the code of anything in Golem 5.
+#   eye NAME         its place on the map, and its code, unpacked into /src/NAME
+#                    (NAME: a program, a command, a file's path, or the number of something running)
+#   eye map          the whole map: every piece of the running system
+#   eye map NAME     one piece in full: every file, everything it needs, everything that needs it
+#   eye edit NAME    makes a copy of its code you can change: /src/edit/NAME
+#   eye build NAME   rebuilds just that program from your copy, and switches to it
+#                    (a copy with no changes left in it = back to NixOS's own)
+#   eye record       the record: its size, and the last things that happened
+#   eye record NAME  what a program asked for and gave (or: who touched a file, or an address)
+#   eye record live  watch it as it happens (Ctrl+C stops)
+#   eye fetch        downloads the part of the code that didn't fit on the pendrive (happens by itself once online)
+#
+# WHERE THINGS ARE
+#   /src/index.tsv, code.pack   all code, packed (made by collect, on GitHub; its columns are explained there)
+#   /src/NAME/                  opened: code/ (the exact code that runs: NixOS's patches are laid on), patches/,
+#                               more/ (libraries it carries along), RECIPE (how NixOS builds it)
+#   /src/edit/NAME/             your copy
+#   GOLEM/mask/where-is-my-eye/edits/PLACE.patch    your changes, as small files. NixOS lays them on when it builds
+#                               (parts/eye.nix), so they survive updates.
+# The map isn't a list we keep: it's asked from Nix's own records every time, so it is always the system that runs.
+set -euo pipefail
+SRC=${EYE_SRC:-/src}                          # these four can be pointed elsewhere (GitHub's test does)
+SYSTEM=$(readlink -f "${EYE_SYSTEM:-/run/current-system}")
+GOLEM=${EYE_GOLEM:-/root/golem5}
+RUN=${EYE_RUN:-/run/eye}
+ISO=/iso/golem-src                            # on the live pendrive: the pack as it is on the stick
+REPO=Aaryan-25/golem6; PART=1900000000        # GitHub holds the pack in parts of this size
+EDITS=$GOLEM/mask/where-is-my-eye/edits
+FLAKE=$GOLEM/mask/simple-trick/nixos
+TAB=$'\t'
+die() { echo "eye: $*" >&2; exit 1; }
+mkdir -p "$SRC/local" "$RUN"
+[ -s "$SRC/index.tsv" ] || [ ! -s "$ISO/index.tsv" ] || cp "$ISO/index.tsv" "$ISO/release" "$SRC/"
+[ -s "$SRC/index.tsv" ] || : > "$SRC/index.tsv"
+touch "$SRC/local/index.tsv" "$SRC/local/code.pack"
+
+# ---- The map's table ----------------------------------------------------------------------------------------------
+# One line per folder of the running system: the index's 9 columns, and 10 which pack (main, local or none).
+# A folder that isn't in the index by its exact name is one that changed since. If you have edits, Nix gives new
+# folder names to everything touching the edited program, though its code is the same: then name and version decide.
+# Otherwise it's marked "new", and its code is collected when you ask for it.
+TABLE=$RUN/$(basename "$SYSTEM").tsv
+table() {
+    if [ -s "$TABLE" ] && [ "$TABLE" -nt "$SRC/index.tsv" ] && [ "$TABLE" -nt "$SRC/local/index.tsv" ]; then return; fi
+    local edited=0; compgen -G "$EDITS/*.patch" > /dev/null && edited=1
+    nix-store -qR "$SYSTEM" | awk -F'\t' -v OFS='\t' -v edited=$edited '
+        FILENAME != "-" { pack = FILENAME ~ /local/ ? "local" : "main"
+                          row[$1] = $0 OFS pack; n = substr($1, 45); if (!(n in byname)) byname[n] = $0 OFS pack; next }
+        $0 in row       { print row[$0]; next }
+        { n = substr($0, 45)
+          if (edited && n in byname) { r = byname[n]; sub(/^[^\t]*/, $0, r); print r; next }
+          v = "-"; if (match(n, /-[0-9]/)) { v = substr(n, RSTART + 1); n = substr(n, 1, RSTART - 1) }
+          print $0, n, v, "new", "-", "-", "-", "-", "-", "none" }' "$SRC/index.tsv" "$SRC/local/index.tsv" - > "$TABLE.new"
+    mv "$TABLE.new" "$TABLE"
+}
+
+# find_ NAME: puts the piece's columns in F N V KIND PLACE AT SIZE SUM HOME_ PACK. The name on the map comes first
+# (NAME or NAME-VERSION); then a running number, a path or a command, followed to the folder it lives in.
+find_() {
+    local n=$1 p="" row; ASKED=$1
+    row=$(awk -F'\t' -v n="$n" '($2 == n || $2 "-" $3 == n) && (best == "" || $4 == "code" && k != "code") { best = $0; k = $4 } END { print best }' "$TABLE")
+    if [ -z "$row" ]; then
+        if [[ $n =~ ^[0-9]+$ ]]; then p=$(readlink "/proc/$n/exe") || die "nothing is running with number $n"
+        elif [ -e "$n" ]; then p=$(readlink -f "$n")
+        elif [ -e "$SYSTEM/sw/bin/$n" ]; then p=$(readlink -f "$SYSTEM/sw/bin/$n")
+        else p=$(command -v "$n" 2>/dev/null) && p=$(readlink -f "$p") || p=""; fi
+        [[ $p == /nix/store/* ]] && row=$(awk -F'\t' -v f="$(echo "$p" | cut -d/ -f1-4)" '$1 == f' "$TABLE")
+    fi
+    [ -n "$row" ] || { own "$n" && exit 0; die "nothing called $n here. The whole list: eye map"; }
+    IFS=$TAB read -r F N V KIND PLACE AT SIZE SUM HOME_ PACK <<< "$row"
+}
+# own NAME: is it Golem's own code (Carapace, the installer, eye itself)? That lies open in the Golem folder already.
+own() {
+    local f; f=$(find "$GOLEM/mask" -type f -name "$1" -not -path '*/recipes/*' 2>/dev/null | head -5)
+    [ -n "$f" ] && echo "$1 is Golem's own code. Change it right there, then: nixos-rebuild switch --flake $FLAKE#golem5" && printf '  %s\n' $f
+}
+
+# ---- Getting one piece out of the pack ----------------------------------------------------------------------------
+# net FROM TO: bytes FROM..TO of the pack, straight from GitHub (this repo's Releases). GitHub holds it in parts.
+net() {
+    local from=$1 to=$2 tok tag part a b id
+    tok=$(golem-token) || { echo "eye: no GitHub token (put it in /root/golem/token)" >&2; return 1; }
+    tag=$(cat "$SRC/release" 2>/dev/null) || { echo "eye: this Golem 5 doesn't know which release its code is in" >&2; return 1; }
+    [ -s "$RUN/parts" ] || curl -fsS -H "Authorization: token $tok" "https://api.github.com/repos/$REPO/releases/tags/$tag" |
+        jq -r '.assets[] | select(.name | startswith("code.pack.")) | "\(.name | ltrimstr("code.pack.")) \(.id)"' > "$RUN/parts"
+    while [ "$from" -le "$to" ]; do
+        part=$((from / PART)); a=$((from % PART)); b=$((to - part * PART)); [ $b -lt $PART ] || b=$((PART - 1))
+        id=$(awk -v p=$part '$1 == p { print $2 }' "$RUN/parts"); [ -n "$id" ] || return 1
+        curl -fsSL -r "$a-$b" -H "Authorization: token $tok" -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/$REPO/releases/assets/$id" || return 1
+        from=$((part * PART + b + 1))
+    done
+}
+# piece FILE: the found program's piece, from the disk, else the pendrive, else the internet. Its fingerprint must match.
+piece() {
+    local p pack=$SRC/code.pack; [ "$PACK" = local ] && pack=$SRC/local/code.pack
+    for p in "$pack" "$ISO/code.pack"; do
+        [ -f "$p" ] && [ "$(stat -Lc %s "$p")" -ge $((AT + SIZE)) ] || continue
+        tail -c +$((AT + 1)) "$p" 2>/dev/null | head -c "$SIZE" > "$1" || true        # head stops early on purpose
+        [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$SUM" ] && return
+    done
+    echo "eye: fetching $N's code ($((SIZE / 1048576 + 1)) MB)" >&2
+    net "$AT" $((AT + SIZE - 1)) > "$1" || die "couldn't fetch it (online?)"
+    [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$SUM" ] || die "$N's code came with the wrong fingerprint: not used"
+}
+# collect_new: a program that came after the pack was made. Its code is collected here, and kept in /src/local.
+collect_new() {
+    [ -d "$FLAKE" ] || die "$N isn't in the pack, and there's no $GOLEM to collect it from"
+    echo "eye: $N is newer than the pack: collecting its code (needs internet, some minutes)" >&2
+    local drv t; t=$(mktemp -d "$SRC/local/new.XXXXXX")
+    drv=$(nix path-info --derivation "$FLAKE#nixosConfigurations.golem5.config.system.build.toplevel")
+    echo "$F" | collect "$t" "$FLAKE" "$drv" || { rm -rf "${t:?}"; die "couldn't collect it"; }
+    local at; at=$(stat -c %s "$SRC/local/code.pack"); cat "$t/code.pack" >> "$SRC/local/code.pack"
+    awk -F'\t' -v OFS='\t' -v at="$at" '$6 != "-" { $6 += at } { print }' "$t/index.tsv" >> "$SRC/local/index.tsv"
+    rm -rf "${t:?}"; table; find_ "$F"
+}
+
+# ---- Opening: unpack into /src/NAME ----------------------------------------------------------------------------------
+# recipe WORD: what the opened program's RECIPE says about WORD (lists come out as words)
+recipe() { sed -n "s/^$1 = //p" "$DIR/RECIPE" | head -1 | sed 's/^\["\(.*\)"\]$/\1/; s/","/ /g'; }
+# unpack FILE FOLDER: any kind of archive; its one top folder (less-710/) is taken off. A plain file is just copied.
+unpack() {
+    local t; t=$(mktemp -d "$SRC/unpack.XXXXXX")
+    case "$1" in
+        *.tar|*.tar.*|*.tgz|*.tbz2|*.txz|*.crate) tar -C "$t" --no-same-owner -xf "$1" ;;
+        *.zip) unzip -q "$1" -d "$t" ;;
+        *) cp "$1" "$t/" ;;
+    esac
+    set -- "$1" "$2" "$t"/*
+    if [ $# = 3 ] && [ -d "$3" ] && [[ $1 != *.tar.zst ]]; then mv "$3" "$2"; rmdir "$t"; else mv "$t" "$2"; fi
+    chmod -R u+rwX "$2"
+}
+# patch_flags: how this program's patches are laid on (nearly always -p1)
+patch_flags() { local f; f=$(recipe patchFlags); [ "$f" != "[]" ] || f=""; echo "${f:--p1}"; }
+# root: the folder inside code/ that NixOS builds in, where the patches go too (nearly always code/ itself)
+root() { local r; r=$(recipe sourceRoot); case "$r" in */*[!/]*) [[ $r == *'$'* ]] && echo "$DIR/code" || echo "$DIR/code/${r#*/}" ;; *) echo "$DIR/code" ;; esac; }
+open_() {
+    DIR=$SRC/$N
+    [ "$(cat "$DIR/.fingerprint" 2>/dev/null)" = "$SUM" ] && return
+    [ -e "$DIR" ] && { [ -f "$DIR/.fingerprint" ] || die "$DIR is in the way"; rm -rf "${DIR:?}"; }
+    local t; t=$(mktemp -d "$SRC/open.XXXXXX"); DIR=$t
+    piece "$t/piece"; mkdir "$t/raw"; tar -C "$t/raw" -xf "$t/piece"; rm "$t/piece"
+    mv "$t/raw/patches" "$t/raw/RECIPE" "$t/"
+    # "src" is the program itself; anything else it was given goes to more/. With several equal sources, all go in code/.
+    local main f b; main=$(basename "$(recipe src)" | sed -E 's/^[a-z0-9]{32}-//')
+    for f in "$t/raw/code"/*; do
+        b=$(basename "$f")
+        if [ "$b" = "$main" ] || [ "$b" = "$main.tar.zst" ]; then unpack "$f" "$t/code"
+        else mkdir -p "$t/more"; unpack "$f" "$t/more/${b%%.tar*}"; fi
+    done
+    [ -d "$t/code" ] || { mv "$t/more" "$t/code"; touch "$t/.several"; }
+    # NixOS's patches, in order: now it's the exact code that runs. (Small last changes some programs get are in RECIPE.)
+    local dir; dir=$(root)
+    for f in "$t/patches"/*; do
+        [ -f "$f" ] && [ ! -e "$t/.several" ] || continue
+        case "$f" in *.gz) gzip -dc "$f" ;; *.xz) xz -dc "$f" ;; *.bz2) bzip2 -dc "$f" ;; *) cat "$f" ;; esac |
+            patch -s -f -d "$dir" $(patch_flags) > /dev/null || echo "eye: $(basename "$f") didn't lay on cleanly: see $SRC/$N/RECIPE" >&2
+    done
+    rm -rf "${t:?}/raw"; echo "$SUM" > "$t/.fingerprint"
+    DIR=$SRC/$N; mv "$t" "$DIR"
+}
+
+# ---- Showing --------------------------------------------------------------------------------------------------------
+folders() { awk -F'\t' -v n="$N" -v v="$V" '$2 == n && $3 == v { print $1 }' "$TABLE"; }     # all of its folders (program, library, manual…)
+names() { awk -F'\t' -v n="$N" 'NR == FNR { ask[$0]; next } $1 in ask && $2 != n { print $2 }' - "$TABLE" | sort -u; }
+needs() { folders | xargs nix-store -q --references | names; }
+needed_by() { folders | xargs nix-store -q --referrers | names; }
+show() {   # show LIMIT: 0 = everything
+    local cut=${1:-0} l; l() { if [ "$cut" = 0 ]; then paste -sd' '; else awk -v c="$cut" 'NR <= c { printf "%s ", $0 } END { if (NR > c) printf "… (%d in all: eye map '"$N"')", NR; print "" }'; fi | fold -s -w 90 | sed '2,$s/^/             /'; }
+    echo "$N $V"; [ "$HOME_" = - ] || echo "  from       $HOME_"
+    echo "  lives in   $(folders | paste -sd' ' | sed 's/ /\n             /g')"
+    echo "  needs      $(needs | l)"; echo "  needed by  $(needed_by | l)"
+    if [ "$cut" = 0 ]; then echo "  files"; folders | xargs -I{} find {} \( -type f -o -type l \) | sed 's/^/    /'
+    else echo "  files      $(folders | xargs -I{} find {} \( -type f -o -type l \) | wc -l)"; fi
+}
+code_line() {
+    case "$KIND" in
+        code) echo "  code       $SRC/$N  ($(find "$SRC/$N/patches" -type f 2>/dev/null | wc -l) of NixOS's patches laid on; change it: eye edit $N)"
+              [ "$PLACE" != - ] && [ -s "$EDITS/$PLACE.patch" ] && echo "  yours      it runs with your changes: $EDITS/$PLACE.patch" ;;
+        recipe) echo "  code       written by NixOS from your configuration.nix: the files themselves are the code"; own "$ASKED" || own "$N" || true ;;
+        closed) echo "  code       CLOSED: nobody outside its maker has the code" ;;
+        missing) echo "  code       MISSING: it couldn't be downloaded when Golem 5 was built" ;;
+    esac
+    return 0
+}
+
+# ---- The commands -----------------------------------------------------------------------------------------------------
+case "${1:-}" in
+""|-h|--help|help) sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 0 ;;
+map)
+    table
+    if [ $# -gt 1 ]; then find_ "$2"; [ "$KIND" != new ] || collect_new; show 0; code_line; exit 0; fi
+    awk -F'\t' '!seen[$2 $3]++ { printf "%-8s %-36s %s\n", $4, $2, $3 }' "$TABLE"
+    awk -F'\t' '!seen[$2 $3]++ { n[$4]++ } END { for (k in n) printf "%d %s   ", n[k], k; print "" }' "$TABLE" ;;
+edit)
+    [ $# = 2 ] || die "eye edit NAME"; table; find_ "$2"; [ "$KIND" != new ] || collect_new
+    [ "$KIND" = code ] || { show 8; code_line; exit 1; }
+    open_; E=$SRC/edit/$N
+    [ ! -e "$DIR/.several" ] || die "$N is made of several sources at once: eye can show it, but not rebuild it"
+    [ ! -e "$E" ] || { echo "Your copy is already there: $E"; exit 0; }
+    mkdir -p "$SRC/edit"; cp -r "$(root)" "$E"
+    # git remembers how the copy started, so your changes can be told apart. (-f: also files the program tells git to skip)
+    G() { git -C "$E" -c user.name=golem -c user.email=golem@localhost -c core.autocrlf=false "$@"; }
+    G init -q; G add -A -f; G commit -q -m "$N $V, as it runs"
+    if [ "$PLACE" != - ] && [ -s "$EDITS/$PLACE.patch" ]; then (cd "$E" && patch -s $(patch_flags) < "$EDITS/$PLACE.patch") && echo "(with your earlier changes in it)"; fi
+    echo "Change what you like in $E, then: eye build $N"
+    [ "$PLACE" != - ] || echo "Careful: its place in NixOS isn't known, so eye can't rebuild this one." ;;
+build)
+    [ $# = 2 ] || die "eye build NAME"; table; find_ "$2"; E=$SRC/edit/$N
+    [ -d "$E" ] || die "make a copy first: eye edit $N"
+    [ -d "$FLAKE" ] || die "building needs Golem 5 installed (no $GOLEM here)"
+    [ "$PLACE" != - ] || die "$N's place in NixOS isn't known, so it can't be rebuilt on its own"
+    [ "$KIND" = code ] || die "$N's code isn't open"
+    open_; P=$EDITS/$PLACE.patch; OLD=$(mktemp "$RUN/old.XXXXXX"); [ ! -f "$P" ] || cp "$P" "$OLD"
+    # Your changes = the copy now, against how it started. New files count too (-N).
+    prefix=""; [ "$(patch_flags)" != -p0 ] || prefix=--no-prefix
+    git -C "$E" add -A -N; git -C "$E" diff $prefix > "$P"
+    if [ -s "$P" ]; then git -C "$E" diff --stat; else rm "$P"; echo "No changes: back to NixOS's own $N."; fi
+    how=switch
+    if [ "$N" = linux ]; then
+        how=boot      # the kernel can't be swapped while it runs
+        printf 'The kernel is big: hours of building on a small laptop. It is used after a restart.\nType yes to go on: '
+        read -r a; [ "$a" = yes ] || { [ -s "$OLD" ] && cp "$OLD" "$P" || rm -f "$P"; die "not built"; }
+    fi
+    git -C "$GOLEM" add -A mask/where-is-my-eye/edits        # NixOS builds only from files git knows
+    if ${EYE_REBUILD:-nixos-rebuild $how --flake "$FLAKE#golem5"}; then
+        rm "$OLD"; echo "eye: done. $([ $how = boot ] && echo "Restart to use your kernel." || echo "$N now runs from your code.") The old system stays in the start-up menu."
+    else   # it doesn't build: put things back, so the next update or rebuild isn't stuck on it
+        if [ -s "$OLD" ]; then cp "$OLD" "$P"; else rm -f "$P"; fi
+        git -C "$GOLEM" add -A mask/where-is-my-eye/edits; rm "$OLD"
+        die "it didn't build (the reason is above). Nothing changed; your copy is still in $E"
+    fi ;;
+record)
+    REC=${EYE_RECORD:-/record}; [ -d "$REC/asks" ] || die "there's no record here (golem.eye.record in configuration.nix; it's off on the live pendrive)"
+    # The columns of a line: time, number, parent, program, what, to what, answer, contents file (see recorder/recorder.c)
+    P='{ printf "%s  %-15s %-8s %s  [%s]%s\n", $1, $4, $5, $6, $7, $8 == "-" ? "" : "\n            contents: '"$REC"'/" $8 }'
+    last() { ls "$REC/asks" | tail -1; }
+    case "${2:-}" in
+    "") echo "The record: $(du -sh "$REC" | cut -f1), from $(ls "$REC/asks" | head -1 | sed 's/_/ /; s/.tsv/:00/') on. Recording: $(systemctl is-active eye-recorder 2>/dev/null || true)"
+        tail -n 20 "$REC/asks/$(last)" | awk -F'\t' "$P" ;;
+    live) tail -n 0 -F "$REC/asks/$(last)" | awk -F'\t' "$P" ;;
+    *)  # A name of a program, or any part of a path or address. Grouped, so a thousand equal asks are one line.
+        awk -F'\t' -v n="$2" -v rec="$REC" '
+            FNR == 1 { day = FILENAME; sub(/.*\//, "", day); sub(/.tsv$/, "", day); sub(/_.*/, "", day) }
+            ($4 == n || $4 == substr(n, 1, 15) || index($6, n)) && $5 != "done" {
+                k = sprintf("%-15s %-8s %s  [%s]", $4, $5, $6, $7); if (!(k in many)) order[++c] = k
+                many[k]++; when[k] = day " " $1; if ($8 != "-") file[k] = $8 }
+            END { for (i = 1; i <= c; i++) { k = order[i]; printf "%5dx  last %s  %s\n", many[k], when[k], k; if (k in file) print "        contents: " rec "/" file[k] }
+                  if (!c) print "nothing about " n " in the record" }' "$REC"/asks/*.tsv ;;
+    esac ;;
+fetch)
+    all=$(awk -F'\t' '$6 != "-" && $6 + $7 > m { m = $6 + $7 } END { printf "%d", m }' "$SRC/index.tsv")
+    [ -e "$SRC/code.pack" ] || { [ ! -e "$ISO/code.pack" ] || cp "$ISO/code.pack" "$SRC/"; touch "$SRC/code.pack"; }
+    have=$(stat -Lc %s "$SRC/code.pack")
+    [ "$have" -lt "$all" ] || { echo "eye: all code is here ($((all / 1048576)) MB)"; exit 0; }
+    # It goes on from where it stopped, also after a broken connection.
+    echo "eye: fetching the rest of the code ($(((all - have) / 1048576)) MB)"
+    net "$have" $((all - 1)) >> "$SRC/code.pack" || die "stopped; it goes on next time"
+    echo "eye: all code is here" ;;
+*)
+    table; find_ "$1"; [ "$KIND" != new ] || collect_new
+    [ "$KIND" != code ] || open_
+    show 8; code_line ;;
+esac

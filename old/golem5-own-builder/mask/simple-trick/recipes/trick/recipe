@@ -1,0 +1,9 @@
+name: trick
+version: 1
+what: Golem 5's store and builder (ours): recipes -> fingerprinted folders in /store -> the system
+licence: ours
+source: local mask/simple-trick/trick
+needs:
+build:
+mkdir -p "$DEST/bin"
+gcc -static -O2 -o "$DEST/bin/trick" trick.c

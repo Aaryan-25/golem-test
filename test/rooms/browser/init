@@ -1,0 +1,30 @@
+#!/bin/busybox sh
+# init: the first program of the browser's room. It gets the room ready (the network, the screen), and then keeps the browser open: if somebody closes it, it comes back.
+# The disk can't be written on. What changes lies in the room's memory (/tmp), so it goes along in a save of the room, and is gone when the room is thrown away.
+export PATH=/usr/bin:/bin HOME=/tmp/home LANG=C.UTF-8 DISPLAY=:0 GDK_BACKEND=x11 GTK_A11Y=none NO_AT_BRIDGE=1 GSETTINGS_BACKEND=memory XDG_RUNTIME_DIR=/tmp/run XDG_CACHE_HOME=/tmp/cache
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mount -t devtmpfs dev /dev 2>/dev/null; mkdir -p /dev/pts /dev/shm /tmp/home/.config/netsurf /tmp/run /tmp/cache /tmp/.X11-unix; mount -t devpts pts /dev/pts
+chmod 1777 /tmp /tmp/.X11-unix; chmod 700 /tmp/run; cp /usr/share/room/Choices /tmp/home/.config/netsurf/Choices; : > /tmp/resolv.conf
+echo "The browser's room is starting ..." > /dev/tty0
+hostname room; ip link set lo up
+
+# THE FIRST PAGE. page NAME: this one is shown when the browser opens, and by its Home button.
+page() { cp "/usr/share/room/$1.html" /tmp/new.html; mv /tmp/new.html /tmp/home.html; }
+# net: get an address from Golem's door, then ask for a name. Three answers: no card (the room may not go out), no internet (the laptop has none now), or all is well.
+online() { nslookup -type=a en.wikipedia.org 2>/dev/null | grep -A3 '^Name' | grep -q Address; }
+if [ ! -d /sys/class/net/eth0 ]; then page nocard
+else
+    page offline; ip link set eth0 up; udhcpc -i eth0 -s /usr/share/room/dhcp -t 4 -T 1 -n -q >/dev/null 2>&1
+    online && page home || ( while ! online; do sleep 20; udhcpc -i eth0 -s /usr/share/room/dhcp -t 2 -T 2 -n -q >/dev/null 2>&1; done; page home ) &
+fi
+
+# THE SCREEN. Which of the input parts is the keyboard, which the mouse? The list in /proc says it.
+part() { awk -v want="^B: $1=" 'BEGIN { RS = ""; FS = "\n" } { e = ""; ok = 0; for (i = 1; i <= NF; i++) { if ($i ~ want) ok = 1; if (match($i, /event[0-9]+/) && $i ~ /^H:/) e = substr($i, RSTART, RLENGTH) } if (ok && e) { print e; exit } }' /proc/bus/input/devices; }
+i=0; while [ $i -lt 50 ] && [ -z "$(part REL)" ]; do sleep 0.1; i=$((i+1)); done      # (REL: it moves. LED: it has lights, as a keyboard has)
+sed "s#KEYS#/dev/input/$(part LED)#; s#MOUSE#/dev/input/$(part REL)#" /usr/share/room/xorg.conf > /tmp/xorg.conf
+(Xorg :0 -config /tmp/xorg.conf -logfile /tmp/xorg.log -nolisten tcp -noreset -quiet vt1 >/tmp/xorg.txt 2>&1; { echo "The picture screen stopped:"; cat /tmp/xorg.txt; cat /tmp/xorg.log; } > /dev/ttyS0) &
+i=0; while [ $i -lt 300 ] && [ ! -S /tmp/.X11-unix/X0 ]; do sleep 0.1; i=$((i+1)); done
+if [ ! -S /tmp/.X11-unix/X0 ]; then echo "The picture screen didn't start:" > /dev/tty0; tail -20 /tmp/xorg.log > /dev/tty0; fi
+matchbox-window-manager -use_titlebar no -use_cursor yes >/dev/null 2>&1 &
+[ -n "$look" ] && { cat /proc/bus/input/devices; grep -iE "keys|mouse|event|EE" /tmp/xorg.log; } > /dev/ttyS0      # (the word look=1 behind Linux's name)
+( sleep 1; echo "LINUX IS UP, after $(cut -d' ' -f1 /proc/uptime) seconds" > /dev/ttyS0 ) &
+while true; do netsurf-gtk file:///tmp/home.html >/tmp/netsurf.txt 2>&1; tail -5 /tmp/netsurf.txt > /dev/ttyS0; sleep 1; done

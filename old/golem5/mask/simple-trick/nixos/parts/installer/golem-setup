@@ -1,0 +1,115 @@
+#!/bin/sh
+# golem-setup: the installer's menus (arrow keys, Enter, Esc). It asks, then hands your answers to golem-install.
+# Opens by itself when the pendrive starts (parts/live.nix); Esc at the first menu leaves it for the text screen.
+# Steps: disk -> how -> (size) -> name -> password -> time zone -> switches -> Wi-Fi -> token -> summary -> install.
+T="Golem 5 installer"
+d() { dialog --stdout --backtitle "$T" "$@"; }     # one menu; the answer comes back on stdout
+quit() { clear; echo "Installer closed. Start it again with: golem-setup"; exit 0; }
+gb() { echo $(( $1 / 1073741824 )); }
+
+# ---- Disk ---------------------------------------------------------------------------------------------------
+live=$(findmnt -no SOURCE /iso 2>/dev/null); pend=/dev/$(lsblk -no PKNAME "$live" 2>/dev/null | head -1)
+set --
+for p in $(lsblk -dnpo PATH,TYPE | awk '$2 == "disk" {print $1}'); do
+    [ "$p" = "$pend" ] && continue
+    set -- "$@" "$p" "$(gb "$(lsblk -bdno SIZE "$p")") GB  $(lsblk -dno MODEL "$p")"
+done
+[ $# -gt 0 ] || { d --msgbox "No disk found to install on (only the pendrive)." 6 50; quit; }
+DISK=$(d --menu "Which disk gets Golem 5?" 15 70 6 "$@") || quit
+
+# ---- How ----------------------------------------------------------------------------------------------------
+parts=$(lsblk -no NAME,SIZE,FSTYPE,LABEL "$DISK")
+MODE=$(d --menu "What's on $DISK now:\n$parts\n\nHow should Golem 5 go on it?" 22 74 3 \
+    shrink "Beside Windows: make Windows smaller (you pick the size)" \
+    free   "Into empty space already on the disk" \
+    whole  "ERASE the whole disk (Windows and all files)") || quit
+SIZE=0
+if [ "$MODE" = shrink ]; then
+    WIN=$(lsblk -lnbpo PATH,FSTYPE,SIZE "$DISK" | awk '$2 == "ntfs" && $3 > b {b = $3; p = $1} END {print p}')
+    [ -n "$WIN" ] || { d --msgbox "No Windows part found (BitLocker on? Switch it off in Windows first)." 7 60; quit; }
+    min=$(ntfsresize --info -f "$WIN" 2>/dev/null | awk '/You might resize at/ {print $5}')
+    [ -n "$min" ] || { d --msgbox "Windows' part can't be measured. In Windows: switch off Fast Startup, run chkdsk, shut down fully." 8 60; quit; }
+    most=$(( ($(lsblk -bdno SIZE "$WIN") - min) / 1073741824 - 2 ))
+    [ "$most" -ge 20 ] || { d --msgbox "Windows can give only $most GB; Golem 5 needs 20." 6 50; quit; }
+    SIZE=$(d --rangebox "How many GB for Golem 5? (Windows keeps the rest)" 7 60 20 "$most" $(( most < 60 ? most : 60 ))) || quit
+fi
+if [ "$MODE" = whole ]; then
+    [ "$(d --inputbox "This ERASES EVERYTHING on $DISK. Type ERASE to go on:" 8 60)" = ERASE ] || quit
+fi
+
+# ---- Online? (decides what can change below) -----------------------------------------------------------------
+online() { curl -sfI --max-time 6 https://cache.nixos.org >/dev/null 2>&1; }
+if ! online; then
+    if d --yesno "Not online. Connect now (Wi-Fi, or a phone with USB tethering)?\n\nOffline, the computer name, time zone and switches stay as they are." 9 64; then
+        WIFI=yes
+    fi
+fi
+wifi() {
+    while ! online; do
+        nets=$(nmcli -t -f SSID,SIGNAL device wifi list --rescan yes 2>/dev/null | awk -F: '$1 != "" {print $1 "\t" $2 "%"}' | sort -u)
+        set --; IFS='
+'
+        for n in $nets; do set -- "$@" "$(printf '%s' "$n" | cut -f1)" "$(printf '%s' "$n" | cut -f2)"; done
+        unset IFS
+        [ $# -gt 0 ] || { d --yesno "No Wi-Fi found. Plug in a phone with USB tethering on, then try again?" 7 60 || return; continue; }
+        ssid=$(d --menu "Wi-Fi: pick a network" 16 60 8 "$@") || return
+        pw=$(d --insecure --passwordbox "Password for $ssid (empty if open):" 8 60) || return
+        nmcli device wifi connect "$ssid" ${pw:+password "$pw"} >/dev/null 2>&1 || d --msgbox "Couldn't join $ssid." 6 40
+    done
+}
+[ "${WIFI:-}" = yes ] && wifi
+
+# ---- Name, password, time zone, switches ---------------------------------------------------------------------
+NAME=golem5; TZONE=Asia/Kolkata; NV=0; VM=0; VF=0; MA=0; IDS=""
+if online; then
+    NAME=$(d --inputbox "Computer name (small letters, numbers, -):" 8 60 golem5) || quit
+    while :; do
+        TZONE=$(d --inputbox "Time zone:" 8 60 Asia/Kolkata) || quit
+        [ -f "$GOLEM_ZONEINFO/$TZONE" ] && break; d --msgbox "Unknown time zone: $TZONE" 6 50
+    done
+    sw=$(d --checklist "Switches (Space ticks, Enter goes on). All off is fine; they can be switched on later." 13 74 4 \
+        mantle "Mantle of Lies: rooms (virtual PCs)" off \
+        nvidia "NVIDIA's driver (AI training)" off  vm "KVM/QEMU virtual PCs" off  vfio "vfio: a whole GPU for a virtual PC" off) || quit
+    case "$sw" in *nvidia*) NV=1;; esac; case "$sw" in *vm*) VM=1;; esac; case "$sw" in *mantle*) MA=1;; esac
+    case "$sw" in *vfio*)
+        VF=1; VM=1
+        set --
+        for c in $(lspci -Dn | awk '$2 ~ /^03/ {print $1}'); do set -- "$@" "$c" "$(lspci -s "$c" | cut -d' ' -f2- | cut -c1-50)"; done
+        [ $# -gt 0 ] || { d --msgbox "No graphics card found." 6 40; quit; }
+        card=$(d --menu "Which graphics card goes to virtual PCs?" 12 74 4 "$@") || quit
+        # The card's ids, and those of its other parts (its sound), which share its slot.
+        IDS=$(lspci -Dn -s "${card%.*}" | awk '{print $3}' | tr '\n' ' ');;
+    esac
+fi
+while :; do
+    PW=$(d --insecure --passwordbox "Root's password (empty = golem):" 8 60) || quit
+    [ -z "$PW" ] && break
+    [ "$(d --insecure --passwordbox "Once more:" 8 60)" = "$PW" ] && break; d --msgbox "They didn't match." 6 30
+done
+
+# ---- Token: a golem-token.txt file on any drive (e.g. Windows' Desktop), or typed -----------------------------
+TOKEN=""
+mkdir -p /run/golem-look
+for p in $(lsblk -lnpo PATH,FSTYPE | awk '$2 ~ /ntfs|vfat|exfat|ext4|btrfs/ {print $1}'); do
+    case "$p" in "$pend"*) continue;; esac
+    mount -o ro "$p" /run/golem-look 2>/dev/null || continue
+    f=$(find /run/golem-look -maxdepth 5 -iname golem-token.txt 2>/dev/null | head -1)
+    [ -n "$f" ] && TOKEN=$(tr -d ' \r\n' < "$f")
+    umount /run/golem-look
+    [ -n "$TOKEN" ] && break
+done
+if [ -n "$TOKEN" ]; then d --msgbox "Found your GitHub token (golem-token.txt). report, task and update will use it." 7 60
+else TOKEN=$(d --insecure --passwordbox "GitHub token (for report, task, update). Empty = skip.\nTip: save it as golem-token.txt on Windows' Desktop and it's found by itself." 10 70) || quit; fi
+
+# ---- Summary, then install -----------------------------------------------------------------------------------
+how=$MODE; [ "$MODE" = shrink ] && how="beside Windows, $SIZE GB"
+d --yesno "Disk:      $DISK ($how)\nName:      $NAME\nTime zone: $TZONE\nPassword:  $([ -n "$PW" ] && echo yours || echo golem)\nNVIDIA $NV  KVM/QEMU $VM  vfio $VF ${IDS} Mantle $MA\nToken:     $([ -n "$TOKEN" ] && echo yes || echo no)\n\nInstall now?" 14 66 || quit
+GOLEM_YES=1 GOLEM_DISK=$DISK GOLEM_MODE=$MODE GOLEM_SIZE_GB=$SIZE GOLEM_NAME=$NAME GOLEM_TZ=$TZONE GOLEM_PASSWORD=$PW \
+GOLEM_NVIDIA=$NV GOLEM_VM=$VM GOLEM_VFIO=$VF GOLEM_MANTLE=$MA GOLEM_VFIO_IDS=$IDS GOLEM_TOKEN=$TOKEN \
+    golem-install 2>&1 | tee /tmp/golem-install.log | dialog --backtitle "$T" --programbox "Installing (log: /tmp/golem-install.log)" 22 90
+if grep -q "INSTALL DONE" /tmp/golem-install.log; then
+    d --msgbox "Done. Take out the pendrive and restart.\nLog in as root." 7 50
+else
+    d --msgbox "The install stopped:\n\n$(tail -4 /tmp/golem-install.log)\n\nWhole log: /tmp/golem-install.log (send it with: report /tmp/golem-install.log)" 14 74
+fi
+clear

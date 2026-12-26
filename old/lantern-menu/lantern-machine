@@ -1,0 +1,118 @@
+#!/bin/sh
+# lantern-machine: choose which machine's settings Lantern uses (the Dell's, the Asus's, ...).
+#
+# Each machine has its own settings file in ~/.config/shadow/machines/NAME.conf, yours to change.
+# lantern.conf is a link to the chosen one; Lantern sees the switch and redraws itself.
+#
+#   lantern-machine              list the machines (* marks the one in use)
+#   lantern-machine NAME         use NAME's settings
+#   lantern-machine --add NAME FILE   add a machine from a settings file
+#   lantern-machine --rows       the list as rows, for a Lantern live page
+#
+# The first time, the settings you have become the machine "mine", and the machine files that came with
+# Lantern (share/lantern-menu/configs) are added beside it.
+
+# HOW THIS FITS: the ABOUT → Machine page in lantern.conf runs "lantern-machine --rows" to list machines (a live page)
+# and "lantern-machine NAME" when you press Enter. lantern-menu notices lantern.conf changed (the link now points
+# somewhere else, and the file was touched) and reads it again.
+# set -u: using a variable that was never set is an error (catches typos).
+# DIR: the settings folder; CONF: lantern.conf (or what lantern-menu says it uses); HERE: the folder this script is in.
+set -u
+DIR=${XDG_CONFIG_HOME:-$HOME/.config}/shadow
+CONF=${LANTERN_CONF_PATH:-$DIR/lantern.conf}
+MACHINES=$DIR/machines
+HERE=$(dirname "$(readlink -f "$0")")
+
+say()  { printf '%s\n' "$*"; }
+die()  { printf 'lantern-machine: %s\n' "$*" >&2; exit 1; }
+
+# ------------------------------------------------------------------ the first time
+# setup(): runs every time, but only changes things the first time:
+# 1. if lantern.conf is a normal file (not yet a link), move it to machines/mine.conf and make lantern.conf a link to it
+#    (the link is written relative, "machines/mine.conf", so it only works when lantern.conf sits in DIR)
+# 2. copy every machine file that came with Lantern into machines/, skipping names that already exist
+setup() {
+    mkdir -p "$MACHINES" || die "can't make $MACHINES"
+
+    # The settings you have now become "mine" (so nothing of yours is lost).
+    if [ -f "$CONF" ] && [ ! -L "$CONF" ]; then
+        [ -e "$MACHINES/mine.conf" ] || mv "$CONF" "$MACHINES/mine.conf" || die "can't move $CONF"
+        [ -e "$CONF" ] || ln -s "machines/mine.conf" "$CONF"
+    fi
+
+    # The machine files that came with Lantern, each added once (yours are never overwritten).
+    for shipped in "$HERE/configs" "$HERE/../share/lantern-menu/configs"; do
+        [ -d "$shipped" ] || continue
+        for f in "$shipped"/*.conf; do
+            [ -f "$f" ] || continue
+            name=$(basename "$f")
+            [ -e "$MACHINES/$name" ] || cp "$f" "$MACHINES/$name"
+        done
+    done
+}
+
+# Which machine is in use: the name lantern.conf points at.
+# current(): the machine in use = the file name lantern.conf links to, without ".conf" (nothing if it isn't a link).
+current() {
+    [ -L "$CONF" ] || return 0
+    basename "$(readlink "$CONF")" .conf
+}
+
+# A name: letters, digits, '.', '_' and '-' only (it becomes a file name).
+# check_name(): refuse names that are empty, start with . or -, contain /, or any other odd letter
+# (the name becomes a file name, so this stops names like ../../something).
+check_name() {
+    case "$1" in
+        ''|.*|-*|*/*|*[!A-Za-z0-9._-]*) die "'$1' can't be a machine's name" ;;
+    esac
+}
+
+# ------------------------------------------------------------------ what you asked for
+setup
+now=$(current)
+
+# Which action: no word -> list; --rows -> list as live-page rows (KIND|label|value|action|help); --add NAME FILE;
+# any other --word -> error; a NAME -> switch to it.
+case "${1:-}" in
+    "")
+        for f in "$MACHINES"/*.conf; do
+            [ -f "$f" ] || continue
+            name=$(basename "$f" .conf)
+            if [ "$name" = "$now" ]; then say "* $name"; else say "  $name"; fi
+        done ;;
+
+    --rows)
+        for f in "$MACHINES"/*.conf; do
+            [ -f "$f" ] || continue
+            name=$(basename "$f" .conf)
+            if [ "$name" = "$now" ]; then
+                printf 'action|%s|in use|%s|These are the settings Lantern uses now.\n' "$name" "$name"
+            else
+                printf 'action|%s||%s|Enter switches Lantern to these settings.\n' "$name" "$name"
+            fi
+        done ;;
+
+    --add)
+        [ $# -eq 3 ] || die "use: lantern-machine --add NAME FILE"
+        check_name "$2"
+        [ -f "$3" ] || die "no file at $3"
+        [ -e "$MACHINES/$2.conf" ] && die "there's already a machine called $2"
+        cp "$3" "$MACHINES/$2.conf" && say "added $2" ;;
+
+    -*)
+        die "don't know '$1' (see the top of this file)" ;;
+
+    *)
+        # Switching: the machine must exist; check its file (only a note if it has mistakes); point the link at it
+        # (-sfn replaces the old link in one step); touch the file so its "changed" time is new and Lantern reloads.
+        check_name "$1"
+        [ -f "$MACHINES/$1.conf" ] || die "there's no machine called $1 (lantern-machine lists them)"
+        [ "$1" = "$now" ] && { say "$1 is already in use"; exit 0; }
+        # Check it before switching: a file with mistakes still works (Lantern shows a PROBLEMS tab).
+        if command -v lantern-menu >/dev/null; then
+            LANTERN_CONF="$MACHINES/$1.conf" lantern-menu --check >/dev/null 2>&1 || say "(note: $1 has mistakes; Lantern will show them in PROBLEMS)"
+        fi
+        ln -sfn "machines/$1.conf" "$CONF" || die "can't switch"
+        touch "$MACHINES/$1.conf"           # so Lantern notices the switch and redraws
+        say "now using $1" ;;
+esac

@@ -1,0 +1,4 @@
+#!/bin/sh
+# online: busybox's udhcpc calls this when the box at the other end of the cable (mantle/door.c) has given us an address. Use it: who we are, the way out, and who knows names.
+[ "$1" = bound ] || [ "$1" = renew ] || exit 0
+ifconfig $interface $ip netmask $subnet; ip route replace default via $router; echo "nameserver $dns" > /etc/resolv.conf

@@ -1,0 +1,92 @@
+# e = on, d = off. Everything else is off (Linux's own "tinyconfig").
+# the ordinary things
+e 64BIT
+e PRINTK
+e PRINTK_TIME
+e BUG
+e MULTIUSER
+e FUTEX
+e EPOLL
+e SIGNALFD
+e TIMERFD
+e EVENTFD
+e POSIX_TIMERS
+e SHMEM
+e BINFMT_ELF
+e BINFMT_SCRIPT
+e PROC_FS
+e SYSFS
+e TMPFS
+e DEVTMPFS
+e UNIX98_PTYS
+e BLK_DEV_INITRD
+# the parts a room has: screen, keyboard, serial port, clock
+e TTY
+e VT
+e VT_CONSOLE
+e VGA_CONSOLE
+e INPUT
+e INPUT_KEYBOARD
+e SERIO
+e SERIO_I8042
+e SERIO_LIBPS2
+e KEYBOARD_ATKBD
+e SERIAL_8250
+e SERIAL_8250_CONSOLE
+e RTC_CLASS
+e RTC_DRV_CMOS
+# the metronome beats 100 times a second, steadily
+d HZ_250
+e HZ_100
+e HZ_PERIODIC
+# finding the newer parts of the PC (mantle/pci.c): it asks at the ports cf8 and cfc itself
+e PCI
+e PCI_DIRECT
+# the network card (mantle/net.c, the newer one of the two), and the internet as it always was (IPv4)
+e NET
+e UNIX
+e PACKET
+e INET
+d IPV6
+d INET_DIAG
+d WIRELESS
+d WLAN
+e NETDEVICES
+e ETHERNET
+e NET_VENDOR_8390
+e NE2K_PCI
+e SYSCTL
+e PROC_SYSCTL
+# the disks (mantle/ide.c), the list of parts on them, and the file system FAT, for shared folders (mantle/shared.c)
+e BLOCK
+e BLK_DEV
+e SCSI
+e BLK_DEV_SD
+e ATA
+e ATA_SFF
+e ATA_BMDMA
+e ATA_PIIX
+d ATA_VERBOSE_ERROR
+d SATA_PMP
+e MSDOS_PARTITION
+e VFAT_FS
+e NLS
+e NLS_CODEPAGE_437
+e NLS_ISO8859_1
+# not in a room
+d SMP
+d ACPI
+d MODULES
+d SPECULATION_MITIGATIONS
+# (a room has none of the counters of the big Intel chips, and asking for them only makes Linux complain)
+d PERF_EVENTS_INTEL_UNCORE
+d PERF_EVENTS_INTEL_RAPL
+d PERF_EVENTS_INTEL_CSTATE
+d MQ_IOSCHED_KYBER
+d BLK_DEV_BSG
+d DEBUG_KERNEL
+# small
+d KERNEL_XZ
+e KERNEL_GZIP
+e RD_GZIP
+e CC_OPTIMIZE_FOR_SIZE

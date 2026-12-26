@@ -1,0 +1,7 @@
+lantern-menu
+*.o
+*.ppm
+lantern
+compositor/xdg-shell-protocol.h
+lantern-admin
+.deps/

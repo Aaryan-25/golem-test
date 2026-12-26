@@ -1,0 +1,12 @@
+#!/bin/sh
+# golem-token: prints your GitHub token, so Carapace can reach your private repos (Golem5's drivers,
+# golem-reports). It is looked for in this order, and the first one found wins:
+#   /root/golem/token             on Golem 5's NixOS (put it there yourself; on the live pendrive, after every start)
+#   /data/carapace/token          on an installed Golem 5 (the installer copies it there)
+#   /run/golem/token              put there at start-up: from the pendrive, or by the GitHub test
+#   /run/pendrive/golem/token     the pendrive's own letterbox (put it there from Windows: golem\token)
+# It prints nothing and fails when there's no token. The token never goes into any log.
+for f in /root/golem/token /data/carapace/token /run/golem/token /run/pendrive/golem/token /run/pendrive/golem/token.txt; do
+    [ -s "$f" ] && { tr -d ' \r\n' < "$f"; exit 0; }
+done
+exit 1

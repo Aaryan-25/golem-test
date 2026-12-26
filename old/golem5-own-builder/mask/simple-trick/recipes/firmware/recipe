@@ -1,0 +1,21 @@
+name: firmware
+version: starter-1
+what: the starter firmware: small files some chips need to work (Wi-Fi, graphics), copied from linux-firmware
+licence: see each file's licence in linux-firmware's WHENCE
+source: none
+needs:
+build:
+# Only the starter set lives on Golem 5: Intel and MediaTek Wi-Fi (the Dell's 7265 among them), Realtek network,
+# Intel graphics (the Dell's HD 500). Anything else a PC needs is fetched by Carapace (drivers).
+# A file that's no longer in linux-firmware is skipped with a message, not a failure.
+U=https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main
+for f in intel/iwlwifi/iwlwifi-7265D-29.ucode:iwlwifi-7265D-29.ucode intel/iwlwifi/iwlwifi-8265-36.ucode:iwlwifi-8265-36.ucode \
+         intel/iwlwifi/iwlwifi-9260-th-b0-jf-b0-46.ucode:iwlwifi-9260-th-b0-jf-b0-46.ucode \
+         intel/iwlwifi/iwlwifi-cc-a0-77.ucode:iwlwifi-cc-a0-77.ucode intel/iwlwifi/iwlwifi-QuZ-a0-hr-b0-77.ucode:iwlwifi-QuZ-a0-hr-b0-77.ucode \
+         mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin mediatek/WIFI_RAM_CODE_MT7961_1.bin \
+         i915/bxt_dmc_ver1_07.bin i915/kbl_dmc_ver1_04.bin rtl_nic/rtl8168h-2.fw rtl_nic/rtl8168g-2.fw; do
+    from=${f%%:*}; to=${f#*:}; [ "$to" = "$f" ] && to=$from
+    mkdir -p "$DEST/lib/firmware/$(dirname "$to")"
+    curl -fsSL --retry 5 --connect-timeout 20 -o "$DEST/lib/firmware/$to" "$U/$from" || { echo "MISSING: $from"; rm -f "$DEST/lib/firmware/$to"; }
+done
+curl -fsSL -o "$DEST/lib/firmware/WHENCE" "$U/WHENCE"

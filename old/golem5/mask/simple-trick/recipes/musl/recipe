@@ -1,0 +1,12 @@
+name: musl
+version: 1.2.5
+what: the C library every program is built against (copied in from musl-libc.org)
+licence: MIT
+source: https://musl.libc.org/releases/musl-1.2.5.tar.gz a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4
+needs:
+build:
+# Every program on Golem 5 is built "static": the parts of musl it uses are baked into the program itself.
+# This folder keeps musl's own files (headers, libc.a, its loader) so a compiler on Golem can use them later.
+./configure --prefix=/usr --syslibdir=/lib >/dev/null
+make -s -j"$(nproc)"
+make -s DESTDIR="$DEST" install

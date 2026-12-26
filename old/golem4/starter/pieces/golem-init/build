@@ -1,0 +1,7 @@
+# golem-init: the first program (ours, from ascended-mask/simple-trick/golem-init). Static, with musl, so it
+# needs nothing else on the system. Its source is in this repo (source: local), so we copy it into the
+# empty work folder make.sh gives us, build it there (the repo itself stays clean), and install it at
+# /sbin/golem-init. /init starts it; BusyBox's /sbin/init stays as the safety net.
+cp "$HERE/../ascended-mask/simple-trick/golem-init/golem-init.c" "$HERE/../ascended-mask/simple-trick/golem-init/Makefile" .
+make -s CC="gcc -static"
+make -s install DESTDIR="$DEST"

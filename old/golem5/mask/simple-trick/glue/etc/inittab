@@ -1,0 +1,14 @@
+# inittab: what golem-init starts. Each line:  SCREEN::WHEN:COMMAND
+#   sysinit  = first, one after another, each waited for
+#   once     = started once, not waited for
+#   respawn  = kept running (started again if it stops)
+#   askfirst = "press Enter", then a shell
+::sysinit:/etc/golem/start
+::sysinit:/etc/golem/net-up
+::once:/etc/golem/test
+tty1::respawn:-/bin/sh
+tty2::askfirst:-/bin/sh
+tty3::askfirst:-/bin/sh
+ttyS0::respawn:-/bin/sh
+::ctrlaltdel:/bin/reboot
+::shutdown:/bin/sh -c "sync; umount -a -r 2>/dev/null; true"

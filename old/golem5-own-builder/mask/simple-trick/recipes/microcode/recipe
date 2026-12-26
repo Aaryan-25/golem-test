@@ -1,0 +1,8 @@
+name: microcode
+version: main
+what: Intel's own fixes for the processor, loaded first at start-up
+licence: Intel (redistributable)
+source: git https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files.git main
+needs:
+build:
+mkdir -p "$DEST/lib/firmware" && cp -r intel-ucode "$DEST/lib/firmware/"

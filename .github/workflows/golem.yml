@@ -1,0 +1,61 @@
+# A note for GitHub's computers: builds Golem 6, checks it (quick tests always, long ones if ticked), and only then gives it to
+# update (the branch "ready") and to Releases. Runs only when someone presses Run.
+name: Build Golem 6
+on:
+  workflow_dispatch:
+    inputs:
+      long: { description: "Also run the long tests (many pretend PCs, the real internet)", type: boolean, default: false }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld mtools dosfstools python3-cryptography >/dev/null
+      - run: sh builder/build.sh out
+      - run: python3 test/compiler.py && python3 test/maths.py        # the quick ones: always
+      - uses: actions/upload-artifact@v4
+        with: { name: golem, path: out, retention-days: 3 }
+  test:
+    if: inputs.long
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "encryption and forgeries",       run: "python3 test/maths.py" }
+          - { name: "Carapace, and an impostor",      run: "sudo python3 test/carapace.py /tmp/pretend" }
+          - { name: "the real internet",              run: "python3 test/internet.py out/golem6.img" }
+          - { name: "the real GitHub",                run: "python3 test/github.py /tmp/real" }
+          - { name: "the compiler",                 run: "python3 test/compiler.py && BY=golem python3 test/maths.py" }
+          - { name: "a quick start: Needle, build, fallbacks", run: "python3 test/quick.py" }
+          - { name: "self-built: Carapace",         run: "sudo BY=golem python3 test/carapace.py /tmp/pretend" }
+          - { name: "self-built: many PCs, internet", run: "python3 test/own.py out/golem6.img && python3 test/internet.py out/golem6.img && AT_ONCE=4 python3 test/boots.py out/golem6.img" }
+          - { name: "many different PCs",             run: "AT_ONCE=4 python3 test/boots.py out/golem6.img" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: golem, path: out }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld mtools dosfstools qemu-system-x86 qemu-system-modules-spice ovmf python3-cryptography python3-pil >/dev/null; sudo chmod 666 /dev/kvm || true
+      - run: ${{ matrix.run }}
+        env: { GH_TOKEN: "${{ github.token }}", SEND: "${{ github.ref_name == 'try' && '1' || '' }}" }
+  give:
+    needs: [build, test]
+    if: ${{ !cancelled() && github.ref_name == 'main' && needs.build.result == 'success' && needs.test.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 20 }
+      - uses: actions/download-artifact@v4
+        with: { name: golem, path: out }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir ready && cp out/golem.efi out/needle.efi out/lantern.efi out/eye.efi out/spider.efi out/mantle.efi ready/ && python3 -c '[print("%016x" % int.from_bytes(open("out/" + w + ".efi", "rb").read()[-8:], "little")) for w in ("golem", "needle", "lantern", "eye", "spider", "mantle")]' > ready/fingerprint.txt && git log -12 --format='* %s' -- golem.c needle.c lantern.c eye.c spider.c mantle.c golem carapace needle lantern eye spider mantle > ready/changes.txt
+          cd ready && git init -q -b ready && git add -A && git -c user.name=golem -c user.email=golem@users.noreply.github.com commit -qm "golem-${{ github.run_number }}"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" ready; cd ..
+          gh release create "golem-${{ github.run_number }}" out/golem6.img out/golem.efi out/needle.efi out/lantern.efi out/eye.efi out/spider.efi out/mantle.efi --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Golem 6 (${{ github.run_number }})" \
+            --notes "golem6.img: the whole pendrive (flash it with Rufus). golem.efi, needle.efi, lantern.efi, eye.efi, spider.efi and mantle.efi: only for update without internet (put them in the pendrive's update folder, then type update)."

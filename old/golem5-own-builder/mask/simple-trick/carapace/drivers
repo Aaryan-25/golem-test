@@ -1,0 +1,56 @@
+#!/bin/sh
+# drivers: Carapace looks at this PC's chips and fetches the drivers (and their firmware) it's missing,
+# only from your private Golem5 repo (its "drivers" branch, made by the GitHub build). Then it loads them.
+#   drivers             find, fetch (internet needed the first time) and load what this PC needs
+#   drivers --offline   only load what was fetched before (start-up does this, before the internet)
+#   drivers --list      show what this PC's chips need, and what's missing (changes nothing)
+# HOW IT FITS IN: start-up runs "drivers --offline"; net-up runs "drivers" once the internet works.
+# Fetched drivers are kept in /store/drivers-VERSION (with a note, so they're on the map). On the pendrive that
+# is in memory, so they're fetched again next start; on an installed Golem 5 they stay on the disk.
+# No "set -e": one driver that fails shouldn't stop the others.
+MODE=${1:-fetch}
+KVER=$(uname -r); M=/lib/modules/$KVER
+KEEP=/store/drivers-$KVER
+RAW=https://raw.githubusercontent.com/Aaryan-25/Golem5/drivers/$KVER
+[ -f "$M/modules.alias" ] || { echo "drivers: no driver lists for kernel $KVER ($M)"; exit 1; }
+
+# The keep folder and its note.
+if [ ! -f "$KEEP/note" ]; then
+    mkdir -p "$KEEP/lib/modules/$KVER" "$KEEP/lib/firmware"
+    printf 'name: drivers\nversion: %s\nwhat: drivers and firmware fetched for this PC by Carapace\nsource: github.com/Aaryan-25/Golem5, branch drivers\n' "$KVER" > "$KEEP/note"
+fi
+# Tell the kernel to also look for firmware in the keep folder.
+[ -w /sys/module/firmware_class/parameters/path ] && printf '%s' "$KEEP/lib/firmware" > /sys/module/firmware_class/parameters/path
+
+# get PATH-IN-REPO WHERE: download PATH.xz from the drivers branch and unpack it to WHERE.
+TOKEN=$(golem-token 2>/dev/null)
+get() {
+    [ "$MODE" = fetch ] || return 1
+    [ -n "$TOKEN" ] || { echo "drivers: no GitHub token (put it in golem\\token on the pendrive)"; return 1; }
+    mkdir -p "$(dirname "$2")"
+    curl -fsSL --retry 2 -H "Authorization: token $TOKEN" -o "$2.xz" "$RAW/$1.xz" &&
+        xzcat "$2.xz" > "$2" && rm -f "$2.xz" && return 0
+    rm -f "$2" "$2.xz"; return 1
+}
+
+loaded=0; missing=0
+for path in $(hwmatch "$M"); do
+    name=$(basename "$path" .ko | tr - _)
+    [ -d "/sys/module/$name" ] && continue                      # already loaded
+    file=$KEEP/lib/modules/$KVER/$path
+    if [ "$MODE" = --list ]; then
+        [ -f "$file" ] && echo "  have     $name" || echo "  missing  $name"; continue
+    fi
+    if [ ! -f "$file" ]; then
+        get "modules/$path" "$file" || { missing=$((missing + 1)); continue; }
+    fi
+    # The firmware this driver asks for: fetched too, unless it's already here.
+    for fw in $(modinfo -F firmware "$file" 2>/dev/null); do
+        case "$fw" in *'*'*) continue;; esac
+        [ -e "/lib/firmware/$fw" ] || [ -e "$KEEP/lib/firmware/$fw" ] || get "firmware/$fw" "$KEEP/lib/firmware/$fw" || true
+    done
+    if insmod "$file" 2>/dev/null; then echo "DRIVERS: loaded $name"; loaded=$((loaded + 1))
+    else echo "drivers: $name didn't load (dmesg says why)"; fi
+done
+[ "$MODE" = --list ] && exit 0
+echo "drivers: $loaded loaded${missing:+, $missing not fetched}"

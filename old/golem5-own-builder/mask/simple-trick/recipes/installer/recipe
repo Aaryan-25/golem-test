@@ -1,0 +1,10 @@
+name: installer
+version: 1
+what: golem-install (ours): puts Golem 5 beside Windows; bootentry adds it to the PC's start-up list
+licence: ours
+source: local mask/simple-trick/installer
+needs: util-linux ntfs-3g dosfstools btrfs-progs limine
+build:
+mkdir -p "$DEST/bin"
+gcc -static -O2 -o "$DEST/bin/bootentry" bootentry.c
+install -m755 golem-install "$DEST/bin/"

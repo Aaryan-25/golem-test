@@ -1,0 +1,13 @@
+name: dhcpcd
+version: 10.1.0
+what: gets an address from the network (Wi-Fi, cable or phone tethering), and the name servers
+licence: BSD-2-Clause
+source: git https://github.com/NetworkConfiguration/dhcpcd v10.1.0
+needs:
+build:
+# One static program. It writes what it knows into /run (gone at switch-off) and remembers leases in /data/dhcpcd.
+LDFLAGS=-static ./configure --prefix= --sbindir=/bin --libexecdir=/libexec --sysconfdir=/etc --dbdir=/data/dhcpcd \
+    --rundir=/run/dhcpcd --disable-privsep --without-udev >/dev/null
+make -s -j"$(nproc)"
+make -s DESTDIR="$DEST" install
+rm -rf "${DEST:?}/data" "${DEST:?}/share/man" "${DEST:?}/run"

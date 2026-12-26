@@ -1,0 +1,28 @@
+/* Shilp menus (rofi): no boxes, one light. Colours come from the current mode
+   (Shadow or Negative) and the font from look.conf, written by shilp-mode into
+   ~/.cache/shilp/colors.rasi. */
+@import "~/.cache/shilp/colors.rasi"
+* {
+  background-color: transparent;
+  text-color: @text;
+  font: @shilpfont;
+}
+window {
+  background-color: @void;
+  border: 1px; border-color: @shade;
+  padding: 16px 18px;
+  width: 440px;
+  location: south west; anchor: south west;
+  x-offset: 22px; y-offset: -22px;
+}
+mainbox  { children: [ inputbar, message, listview ]; spacing: 12px; }
+inputbar { children: [ prompt, entry ]; spacing: 14px; }
+prompt   { text-color: @mist; }
+entry    { text-color: @pale; placeholder: ""; cursor: text; }
+message  { padding: 0; }
+textbox  { text-color: @mist; }
+listview { lines: 8; fixed-height: false; scrollbar: false; spacing: 2px; }
+element  { padding: 5px 8px; text-color: @mist; }
+element selected { background-color: @shade; text-color: @pale; }
+element-text { text-color: inherit; highlight: bold; }
+element-icon { size: 0; }

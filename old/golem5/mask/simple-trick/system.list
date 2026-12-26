@@ -1,0 +1,14 @@
+# system.list: what Golem 5 is made of. One recipe name per line (or several, with spaces).
+# Everything a name needs comes along by itself (see each recipe's "needs:"), so only the top things are listed.
+# Change this list, run the GitHub build, and the new Golem 5 has exactly what's here.
+
+# the kernel, its starter firmware, Intel's processor fixes
+linux microcode
+# the C library, the commands, the shell
+musl toybox mksh
+# start-up and the network (Wi-Fi, cable, phone tethering)
+glue
+# the boot menu, and installing beside Windows
+installer
+# the store and builder
+trick

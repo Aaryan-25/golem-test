@@ -66,14 +66,14 @@ With letters on the screen, the picture card itself knows their shapes. In a pic
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`copy`, `fill`); `mantle/view/paint.c` (`picture_look`, `picture_place`); `mantle/bios/screen.c` (`dot_there`)
 - **Used by:** `mantle/bios/screen.c` (`letter_draw`, `letters_step`, `letters_up`); `mantle/bios/bios.c` (`letters_rom`)
-- **It keeps:** `rom_letters`
+- **It keeps:** `rom_letters`; `letters_rows`
 
 | Piece | Line | What it does |
 |---|---|---|
 | `letters_rom` | 51 | put the shapes into the room's memory. (What isn't an ordinary letter becomes a full block: 219; or stays empty.) |
 | `letters_step` | 61 | how many lines a letter has in this picture: the BIOS's own notes say it (485). |
 | `letter_draw` | 64 | letter l in column x of row y. Bit 128 of the colour: mixed with what is there, else on black. |
-| `letters_up` | 76 | the whole picture up by n rows of letters; below it comes black. n = 0: all of it black. |
+| `letters_up` | 78 | the whole picture up by n rows of letters; below it comes black. n = 0: all of it black. (letters_rows: how often that was done. Whoever writes a long text looks at it: mantle/bios/screen.c, call_screen) |
 
 ## `mantle/view/modes.c`
 

@@ -1,0 +1,16 @@
+# vtx.yml: whole Golem on a pretend PC with a REAL room maker underneath. Only some of GitHub's computers can (Intel), so ten try their luck.
+name: Real room maker
+on: { push: { branches: [main], paths: [".github/workflows/vtx.yml"] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy: { fail-fast: false, max-parallel: 5, matrix: { k: [1,2,3,4,5,6,7,8,9,10] } }
+    steps:
+      - run: grep -m1 "model name" /proc/cpuinfo; grep -qw vmx /proc/cpuinfo && echo "CAN=1" >> $GITHUB_ENV || echo "SKIP"
+      - if: env.CAN
+        uses: actions/checkout@v4
+        with: { sparse-checkout: "/*\n!/seniors/\n!/old/", sparse-checkout-cone-mode: false }
+      - if: env.CAN
+        run: sudo rm -f /var/lib/man-db/auto-update; sudo apt-get update -qq && sudo apt-get install -y -qq clang lld mtools dosfstools fdisk qemu-system-x86 qemu-system-modules-spice ovmf python3-pil >/dev/null; sudo chmod 666 /dev/kvm; sh builder/build.sh out >/dev/null && python3 test/rooms/real.py out/golem6.img mantle/linux/linux.bin ${{ matrix.k }} 12 2>&1 | tail -40 | cut -c1-300

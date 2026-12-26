@@ -47,6 +47,7 @@ jobs:
           - { n: disks-seniors, good: "SENIORS2 1", run: "bash test/rooms/disks-seniors.sh" }
           - { n: walls-seniors, good: "SENIORS3 1", run: "bash test/rooms/walls-seniors.sh" }
           - { n: net-seniors, good: "SENIORS4 1", run: "bash test/rooms/net-seniors.sh" }
+          - { n: chips-seniors, good: "SENIORS5 1", run: "bash test/rooms/chips-seniors.sh" }
           - { n: dice-1,       good: "NATIVE 1", run: "bash test/rooms/native.sh 1000 2000" }
           - { n: dice-2,       good: "NATIVE 1", run: "bash test/rooms/native.sh 200000 2000" }
           - { n: get,          good: "", run: "bash test/rooms/native-get.sh 1 400" }

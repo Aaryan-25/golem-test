@@ -73,9 +73,11 @@ void letter_draw(u64 l, u64 x, u64 y, u64 color_)
     }
 }
 // letters_up: the whole picture up by n rows of letters; below it comes black. n = 0: all of it black.
+// (letters_rows: how often that was done. Whoever writes a long text looks at it: mantle/bios/screen.c, call_screen)
+u64 letters_rows;
 void letters_up(u64 n)
 {
-    if (!picture_look()) return;
+    letters_rows++; if (!picture_look()) return;
     u64 move = n * letters_step(); if (!n || move > picture_high) move = picture_high;
     for (u64 y = 0; y < picture_high; y++) {
         u64 to = picture_place(y); u64 from = 0;

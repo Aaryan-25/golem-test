@@ -266,8 +266,11 @@ void call_screen()
     if (what == 0x13) {  // a whole line of words. 1 = the cursor goes along; 2 = each letter has its colour behind it
         u64 from = place_in(SEG_ES, low(B_BP)); u64 way = al(); u64 was = pad2(here);
         pad_put2(here, dx);
+        // (4000 letters fill the screen twice. But 4000 times "one line down" in a big picture would move 3 MB up 4000 times, and
+        // Esc and F12 would wait for seconds. After 100 lines up, nothing of the beginning is left to see: there the text ends)
         if (cx > 4000) cx = 4000;
-        for (u64 i = 0; i < cx; i++) {
+        letters_rows = 0;
+        for (u64 i = 0; i < cx && letters_rows < 100; i++) {
             u64 l = peek1(from); from++; u64 co = bl;
             if (way & 2) {
                 co = peek1(from); from++;

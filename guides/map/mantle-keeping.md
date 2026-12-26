@@ -285,19 +285,19 @@ saves: making one, the list, another name, a copy
 | `save_piece` | 14 | one page with its number. |
 | `save_first` | 17 | how the names of this room's saves begin. A room without settings has no name, and its saves are only called by the date. |
 | `save_room` | 24 | write the room, which stands still, into a file with the date as its name. 1 = it's there. |
-| `save_kind_words` | 58 | say in words what kind of room this save is. "n": its first page. 0 = it isn't a save. |
-| `save_open` | 76 | look at the save in this file |
-| `saves_count` | 95 | make a list of all saves, on both parts. |
-| `save_look` | 110 | open number i, and read what it's about. |
-| `save_mine` | 113 | does this save belong to the room that is there? Its name says so. An older one only has the date as its name: then it's this room's if it started from the same disk. |
-| `newest_save` | 124 | the one with the latest date, of the room that is there (without one: of all). Its name goes into save_name. 0 = there is none. |
-| `save_called` | 139 | turn what you typed into the name of a save's file, in "to". 0 = a save can't be called that. |
-| `save_pick` | 150 | this is the save that load_room shall load. |
-| `save_throw` | 158 | delete one. |
-| `save_rename` | 160 | give a save another name. 0 = there's no such save, or one with the new name already. |
-| `save_copy` | 166 | copy one under another name. |
-| `saves_show` | 191 | show them all. |
-| `save_words` | 213 | "copy A B", "rename A B", "throw A". (load goes through mantle/view/typing.c, because a room comes up.) |
+| `save_kind_words` | 60 | say in words what kind of room this save is. "n": its first page. 0 = it isn't a save. |
+| `save_open` | 78 | look at the save in this file |
+| `saves_count` | 97 | make a list of all saves, on both parts. |
+| `save_look` | 112 | open number i, and read what it's about. |
+| `save_mine` | 115 | does this save belong to the room that is there? Its name says so. An older one only has the date as its name: then it's this room's if it started from the same disk. |
+| `newest_save` | 126 | the one with the latest date, of the room that is there (without one: of all). Its name goes into save_name. 0 = there is none. |
+| `save_called` | 141 | turn what you typed into the name of a save's file, in "to". 0 = a save can't be called that. |
+| `save_pick` | 152 | this is the save that load_room shall load. |
+| `save_throw` | 160 | delete one. |
+| `save_rename` | 162 | give a save another name. 0 = there's no such save, or one with the new name already. |
+| `save_copy` | 168 | copy one under another name. |
+| `saves_show` | 193 | show them all. |
+| `save_words` | 215 | "copy A B", "rename A B", "throw A". (load goes through mantle/view/typing.c, because a room comes up.) |
 
 ## `mantle/keeping/source.c`
 

@@ -2,7 +2,7 @@
 
 True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
 
-Made by `builder/guides.py` out of the code: 407 scripts, 3729 pieces.
+Made by `builder/guides.py` out of the code: 407 scripts, 3728 pieces.
 For each script: which programs have it, what it uses, who uses it, which files it touches, what it keeps in memory, and every piece with one line.
 
 **`golem/`**
@@ -84,4 +84,4 @@ For each script: which programs have it, what it uses, who uses it, which files 
 - [`mantle/trials/`](mantle-trials.md): 7 scripts, 71 pieces
 - [`mantle/view/`](mantle-view.md): 8 scripts, 83 pieces
 - [`mantle/walls/`](mantle-walls.md): 8 scripts, 102 pieces
-- [`mantle/web/`](mantle-web.md): 10 scripts, 144 pieces
+- [`mantle/web/`](mantle-web.md): 10 scripts, 143 pieces

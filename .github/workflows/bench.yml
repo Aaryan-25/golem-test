@@ -42,6 +42,7 @@ jobs:
           - { n: decode,       good: "", run: "bash test/rooms/decode.sh && bash test/rooms/esc.sh" }
           - { n: pieces,       good: "PIECES 1", run: "bash test/rooms/pieces.sh" }
           - { n: tight,        good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 7000 2000" }
+          - { n: saves-seniors, good: "SENIORS1 1", run: "bash test/rooms/saves-seniors.sh" }
           - { n: dice-1,       good: "NATIVE 1", run: "bash test/rooms/native.sh 1000 2000" }
           - { n: dice-2,       good: "NATIVE 1", run: "bash test/rooms/native.sh 200000 2000" }
           - { n: get,          good: "", run: "bash test/rooms/native-get.sh 1 400" }

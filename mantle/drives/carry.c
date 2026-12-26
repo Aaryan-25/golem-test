@@ -91,7 +91,10 @@ u64 ide_many(u64 port, u64 bytes, u64 more)
 void quick_moves(u64 c)
 {
     // (not everything is said yet. The last one: may the chip reach into the memory at all?)
-    u64 does = ide(c, I_DOES); if (does < QUICK_READ || !(ide(c, I_GO) & 1) || !(pci_byte(2, 4) & 4)) return;
+    // (a save written by hand can say that it's doing something that doesn't exist: neither reading nor writing. Then the
+    // question whether the room may write would never be asked)
+    u64 does = ide(c, I_DOES); if (does != QUICK_READ && does != QUICK_WRITE) return;
+    if (!(ide(c, I_GO) & 1) || !(pci_byte(2, 4) & 4)) return;
     u64 d = ide_now(c); u64 first = ide(c, I_FIRST); u64 n = ide(c, I_LEFT);
     u64 at = ide(c, I_LIST);
     u64 fine = d != NO_DRIVE && d != DRIVE_CD && drive_there(d, first, n) && (ide(c, I_GO) >> 3 & 1) == (does == QUICK_READ)

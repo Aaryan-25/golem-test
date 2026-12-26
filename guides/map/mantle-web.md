@@ -3,7 +3,7 @@
 True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-10 scripts, 144 pieces.
+10 scripts, 143 pieces.
 
 ## `mantle/web/door.c`
 
@@ -50,11 +50,11 @@ HOW THE REAL ONE WORKS. It has 128 KB of switches, which the PC sees as if they 
   Its settings, and its number, lie in a small chip beside it (EEPROM), which is read through four wires, bit by bit. And the part that looks after the cable (PHY) has 32 switches of its own.
 ```
 
-NOTHING THE ROOM SAYS IS BELIEVED. Every place in the room's memory goes through card_at: all of it lies inside, or it isn't touched. Every ring is measured anew each time. A packet longer than a cable carries is thrown away. And at one go the card does at most 64 lines or 64 KB; the rest waits for the next beat. What lies in our own memory may come from a save written by
+NOTHING THE ROOM SAYS IS BELIEVED. Every place in the room's memory goes through ram_fits: all of it lies inside, or it isn't touched. Every ring is measured anew each time. A packet longer than a cable carries is thrown away. And at one go the card does at most 64 lines or 64 KB; the rest waits for the next beat. What lies in our own memory may come from a save written by
 
 - **In:** Mantle, Danger
-- **It uses:** `golem/tools.c` (`copy`, `fill`, `get16`, `get32` and 3 more); `mantle/web/nodoor.c` (`door_hears`, `door_sum`, `door_sum_end`, `net_four` and 3 more); `mantle/web/log.c` (`door_sum`, `door_sum_end`, `net_four`, `net_four_put` and 2 more); `mantle/chips/pci.c` (`pci_byte`, `pci_page`, `pci_pulls`); `mantle/web/net.c` (`net_is`, `net_on`, `net_put`); `mantle/chips/extra.c` (`extra`); `mantle/web/door.c` (`door_hears`); `mantle/web/e1000in.c` (`card_gives`)
-- **Used by:** `mantle/web/e1000in.c` (`card_asks_phy`, `card_at`, `card_counts`, `card_is` and 11 more); `mantle/trials/nasty.c` (`card_is`, `card_on`, `card_put`)
+- **It uses:** `golem/tools.c` (`copy`, `fill`, `get16`, `get32` and 3 more); `mantle/web/nodoor.c` (`door_hears`, `door_sum`, `door_sum_end`, `net_four` and 3 more); `mantle/web/log.c` (`door_sum`, `door_sum_end`, `net_four`, `net_four_put` and 2 more); `mantle/chips/pci.c` (`pci_byte`, `pci_page`, `pci_pulls`); `mantle/walls/memory.c` (`ram`, `ram_fits`, `ram_run`); `mantle/web/net.c` (`net_is`, `net_on`, `net_put`); `mantle/chips/extra.c` (`extra`); `mantle/web/door.c` (`door_hears`); `mantle/web/e1000in.c` (`card_gives`)
+- **Used by:** `mantle/web/e1000in.c` (`card_asks_phy`, `card_counts`, `card_is`, `card_line` and 10 more); `mantle/trials/nasty.c` (`card_is`, `card_on`, `card_put`)
 - **It keeps:** `card_cuts` (how often a big piece was cut, for the tests); `ring_many`, `ring_head`, `ring_tail`
 
 | Piece | Line | What it does |
@@ -62,24 +62,23 @@ NOTHING THE ROOM SAYS IS BELIEVED. Every place in the room's memory goes through
 | `card_is` | 45 | one of the card's places. (This is the newer card, an Intel 82540.) |
 | `card_put` | 47 | write it. |
 | `card_on` | 49 | has this room got the newer card? (A save from before this card has the other one in its list.) |
-| `card_at` | 51 | where n bytes of the room's memory really lie. 0 = not all of them are there. |
-| `card_fetches` | 53 | may it reach into the memory by itself? The system says so in the list of parts |
-| `card_line` | 55 | should its plug be pulled? |
-| `card_news` | 57 | something happened: note it. |
-| `card_counts` | 59 | one of its counters goes up. |
-| `card_word` | 63 | one of the 64 words of the small chip. |
-| `card_wires` | 74 | the room moved one of these four wires. |
-| `card_wire_says` | 83 | the room reads one bit of the card's small memory. That goes bit by bit, over a wire. |
-| `phy_is` | 96 | one of the numbers of the cable's part. |
-| `phy_put` | 98 | write one of the numbers of the cable's chip. |
-| `phy_start` | 100 | its numbers after switching on: a cable is plugged in. |
-| `card_asks_phy` | 108 | the room asks that chip something through the card. |
-| `card_reset` | 126 | as after switching on. (Its number, and whether it's there, stay.) |
-| `card_sum` | 135 | put a check sum in: over the bytes from "from" to "end" (0 = to the end of the packet), into the two bytes at "at". |
-| `card_sends` | 144 | the packet (or one of the pieces it's cut into) is whole: finish it, and out with it. |
-| `card_adds` | 177 | this piece of the room's memory belongs to the packet. When it's to be cut, each time a piece is full it goes out, and the next one begins with the same head. |
-| `card_ring` | 202 | where is this ring? The answer is the place in our memory, and ring_many says how many lines it has. 0 = there's none, or it's nonsense. |
-| `card_works` | 210 | send what the room has put on its list, at most so much at once. |
+| `card_fetches` | 54 | may it reach into the memory by itself? The system says so in the list of parts |
+| `card_line` | 56 | should its plug be pulled? |
+| `card_news` | 58 | something happened: note it. |
+| `card_counts` | 60 | one of its counters goes up. |
+| `card_word` | 64 | one of the 64 words of the small chip. |
+| `card_wires` | 75 | the room moved one of these four wires. |
+| `card_wire_says` | 84 | the room reads one bit of the card's small memory. That goes bit by bit, over a wire. |
+| `phy_is` | 97 | one of the numbers of the cable's part. |
+| `phy_put` | 99 | write one of the numbers of the cable's chip. |
+| `phy_start` | 101 | its numbers after switching on: a cable is plugged in. |
+| `card_asks_phy` | 109 | the room asks that chip something through the card. |
+| `card_reset` | 127 | as after switching on. (Its number, and whether it's there, stay.) |
+| `card_sum` | 136 | put a check sum in: over the bytes from "from" to "end" (0 = to the end of the packet), into the two bytes at "at". |
+| `card_sends` | 145 | the packet (or one of the pieces it's cut into) is whole: finish it, and out with it. |
+| `card_adds` | 178 | this piece of the room's memory belongs to the packet. When it's to be cut, each time a piece is full it goes out, and the next one begins with the same head. |
+| `card_ring` | 204 | where is this ring? The answer is its place in the ROOM's memory, and ring_many says how many lines it has. 0 = there's none, or it's nonsense. Each line is asked for with ram() on its own. (A line can't lie across two pieces: |
+| `card_works` | 214 | send what the room has put on its list, at most so much at once. |
 
 ## `mantle/web/e1000in.c`
 
@@ -88,7 +87,7 @@ the newer network card of a room: receiving, and its doors
 *It belongs to mantle/web/e1000.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/web/e1000.c` (`card_asks_phy`, `card_at`, `card_counts`, `card_is` and 11 more); `golem/tools.c` (`copy`, `fill`, `get64`, `put32` and 1 more); `mantle/chips/pci.c` (`pci_page`, `pci_part`, `pci_place`, `pci_wants`); `mantle/chips/steps.c` (`decode`, `decode_got`, `decode_next`); `mantle/web/net.c` (`net_is`, `net_put`); `mantle/chips/extra.c` (`extra`)
+- **It uses:** `mantle/web/e1000.c` (`card_asks_phy`, `card_counts`, `card_is`, `card_line` and 10 more); `golem/tools.c` (`copy`, `get64`, `put32`, `same_bytes`); `mantle/chips/pci.c` (`pci_page`, `pci_part`, `pci_place`, `pci_wants`); `mantle/chips/steps.c` (`decode`, `decode_got`, `decode_next`); `mantle/walls/memory.c` (`ram`, `ram_fits`, `ram_in`); `mantle/web/net.c` (`net_is`, `net_put`); `mantle/chips/extra.c` (`extra`)
 - **Used by:** `mantle/trials/nasty.c` (`card_beat`, `card_in`, `card_out`, `card_reads` and 2 more); `mantle/chips/plugs.c` (`card_beat`, `card_has`, `card_in`, `card_out` and 1 more); `mantle/web/net.c` (`card_gives`, `card_listens`, `card_start`); `mantle/web/e1000.c` (`card_gives`)
 
 | Piece | Line | What it does |
@@ -96,14 +95,14 @@ the newer network card of a room: receiving, and its doors
 | `card_listens` | 6 | is the card switched on, and did the room allow it to receive? |
 | `card_wants` | 9 | is this packet for us? For everybody (all ff), for a group (an odd first byte: a table of 4096 bits says which), or for one of the card's 16 numbers. |
 | `card_gives` | 25 | the door has a packet for the room. 1 = it's in the room's memory (or nobody wants it), 0 = no empty place: try again later. |
-| `card_reads` | 52 | the room reads one of the card's switches. |
-| `card_writes` | 61 | the room writes to a place of the card. |
-| `card_outside` | 82 | the room reached for a place outside its memory: is it this card's, and what did it want? |
-| `card_has` | 102 | is this one of the card's two ports? They're a second way to the same switches: at the first one, which switch; at the second one, its value. (Linux restarts the card that way.) |
-| `card_in` | 109 | the room reads through a door instead of a place in memory. |
-| `card_out` | 118 | and writes through one. |
-| `card_beat` | 127 | from time to time: do what was too much for one go; and look at the line, because the system may have said in the list of parts that it wants none. |
-| `card_start` | 130 | it goes into the list of parts: made by Intel (8086), a network card; 128 KB of switches, and 64 ports. Its number: 00 1b 21 is one of Intel's; the rest is the same as the old card's, made from the clock. |
+| `card_reads` | 57 | the room reads one of the card's switches. |
+| `card_writes` | 66 | the room writes to a place of the card. |
+| `card_outside` | 87 | the room reached for a place outside its memory: is it this card's, and what did it want? |
+| `card_has` | 107 | is this one of the card's two ports? They're a second way to the same switches: at the first one, which switch; at the second one, its value. (Linux restarts the card that way.) |
+| `card_in` | 114 | the room reads through a door instead of a place in memory. |
+| `card_out` | 123 | and writes through one. |
+| `card_beat` | 132 | from time to time: do what was too much for one go; and look at the line, because the system may have said in the list of parts that it wants none. |
+| `card_start` | 135 | it goes into the list of parts: made by Intel (8086), a network card; 128 KB of switches, and 64 ports. Its number: 00 1b 21 is one of Intel's; the rest is the same as the old card's, made from the clock. |
 
 ## `mantle/web/lines.c`
 
@@ -181,15 +180,15 @@ Numbers on the internet have their biggest part first (golem/online/way.c explai
 | `log_size` | 88 | how long the list of the internet is. (It may come from a save, so it's looked at every time.) |
 | `log_name_good` | 92 | may a log file have this name? Only a date and a time. |
 | `log_writes` | 99 | the log goes to its file. That file only ever gets longer. |
-| `log_new` | 126 | begin a line, with the time in front. |
-| `log_end` | 128 | the line is finished. If the place in memory gets full, its older half is written away. |
-| `pace_ends` | 142 | ten seconds are over: say how many things were too many to write down. |
-| `log_begin` | 152 | begin a line. 0 = there were too many already, it's only counted. |
-| `log_must` | 163 | begin a line that has to be written, however many there were. |
-| `door_too_much` | 166 | may one more thing go through? The answer is why not, or 0. If it may, it's counted: it will get its line when it's over. |
-| `log_known_put` | 179 | remember which address belongs to this name. |
-| `log_place` | 187 | the name of this address, or the address itself, for Eye (mantle/keeping/heard.c). |
-| `log_who` | 196 | which name belongs to this address? The room asked for it before. |
+| `log_new` | 129 | begin a line, with the time in front. |
+| `log_end` | 131 | the line is finished. If the place in memory gets full, its older half is written away. |
+| `pace_ends` | 145 | ten seconds are over: say how many things were too many to write down. |
+| `log_begin` | 155 | begin a line. 0 = there were too many already, it's only counted. |
+| `log_must` | 166 | begin a line that has to be written, however many there were. |
+| `door_too_much` | 169 | may one more thing go through? The answer is why not, or 0. If it may, it's counted: it will get its line when it's over. |
+| `log_known_put` | 182 | remember which address belongs to this name. |
+| `log_place` | 190 | the name of this address, or the address itself, for Eye (mantle/keeping/heard.c). |
+| `log_who` | 199 | which name belongs to this address? The room asked for it before. |
 
 ## `mantle/web/loose.c`
 

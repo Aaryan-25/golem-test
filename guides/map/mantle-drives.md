@@ -129,8 +129,8 @@ the room's disk chip: carrying what was read and written
 | `ide_through` | 51 | data goes through the box, in either direction. |
 | `ide_many` | 68 | "take all of this to door 0" (or fetch it), many bytes with one order. Going there one by one would stop the room 256 times for each sector. So a whole piece at once, up to the end of a page of the room's memory; for the rest the order comes again by itself. |
 | `quick_moves` | 91 | everything is said: the order, the list, and "go". So do it, all at once. The list: 8 bytes for each piece: the place, how many bytes (0 = 65536), and in the last one the highest bit is on. |
-| `quick_says` | 127 | the room reads from the part that brings data into its memory by itself (DMA). |
-| `quick_told` | 134 | the room writes to it. |
+| `quick_says` | 130 | the room reads from the part that brings data into its memory by itself (DMA). |
+| `quick_told` | 137 | the room writes to it. |
 
 ## `mantle/drives/cd.c`
 

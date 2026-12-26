@@ -53,7 +53,9 @@ u64 save_room()
 //   saves_count: how many are there? (It goes through the folder once, and remembers up to 100 names.)
 //   save_look(i): look at number i. Then save_is is its name (without .room), save_date when it was made, save_bytes its size, save_kind what ran in it. 0 = there's no such one
 enum { SAVES_MOST = 100, SAVE_LETTERS = 60 };
-u8 *saves_list; u64 saves_there; u8 save_is[60]; u8 save_date[24]; u8 save_kind[140]; u64 save_bytes;
+// (save_kind: three names of 59 letters, and the words between them, are 198. A save written by hand can have all three that
+// long)
+u8 *saves_list; u64 saves_there; u8 save_is[60]; u8 save_date[24]; u8 save_kind[200]; u64 save_bytes;
 // save_kind_words: say in words what kind of room this save is. "n": its first page. 0 = it isn't a save.
 u64 save_kind_words(u8 *n)
 {

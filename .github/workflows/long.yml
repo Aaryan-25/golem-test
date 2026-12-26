@@ -18,3 +18,4 @@ jobs:
           for p in 0 1 2; do go $p $((s+p*3000000)) > /tmp/log$p & done; wait
           cat /tmp/log? | grep -v ^good | head -150; echo "TOTAL rooms $(( $(cat /tmp/log? | grep -c ^good) * 400 )) faults $(cat /tmp/log? | grep -c ^FAULT)"
           ! grep -q ^FAULT /tmp/log?
+# (again, with stages 1 and 2)

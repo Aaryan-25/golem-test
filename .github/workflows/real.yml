@@ -1,0 +1,24 @@
+# real.yml: an ordinary Ubuntu in a room, with its own disk driver and its own network drivers. Slow (Bochs).
+name: Real drivers
+on: { push: { branches: [main], paths: [".github/workflows/real.yml"] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: e1000, good: "OK: net", run: "SECONDS_=5000 bash test/rooms/e1000.sh d" }
+          - { n: oldcard, good: "OK: net", run: "NEWCARD=0 SECONDS_=5000 bash test/rooms/e1000.sh d" }
+          - { n: big, good: "OK: disks", run: "bash test/rooms/debian.sh d && DISK=ubuntu-keys.img DISKS=big bash test/rooms/run.sh 5000 d/ubuntu-keys.img" }
+          - { n: stays, good: "OK: disks", run: "bash test/rooms/debian.sh d && DISK=ubuntu-keys.img DISKS=stays bash test/rooms/run.sh 5000 d/ubuntu-keys.img" }
+          - { n: readonly, good: "OK: disks", run: "bash test/rooms/debian.sh d && DISK=ubuntu-keys.img DISKS=readonly bash test/rooms/run.sh 3000 d/ubuntu-keys.img" }
+    name: ${{ matrix.n }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "/*\n!/seniors/\n!/old/", sparse-checkout-cone-mode: false }
+      - run: sudo rm -f /var/lib/man-db/auto-update; sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc bochs bochs-term seabios vgabios mtools dosfstools acpica-tools grub-pc-bin grub-common e2fsprogs xorriso fdisk zstd busybox-static cpio python3-pil >/dev/null
+      - run: |
+          set +e; ( ${{ matrix.run }} ) </dev/null > log.txt 2>&1; echo "ended with $?" >> log.txt; tail -c 5000 log.txt | cut -c1-300; grep -aqF "${{ matrix.good }}" log.txt

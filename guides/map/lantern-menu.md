@@ -1,6 +1,6 @@
 # The map: `lantern/menu/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 5 scripts, 75 pieces.
@@ -13,7 +13,7 @@ Each of the three words on the first screen has a face of its own (his plan, 26 
 
 - **In:** Lantern
 - **It uses:** `lantern/menu/menu.c` (`menu_find`, `menu_row`); `golem/tools.c` (`same`); `lantern/avatar/pig.c` (`pig_start`)
-- **Used by:** `lantern/eye/gaze.c` (`face_ring`); `lantern/menu/place.c` (`face_here`); `lantern/start/pages.c` (`face_here`); `lantern/start/start.c` (`menu_up`)
+- **Used by:** `lantern/eye/gaze.c` (`face_ring`); `lantern/menu/place.c` (`face_here`); `lantern/start/pages.c` (`face_here`); `lantern/start/start.c` (`menu_up`); `lantern/start/wake.c` (`face_word`)
 - **It keeps:** `up_menu`, `up_word` (the word that leads to a menu: its menu, and its place there)
 
 | Piece | Line | What it does |
@@ -37,7 +37,7 @@ A new Lantern can bring new words. So that they reach you too, there is a line "
 
 - **In:** Lantern
 - **It uses:** `golem/tools.c` (`add`, `add_number`, `copy`, `give` and 5 more); `golem/files.c` (`exists`, `read_file`); `lantern/menu/rooms.c` (`rooms_cut`, `rooms_menu`)
-- **Used by:** `lantern/sets/use.c` (`line_after`, `made_number`, `menu_file`, `word_here` and 1 more); `lantern/menu/peek.c` (`line_after`, `menu_find`, `menu_row`, `piece_of`); `lantern/start/act.c` (`auto_is_off`, `menu_file`, `menu_find`, `menu_load`); `lantern/box/find.c` (`line_after`, `piece_of`, `word_here`); `lantern/box/how.c` (`line_after`, `piece_of`, `word_here`); `lantern/sets/taken.c` (`line_after`, `piece_of`, `word_here`); `lantern/start/start.c` (`menu_count`, `menu_load`, `menu_row`); `lantern/menu/face.c` (`menu_find`, `menu_row`); `lantern/menu/rooms.c` (`menu_find`, `txt`); and 8 other scripts
+- **Used by:** `lantern/sets/use.c` (`line_after`, `made_number`, `menu_file`, `word_here` and 1 more); `lantern/menu/peek.c` (`line_after`, `menu_find`, `menu_row`, `piece_of`); `lantern/start/act.c` (`auto_is_off`, `menu_file`, `menu_find`, `menu_load`); `lantern/box/find.c` (`line_after`, `piece_of`, `word_here`); `lantern/box/how.c` (`line_after`, `piece_of`, `word_here`); `lantern/sets/taken.c` (`line_after`, `piece_of`, `word_here`); `lantern/start/start.c` (`menu_count`, `menu_load`, `menu_row`); `lantern/menu/face.c` (`menu_find`, `menu_row`); `lantern/menu/rooms.c` (`menu_find`, `txt`); and 9 other scripts
 - **On the pendrive:** `golem\auto-off`, `lantern\lantern.txt`
 - **It keeps:** `menu_text` (the whole menu text); `row_word`, `row_does`, `row_says`, `row_face`; `trouble`; `words_yours` (1 = you changed the words); `fell_back` (1 = there is a file of yours, but it couldn't be used); `set_lines` (the file as it was read, for its lines with "set" (settings.c takes them from here))
 
@@ -90,7 +90,7 @@ where the words of the menu are, and their dots
 
 - **In:** Lantern
 - **It uses:** `lantern/look/fly.c` (`fly_start`, `form_dot`, `form_grain`, `form_start` and 1 more); `lantern/look/letters.c` (`glyph_half`, `letter_dot`, `letter_names`, `letter_of` and 1 more); `lantern/start/words.c` (`page_of`, `pages_`); `golem/tools.c` (`length`); `lantern/eye/gaze.c` (`gaze_place`); `lantern/look/glyph.c` (`glyph`); `lantern/look/light.c` (`shadow_words`); `lantern/look/pixels.c` (`text_over`); `lantern/look/sand.c` (`even`); and 3 other scripts
-- **Used by:** `lantern/start/pages.c` (`menu_dots`, `menu_place`, `word_x`, `word_y` and 1 more); `lantern/start/words.c` (`col_of`, `word_x`, `word_y`); `lantern/start/point.c` (`big_room`, `word_y`); `lantern/start/start.c` (`menu_dots`, `menu_place`); `lantern/menu/peek.c` (`col_of`); `lantern/pages/spider.c` (`word_dots`); `lantern/pages/words.c` (`text_left`); `lantern/sets/board.c` (`word_small`); `lantern/start/draw.c` (`words_move`)
+- **Used by:** `lantern/start/pages.c` (`menu_dots`, `menu_place`, `word_x`, `word_y` and 1 more); `lantern/start/wake.c` (`menu_dots`, `menu_place`, `words_move`); `lantern/start/words.c` (`col_of`, `word_x`, `word_y`); `lantern/start/point.c` (`big_room`, `word_y`); `lantern/start/start.c` (`menu_dots`, `menu_place`); `lantern/menu/peek.c` (`col_of`); `lantern/pages/spider.c` (`word_dots`); `lantern/pages/words.c` (`text_left`); `lantern/sets/board.c` (`word_small`); and 1 other scripts
 - **It keeps:** `menu_now`, `on` (which menu, and which word of it you are on); `panel`, `line_on` (is a panel open ("on" is its page then)? And the line you're on); `menu_step`, `menu_top`, `menu_left`, `menu_wide`, `menu_items`; `look_choice`, `look_picture`; `pig_missing` (the pig should stand there, but its file isn't on the disk); `asleep` (the idle screen: the wind has taken the words); `gaze_on` (is the eye there now?); `ring_wide`, `ring_high` (the ring of points around the eye: so far to the side, and up and down); `picture_size`, `picture_x`, `picture_y` (how big (0 = none now), and its middle); `picture_left` (where it begins at the left (in cells): texts end before it); `peek_on` (1 = at the right is a text now); `right_col` (where it starts, in letters); `big_part` (how big the chosen word is, of 256: smaller if a word is very long); `word_from`
 
 | Piece | Line | What it does |

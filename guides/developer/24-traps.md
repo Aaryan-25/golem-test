@@ -16,3 +16,5 @@
 - **A note belongs to the piece right under it,** and begins with its name. Eye and the map take it from there. A headline (`// ----`) isn't a note.
 - **Pictures of a pretend PC show thinner or thicker letters than the Dell.** What he sees counts.
 - **The alarm clock restarts the PC after 60 seconds without `alarm_clock`.** Every loop that reads or writes many small pieces must wind it up itself. A slow pendrive made a save of Windows XP too long for it (26 December 2026): the PC restarted, and the installed system was gone. `big_moves` does it now at every 64th piece.
+- **A room's keyboard lets 16 bytes of keys wait, not more** (`key_fits`, `mantle/view/screen.c`). Linux takes a longer row for "there's no keyboard" and stays deaf until the room restarts. A key with Shift or Ctrl goes in whole or not at all, or Shift stays down (1 January 2027).
+- **No page may stay at the place of a part that answers by being asked** (`plugs_answer`, `mantle/chips/plugs.c`). It's lent for one step; otherwise the room reads ones there for ever.

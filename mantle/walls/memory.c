@@ -217,6 +217,7 @@ void wall_stop()
 void memory_wipe() { if (room_at) { ram_fill(0); pieces_give(); } }
 
 u64 outside_one_step();                                    // further down: mantle/keeping/notebook.c
+u64 plugs_answer(u64 place_);                              // further down: mantle/chips/plugs.c
 u64 refused; u64 refused_at;                               // how many times the room reached outside, and where the last time
 // outside: the room reached for a place that isn't its own. 1 = it got rubbish, and may go on. 0 = it tried to run rubbish, or
 // there's no memory left.
@@ -231,8 +232,11 @@ u64 outside(u64 place_, u64 how)
     // page may only be read. If the room writes, it may do so for one single step (27: "wake me after the next one"), and then
     // the page is made of ones again. (An old processor without that: then what is written stays, in the one page that all these
     // places share.)
-    if (!(how & 2)) { put64(l, rubbish | MAY_READ | ORDINARY); return 1; }
-    put64(l, rubbish | MAY_READ | MAY_WRITE | ORDINARY);
+    // (READING at a part's own place, while the part is off, or with an order that Mantle can't read: the page is lent for one
+    // step too. If it stayed, the room would only find ones there when the part is on again)
+    if (!(how & 2)) {
+        put64(l, rubbish | MAY_READ | ORDINARY); if (!plugs_answer(place_)) return 1;
+    } else put64(l, rubbish | MAY_READ | MAY_WRITE | ORDINARY);
     if (outside_one_step() && outside_count < 4) {
         outside_lines[outside_count] = l; outside_count++;
     }

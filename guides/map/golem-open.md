@@ -1,6 +1,6 @@
 # The map: `golem/open/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 6 scripts, 32 pieces.
@@ -12,7 +12,7 @@ Lantern is open: what it asks for
 *It belongs to golem/open/program.c, which says what all of it is about.*
 
 - **In:** Golem
-- **It uses:** `golem/screen.c` (`clear`, `color`, `key_within`, `page_begin` and 4 more); `golem/tools.c` (`copy`, `get64`, `give`, `length` and 3 more); `golem/open/page.c` (`online_down`, `page_down`, `page_keep`, `page_new` and 1 more); `golem/open/program.c` (`open_program`, `tell_about`); `carapace/github/report.c` (`report`); `carapace/updates/auto.c` (`auto_now`); `drivers/power/battery.c` (`battery_warn`); `drivers/wifi/pick.c` (`wifi_fits_kept`); `golem/code/programs.c` (`my_entry`); and 5 other scripts
+- **It uses:** `golem/screen.c` (`clear`, `color`, `key_within`, `page_begin` and 4 more); `golem/tools.c` (`ask`, `copy`, `get64`, `give` and 4 more); `golem/open/page.c` (`online_down`, `page_down`, `page_keep`, `page_new` and 1 more); `golem/open/program.c` (`open_program`, `tell_about`); `carapace/github/report.c` (`report`); `carapace/updates/auto.c` (`auto_now`); `drivers/power/battery.c` (`battery_warn`); `drivers/wifi/pick.c` (`wifi_fits_kept`); `golem/code/programs.c` (`my_entry`); and 5 other scripts
 - **Used by:** `golem/open/round.c` (`lantern_round`, `looked_for`); `golem/start.c` (`lantern_asks`)
 - **On the pendrive:** `golem\auto-off`
 - **It keeps:** `looks` (how many times it looked since your last key); `idle_wait` (how long to wait for a key before looking on GitHub)

@@ -1,9 +1,9 @@
 # The map: `mantle/view/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-8 scripts, 83 pieces.
+9 scripts, 91 pieces.
 
 ## `mantle/view/card.c`
 
@@ -98,6 +98,36 @@ the room's picture card: its numbers, and which size it shows
 | `big_mode` | 192 | how wide, how high and how many colours big mode number so and so has. 0 = there's none. |
 | `picture_big` | 207 | switch to one of the big pictures. |
 
+## `mantle/view/page.c`
+
+a room that shows letters, over the whole screen
+
+A PC's text screen is 25 lines of 80 letters. The firmware can only write letters of one size, 8 dots wide and 19 high, so on the Dell such a room was a small box in the middle of the black. (His words, 27 Dec 2026: "make the screen bigger inside the mantle". Rooms with a picture fill the screen already, mantle/view/stretch.c.) So here the letters are painted, dot by dot, as big as the screen allows: on the Dell 17 dots wide and 27 high. "true shape yes" keeps the shape of an old screen, 4 to 3.
+
+WHOSE SHAPES? The firmware's own: once, before the first letter, a line with all of them is written at the top, and read back from the screen. If that doesn't work, it's the coarse ones that rooms get from us (rom_letters, mantle/view/letters.c).
+
+Everything is black or white, as before: a light ground turns a letter round. The lines and blocks that old programs draw their boxes with aren't letters, and the firmware has no answer for them here: they're drawn as what they are, lines and blocks.
+
+Without a screen that can show pictures it stays as it was: the firmware writes the letters (screen_draw, mantle/view/screen.c).
+
+- **In:** Mantle, Danger
+- **It uses:** `golem/tools.c` (`ask`, `fill`, `get32`, `get64` and 2 more); `mantle/view/show.c` (`picture_draw`, `picture_hand`, `picture_open`); `golem/screen.c` (`color`, `cursor`); `mantle/chips/chips.c` (`ticks`); `mantle/view/paint.c` (`picture_look`); `mantle/walls/may.c` (`may_shape`)
+- **Used by:** `mantle/view/screen.c` (`our_color`, `screen_from`, `screen_letters`, `whole_draw`); `mantle/begin.c` (`screen_letters`); `mantle/making/linux.c` (`screen_letters`)
+- **It keeps:** `page_shapes` (94 letters from ! to ~, 19 rows each; the lowest bit is the dot at the left); `page_has` (1 = they are there); `letters_on` (1 = our screen shows letters painted here, 0 = something else); `cell_wide`, `cell_high`, `page_x`, `page_y` (how big one letter is, and where the first one begins); `page_blink` (where the cursor stands on our screen now (its place + 1; 0 = nowhere)); `shown_` (what we showed last); `page_arms`; `line_until`
+
+| Piece | Line | What it does |
+|---|---|---|
+| `our_color` | 26 | its sixteen colours as our three looks. |
+| `screen_from` | 28 | which place of the screen's memory is shown at the top left, counted in letters. |
+| `screen_letters` | 30 | where its letters lie in its memory. |
+| `page_learn` | 33 | get the shapes. The line is wiped afterwards, because the whole screen is painted next. |
+| `page_sign` | 62 | is this dot of a cell lit, for a sign that is no letter? x, y: which dot of the cell. |
+| `page_dot` | 81 | is this dot of letter l lit? |
+| `page_row` | 89 | paint n letters of line y, from place x on. "at" is where the cursor is to be seen (its place + 1). |
+| `page_fit` | 107 | how big can a letter be, and where does the page lie? All around it is black. |
+| `page_draw` | 118 | show what changed (or everything). 0 = this screen can't show pictures. |
+| `whole_draw` | 144 | what the room shows, over the whole screen: its picture, or its letters. 0 = this screen can only show letters of the firmware's. |
+
 ## `mantle/view/paint.c`
 
 the room's picture card: drawing what it shows
@@ -106,7 +136,7 @@ the room's picture card: drawing what it shows
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`copy`, `get16`, `get32`); `mantle/view/card.c` (`card`, `card_big`, `picture_kind`); `mantle/chips/extra.c` (`extra`); `mantle/walls/may.c` (`may_not_draw`)
-- **Used by:** `mantle/view/show.c` (`paints_ready`, `picture_look`, `picture_place`); `mantle/bios/screen.c` (`picture_look`, `picture_place`); `mantle/view/letters.c` (`picture_look`, `picture_place`); `mantle/view/stretch.c` (`picture_paint`)
+- **Used by:** `mantle/view/show.c` (`paints_ready`, `picture_look`, `picture_place`); `mantle/bios/screen.c` (`picture_look`, `picture_place`); `mantle/view/letters.c` (`picture_look`, `picture_place`); `mantle/view/page.c` (`picture_look`); `mantle/view/stretch.c` (`picture_paint`)
 - **It keeps:** `picture_is`, `picture_wide`, `picture_high`, `picture_line`, `picture_from`, `picture_long`; `picture_split`; `to_screen`, `our_wide`, `our_high` (the firmware's list for pictures, and our screen in dots); `picture_was`, `picture_dots`, `picture_size`; `picture_paints` (the paint box, in our screen's colours); `paint_wide` (how many dots of a line fit on our screen); `dots_x`, `dots_y`, `dots_more_x` (where it lies on our screen, and how often each dot is put out); `dot_n`, `dot_to`
 
 | Piece | Line | What it does |
@@ -128,36 +158,34 @@ Linux moves the picture up by telling the screen "begin further down", instead o
 THE KEYS: the firmware gives us letters, but a room wants what a real keyboard says: the number of the key, first pressed (n), then let go (n + 128), and the Shift or Ctrl key around it. So each letter is turned into that. A few keys are Mantle's own; the line under the room says which. Esc is both: short it's the room's, held it calls Lantern (further down).
 
 - **In:** Mantle, Danger
-- **It uses:** `golem/screen.c` (`clear`, `color`, `cursor`, `key_now` and 5 more); `golem/tools.c` (`alarm_clock`, `ask`, `fill`, `get64` and 4 more); `mantle/chips/mouse.c` (`mouse_look`, `mouse_moved`); `mantle/chips/parts.c` (`key_put`, `key_take`); `golem/play.c` (`play_over`); `mantle/chips/chips.c` (`ticks`); `mantle/view/show.c` (`picture_draw`)
-- **Used by:** `mantle/view/typing.c` (`esc_over`, `plain_keys`, `screen_draw`, `screen_line` and 2 more); `mantle/keeping/swap.c` (`esc_ms`, `hurry_heard`, `hurry_on`); `mantle/begin.c` (`key_into`, `screen_letters`); `mantle/bios/keys.c` (`plain_keys`, `shift_keys`); `mantle/making/run.c` (`screen_draw`, `screen_keys`); `mantle/start.c` (`keys_test`, `keys_test_note`); `mantle/making/linux.c` (`screen_letters`)
+- **It uses:** `golem/screen.c` (`clear`, `color`, `cursor`, `key_now` and 5 more); `golem/tools.c` (`alarm_clock`, `ask`, `fill`, `get64` and 4 more); `mantle/view/page.c` (`our_color`, `screen_from`, `screen_letters`, `whole_draw`); `mantle/chips/mouse.c` (`mouse_look`, `mouse_moved`); `mantle/chips/parts.c` (`key_put`, `key_take`); `golem/play.c` (`play_over`); `mantle/chips/chips.c` (`ticks`)
+- **Used by:** `mantle/view/typing.c` (`esc_over`, `plain_keys`, `screen_draw`, `screen_line` and 2 more); `mantle/keeping/swap.c` (`esc_ms`, `hurry_heard`, `hurry_on`); `mantle/bios/keys.c` (`plain_keys`, `shift_keys`); `mantle/making/run.c` (`screen_draw`, `screen_keys`); `mantle/start.c` (`keys_test`, `keys_test_note`); `mantle/begin.c` (`key_into`)
 - **On the pendrive:** `mantle\keys-trying`
-- **It keeps:** `desk` ((golem/open/program.c: what lies where on the desk)); `shown_` (what we showed last); `under_line` (what the line under the room says); `left_`, `top_` (where the room begins on our screen); `in_picture` (1 = our screen shows a picture of the room now (mantle/view/card.c)); `line_until` (over a picture that line would be in the way, so there it goes away after five seconds: when); `esc_first`, `esc_last`, `esc_again` (when it went down (0 = nothing waits); when it came last; how often it came again); `esc_row` (when the last five came); `key_was`, `key_last`, `key_five`, `key_row`; `play_up`
+- **It keeps:** `desk` ((golem/open/program.c: what lies where on the desk)); `under_line` (what the line under the room says); `left_`, `top_` (where the room begins on our screen); `in_picture` (1 = our screen shows a picture of the room now, or its letters painted (whole_draw)); `esc_first`, `esc_last`, `esc_again` (when it went down (0 = nothing waits); when it came last; how often it came again); `esc_row` (when the last five came); `key_was`, `key_last`, `key_five`, `key_row`; `play_up`
 
 | Piece | Line | What it does |
 |---|---|---|
-| `screen_place` | 24 | where on our screen the room's 80 by 25 letters stand. |
-| `screen_line` | 34 | the line at the bottom of the screen that belongs to Mantle. |
-| `our_color` | 47 | its sixteen colours as our three looks. |
-| `screen_from` | 50 | which place of the screen's memory is shown at the top left, counted in letters. |
-| `screen_letters` | 52 | where its letters lie in its memory. |
-| `screen_draw` | 55 | show what changed (or everything). Letters next to each other with the same colour go together: every question to the firmware takes time. |
-| `plain_keys` | 95 | the letter of key i. |
-| `shift_keys` | 97 | which letter a key gives together with Shift. |
-| `key_press` | 99 | press a key, and let it go. |
-| `far_key` | 101 | the same for keys that came later (arrows and so on): they have 0xe0 in front. |
-| `key_into` | 103 | a key of ours as the keys that a PC keyboard would send for it. |
-| `esc_ms` | 189 | how long ago something about Esc happened, in thousandths of a second. |
-| `esc_short` | 191 | it was short: into the room with it. |
-| `esc_came` | 199 | the firmware says Esc. 1 = it's clear already: that's for Mantle. |
-| `esc_held` | 215 | is it clear by now? 1 = held. |
-| `key_counts` | 226 | was the same key pressed five times within two and a half seconds? Then key_five is 1. (Only "mantle keys" asks for it: |
-| `esc_over` | 238 | Lantern is coming. Wait until the key is up, or its repeating would go into Lantern. (At most a second and a half; the steps are counted too, so it ends even if the count of ticks stood still.) |
-| `hurry_heard` | 255 | was the pendrive pulled out just now? Golem writes a 1 on the desk then, and switches the PC off after 5 seconds if nobody answers (golem/keeps/pulled.c). So the answer, a 2, is written at once and not only when the saving is done: |
-| `hurry_on` | 261 | is the pendrive out, and we have said that we know it? |
-| `screen_keys_only` | 263 | the same without looking at the mouse first. |
-| `screen_keys` | 282 | which key was pressed? The mouse is looked at too. |
-| `keys_test_note` | 290 | where that note lies. |
-| `keys_test` | 292 | does every letter arrive in a room as the same one? |
+| `screen_place` | 23 | where on our screen the room's 80 by 25 letters stand. |
+| `screen_line` | 32 | the line at the bottom of the screen that belongs to Mantle. |
+| `screen_draw` | 47 | show what changed (or everything). Letters next to each other with the same colour go together: every question to the firmware takes time. |
+| `plain_keys` | 87 | the letter of key i. |
+| `shift_keys` | 89 | which letter a key gives together with Shift. |
+| `key_fits` | 95 | is there room for so many bytes of keys? |
+| `key_press` | 97 | press a key, and let it go. |
+| `far_key` | 99 | the same for keys that came later (arrows and so on): they have 0xe0 in front. |
+| `key_into` | 101 | a key of ours as the keys that a PC keyboard would send for it. |
+| `esc_ms` | 190 | how long ago something about Esc happened, in thousandths of a second. |
+| `esc_short` | 192 | it was short: into the room with it. |
+| `esc_came` | 200 | the firmware says Esc. 1 = it's clear already: that's for Mantle. |
+| `esc_held` | 216 | is it clear by now? 1 = held. |
+| `key_counts` | 227 | was the same key pressed five times within two and a half seconds? Then key_five is 1. (Only "mantle keys" asks for it: |
+| `esc_over` | 239 | Lantern is coming. Wait until the key is up, or its repeating would go into Lantern. (At most a second and a half; the steps are counted too, so it ends even if the count of ticks stood still.) |
+| `hurry_heard` | 256 | was the pendrive pulled out just now? Golem writes a 1 on the desk then, and switches the PC off after 5 seconds if nobody answers (golem/keeps/pulled.c). So the answer, a 2, is written at once and not only when the saving is done: |
+| `hurry_on` | 262 | is the pendrive out, and we have said that we know it? |
+| `screen_keys_only` | 264 | the same without looking at the mouse first. |
+| `screen_keys` | 283 | which key was pressed? The mouse is looked at too. |
+| `keys_test_note` | 291 | where that note lies. |
+| `keys_test` | 293 | does every letter arrive in a room as the same one? |
 
 ## `mantle/view/show.c`
 
@@ -167,7 +195,7 @@ the room's picture card: opening, closing, and each beat
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`ask`, `copy`, `fill`, `get32` and 4 more); `mantle/view/stretch.c` (`stretch_end`, `stretch_fit`, `stretch_line`, `stretch_needs` and 1 more); `mantle/view/card.c` (`card`, `card_big`, `card_big_put`, `picture_wall`); `mantle/chips/pci.c` (`pci_part`, `pci_place`, `pci_wants`); `mantle/keeping/notebook.c` (`noted`, `wall_forget`, `wall_notes`); `mantle/view/paint.c` (`paints_ready`, `picture_look`, `picture_place`); `mantle/view/modes.c` (`big_mode`, `picture_mode`); `mantle/chips/extra.c` (`extra`); `mantle/making/uefi.c` (`is_uefi`); and 1 other scripts
-- **Used by:** `mantle/chips/plugs.c` (`picture_beat`, `picture_start`, `picture_wake`); `mantle/making/run.c` (`picture_close`); `mantle/view/screen.c` (`picture_draw`)
+- **Used by:** `mantle/chips/plugs.c` (`picture_beat`, `picture_start`, `picture_wake`); `mantle/view/page.c` (`picture_draw`, `picture_hand`, `picture_open`); `mantle/making/run.c` (`picture_close`)
 - **It keeps:** `picture_wrote`, `picture_blind`; `pictures_shown` ((for tests: how many lines were handed over))
 
 | Piece | Line | What it does |

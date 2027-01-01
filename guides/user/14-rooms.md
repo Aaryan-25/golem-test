@@ -83,7 +83,7 @@ Under MORE:
 
 | Word | Off | On |
 |---|---|---|
-| TRUE SHAPE | its picture fills the whole screen | it keeps its shape, with black at the sides |
+| TRUE SHAPE | its picture, or its letters, fill the whole screen | they keep the shape of an old screen, with black at the sides |
 | SOUND | silent | you hear its old loudspeaker, quietly |
 | HIDE DATE | it sees the real date | its clock says 1 January 2020 |
 | READ ONLY | it writes into its own copy of the disk | it can't write at all |

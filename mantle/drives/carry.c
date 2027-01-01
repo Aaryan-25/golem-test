@@ -85,9 +85,21 @@ u64 ide_many(u64 port, u64 bytes, u64 more)
 }
 
 // THE QUICK WAY.
-// quick_moves: everything is said: the order, the list, and "go". So do it, all at once.
 // The list: 8 bytes for each piece: the place, how many bytes (0 = 65536), and in the last one the highest bit is on. It has at
 // most 8192 lines, so this comes to an end whatever the room writes there.
+//
+// NEVER TOO LONG IN ONE GO. 8192 lines of 65536 bytes are 512 MB, and from a CD on a slow pendrive that takes many seconds. In
+// that time no key would get through, not even Esc. So after a hundredth of a second the chip lets go. It notes how far it came,
+// the room runs on, the keys get their turn, and ide_beat carries on. The room sees what it would see on a real PC: the chip is
+// at work. Most wishes are small, and are done in one go as ever.
+// Each time it goes on, everything is looked at anew, as if it had never been looked at: the room may have changed its list
+// meanwhile, and the notes may come from a save that somebody wrote by hand.
+enum { QUICK_TURN = 10 };                                  // thousandths of a second
+// quick_stops: the room broke it off in the middle (or the chip is done): nothing of it is remembered.
+void quick_stops(u64 c) { for (u64 at = I_FLIES; at <= I_MOVED; at = at + 8) ide_put(c, at, 0); }
+// quick_flies: is one of the two cables in the middle of something? Then the room is asked more often (mantle/making/run.c).
+u64 quick_flies() { return ide(0, I_FLIES) || ide(1, I_FLIES); }
+// quick_moves: everything is said: the order, the list, and "go". So do it, or the next part of it.
 void quick_moves(u64 c)
 {
     // (not everything is said yet. The last one: may the chip reach into the memory at all?)
@@ -95,8 +107,10 @@ void quick_moves(u64 c)
     // question whether the room may write would never be asked)
     u64 does = ide(c, I_DOES); if (does != QUICK_READ && does != QUICK_WRITE) return;
     if (!(ide(c, I_GO) & 1) || !(pci_byte(2, 4) & 4)) return;
+    u64 until = ticks() + QUICK_TURN * ticks_ms; u64 rests = 0;
     u64 d = ide_now(c); u64 first = ide(c, I_FIRST); u64 n = ide(c, I_LEFT);
-    u64 at = ide(c, I_LIST);
+    if (!ide(c, I_FLIES)) { quick_stops(c); ide_put(c, I_NEXT, ide(c, I_LIST)); }
+    u64 at = ide(c, I_NEXT); u64 lines = ide(c, I_LINES); u64 part = ide(c, I_PART); u64 moved = ide(c, I_MOVED);
     u64 fine = d != NO_DRIVE && d != DRIVE_CD && drive_there(d, first, n) && (ide(c, I_GO) >> 3 & 1) == (does == QUICK_READ)
         && !(does == QUICK_WRITE && may_not_write());
     u64 left = n * SECTOR; u64 disk = first * SECTOR; u64 answer_ = 0;
@@ -105,11 +119,16 @@ void quick_moves(u64 c)
         u64 end = drive_(d, D_SIZE); answer_ = ide(c, I_FROM); if (answer_) end = 4096; left = n; disk = first;
         fine = does == QUICK_READ && ide(c, I_GO) >> 3 & 1 && n <= end && first <= end - n;
     }
-    for (u64 i = 0; fine && left && i < 8192; i++) {
+    if (moved > left) fine = 0;
+    left = left - moved; disk = disk + moved;
+    while (fine && left && lines < 8192 && !rests) {
         // (a line may begin 4 bytes before the end of a piece of the room's memory. Its second half is on the next piece then,
         // and what lies right behind this one isn't the room's)
         u8 line[8]; if (!ram_out(at, line, 8)) { fine = 0; break; }
         u64 l = get64((u64)line); u64 p = l & 0xfffffffe; u64 k = l >> 32 & 0xfffe; if (!k) k = 65536;
+        // (what of this line is done already)
+        if (part >= k) { fine = 0; break; }
+        p = p + part; k = k - part; u64 whole = 1;
         if (k > left) k = left;
         if (p >= room_size || k > room_size - p) { fine = 0; break; }
         while (fine && k) {  // (one piece of the list may lie across two pieces of the room's memory)
@@ -117,10 +136,20 @@ void quick_moves(u64 c)
             if (answer_) copy((u8 *)ram(p), ide_answer(c) + disk, one);
             else if (does == QUICK_READ) fine = drive_out(d, disk, (u8 *)ram(p), one);
             else fine = drive_in(d, disk, (u8 *)ram(p), one);
-            disk = disk + one; left = left - one; p = p + one; k = k - one;
+            if (!fine) break;
+            disk = disk + one; left = left - one; moved = moved + one; part = part + one; p = p + one; k = k - one;
+            if (left && is_over(ticks(), until)) { rests = 1; if (k) whole = 0; break; }
         }
-        at = at + 8; if (l >> 63) break;
+        if (!fine || !whole) break;
+        at = at + 8; lines++; part = 0;
+        if (l >> 63) { rests = 0; break; }                 // (the last line. If something is left now, the list was too short)
     }
+    if (fine && left && rests) {
+        ide_put(c, I_FLIES, 1); ide_put(c, I_NEXT, at); ide_put(c, I_LINES, lines); ide_put(c, I_PART, part);
+        ide_put(c, I_MOVED, moved);
+        return;
+    }
+    quick_stops(c);
     if (left) fine = 0;
     ide_put(c, I_STANDS, (ide(c, I_STANDS) & 0x60) | 4 | (fine ^ 1) << 1);
     if (d == DRIVE_CD) { ide_put(c, I_LEFT, 0); if (fine) cd_end(c); else cd_wrong(c, 4, 0); return; }
@@ -128,6 +157,8 @@ void quick_moves(u64 c)
         ide_put(c, I_FIRST, first + n); ide_put(c, I_LEFT, 0); ide_put(c, I_COUNT, 0); ide_done(c);
     } else ide_wrong(c, WRONG_ORDER);
 }
+// quick_beat: from time to time: carry on with what isn't done yet.
+void quick_beat() { for (u64 c = 0; c < 2; c++) if (ide(c, I_FLIES)) quick_moves(c); }
 // quick_says: the room reads from the part that brings data into its memory by itself (DMA).
 u64 quick_says(u64 c, u64 door)
 {
@@ -138,7 +169,16 @@ u64 quick_says(u64 c, u64 door)
 // quick_told: the room writes to it.
 void quick_told(u64 c, u64 door, u64 v)
 {
-    if (door == 0) { ide_put(c, I_GO, v & 9); quick_moves(c); }
+    if (door == 0) {
+        // (in the middle of it "go" can only be taken back. Then the order is broken off: what was carried stays, and the drive
+        // says that it went wrong. Saying "go" once more changes nothing: ide_beat carries on anyway)
+        if (ide(c, I_FLIES)) {
+            if (v & 1) return;
+            quick_stops(c); ide_put(c, I_DOES, DOES_NOTHING); ide_put(c, I_STATUS, S_WRONG);
+            ide_put(c, I_ERROR, WRONG_ORDER);
+        }
+        ide_put(c, I_GO, v & 9); quick_moves(c);
+    }
     // (a 1 means: "I know, forget it")
     if (door == 2) { u64 is = ide(c, I_STANDS); ide_put(c, I_STANDS, (v & 0x60) | (is & 6 & (v ^ 0xff))); }
     if (door > 3) {

@@ -1,6 +1,6 @@
 # The map: `lantern/eye/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 5 scripts, 50 pieces.
@@ -50,7 +50,7 @@ the eye beside the menu, the pig or Matsya: what the rest of Lantern asks for
 
 - **In:** Lantern
 - **It uses:** `lantern/eye/ring.c` (`dial_draw`, `flight_line`, `piece_full`, `ray` and 2 more); `lantern/eye/dial.c` (`dial_listen`, `dial_mid`, `dial_name`, `dial_places` and 1 more); `lantern/avatar/matsya.c` (`matsya_away`, `matsya_start`, `matsya_time`, `scene`); `golem/tools.c` (`fill`, `same`, `take`); `lantern/avatar/pig.c` (`pig_dance`, `pig_half`, `pig_show`); `lantern/avatar/brush.c` (`light_from`, `sheet_show`); `lantern/eye/look.c` (`eye_dots`, `eye_moves`); `lantern/box/box.c` (`bar_left`); `lantern/look/blow.c` (`blow_on`); and 6 other scripts
-- **Used by:** `lantern/look/picture.c` (`gaze_dots`); `lantern/menu/place.c` (`gaze_place`); `lantern/start/draw.c` (`gaze_draw`); `lantern/start/pages.c` (`face_leaves`)
+- **Used by:** `lantern/look/picture.c` (`gaze_dots`); `lantern/menu/place.c` (`gaze_place`); `lantern/start/draw.c` (`gaze_draw`); `lantern/start/pages.c` (`face_leaves`); `lantern/start/wake.c` (`face_leaves`)
 - **It keeps:** `spider` (what the spider does now, 0 = it isn't there (lantern/pages/spider.c)); `face_went`, `face_fades`, `face_x` (who is going, how much of it is still there (of 256), and where it was); `pig_there` (how much of the pig is there); `dial_where` (the word that dial_on was worked out for); `dial_step` (thousandths of a second that the lights haven't used yet)
 
 | Piece | Line | What it does |

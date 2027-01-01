@@ -1,9 +1,9 @@
 # The map: `mantle/chips/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-16 scripts, 238 pieces.
+16 scripts, 242 pieces.
 
 ## `mantle/chips/apic.c`
 
@@ -23,7 +23,7 @@ Everything lies in the extra memory at X_APIC: one page exactly as the processor
 
 - **In:** Mantle, Danger
 - **It uses:** `mantle/chips/chips.c` (`chip`, `chip_put`, `is_over`, `room_ticks`); `golem/tools.c` (`get64`, `put32`, `put64`); `mantle/chips/steps.c` (`decode`, `decode_got`, `decode_next`); `mantle/keeping/notebook.c` (`own`, `own_put`); `mantle/chips/calendar.c` (`clock_shifted`); `mantle/chips/extra.c` (`extra`); `mantle/chips/numbers.c` (`place_bits`); `mantle/drives/disk.c` (`disk_`); `mantle/making/uefi.c` (`is_uefi`)
-- **Used by:** `mantle/making/room.c` (`apic_due`, `apic_holds`, `apic_rings`, `apic_told` and 2 more); `mantle/chips/numbers.c` (`apic_base_told`, `clock_moved`, `deadline_told`); `mantle/chips/power.c` (`apic_put`, `board_put`, `has_apic`); `mantle/chips/chips.c` (`beat_waits`, `board_pull`); `mantle/making/run.c` (`apic_next`, `beat_waits`); `mantle/chips/parts.c` (`has_apic`); `mantle/chips/plugs.c` (`apic_outside`)
+- **Used by:** `mantle/making/room.c` (`apic_due`, `apic_holds`, `apic_rings`, `apic_told` and 2 more); `mantle/chips/plugs.c` (`apic_outside`, `apic_place`, `board_place`, `has_apic`); `mantle/chips/numbers.c` (`apic_base_told`, `clock_moved`, `deadline_told`); `mantle/chips/power.c` (`apic_put`, `board_put`, `has_apic`); `mantle/chips/chips.c` (`beat_waits`, `board_pull`); `mantle/making/run.c` (`apic_next`, `beat_waits`); `mantle/chips/parts.c` (`has_apic`)
 - **It keeps:** `newer_off` (1 = make rooms without all of this, as PCs were before 1996)
 
 | Piece | Line | What it does |
@@ -47,25 +47,26 @@ Everything lies in the extra memory at X_APIC: one page exactly as the processor
 | `apic_done` | 104 | the room says it's done with the most urgent one. If that plug is still pulled, it comes again. |
 | `board_pull` | 115 | line n was pulled for a moment. |
 | `board_looks` | 123 | which plugs were pulled or let go since the last time? |
-| `beat_waits` | 136 | does an old beat of the clock still wait to be taken? Then no second one is asked for. |
-| `board_says` | 142 | the room reads from the board: first it said which number, now it gets the answer. |
-| `board_told` | 149 | the room writes to it. |
-| `quartz_` | 164 | how fast this quartz beats, as the room was told. |
-| `timer_way` | 166 | how the APIC's own clock runs: once, again and again, or until a fixed time. |
-| `timer_split` | 168 | by how much its speed is divided. |
-| `timer_long` | 170 | how many of the processor's ticks so many countings of the timer take. |
-| `timer_begin` | 172 | the clock begins to count. |
-| `timer_now` | 178 | how far it has counted down. |
-| `deadline_told` | 187 | the room says at which tick it wants to be woken. |
-| `apic_next` | 195 | when does the timer ring next? 0 = it doesn't. |
-| `apic_rings` | 203 | has anything become due by now: a plug, or its clock? |
-| `clock_moved` | 222 | the room changed the processor's count of ticks. Everything that waits for a certain count goes with it. (Only the timer's third way really means the count.) |
-| `apic_base_told` | 233 | the room wants to move its APIC, or switch it on or off. It may switch, but it always stays at the same place. |
-| `apic_says` | 244 | the room reads one of the chip's lines. |
-| `apic_writes` | 257 | a write of the room to one of the APIC's places. What this APIC doesn't have, is ignored. |
-| `apic_place` | 289 | the room reached for the chip's page: which line is it, and did it read or write? |
-| `board_place` | 291 | does this place belong to the board? |
-| `apic_outside` | 294 | the room touched a place where no memory is: was it the APIC or the board? Then read the order it used, and do what it means. 1 = it was ours. |
+| `beat_waits` | 137 | does an old beat of the clock still wait to be taken? Then no second one is asked for. |
+| `board_says` | 143 | the room reads from the board: first it said which number, now it gets the answer. |
+| `board_told` | 150 | the room writes to it. |
+| `quartz_` | 165 | how fast this quartz beats, as the room was told. |
+| `timer_way` | 167 | how the APIC's own clock runs: once, again and again, or until a fixed time. |
+| `timer_split` | 169 | by how much its speed is divided. |
+| `timer_long` | 171 | how many of the processor's ticks so many countings of the timer take. |
+| `timer_begin` | 173 | the clock begins to count. |
+| `timer_now` | 179 | how far it has counted down. |
+| `deadline_told` | 188 | the room says at which tick it wants to be woken. |
+| `apic_next` | 196 | when does the timer ring next? 0 = it doesn't. |
+| `apic_rings` | 204 | has anything become due by now: a plug, or its clock? |
+| `clock_moved` | 223 | the room changed the processor's count of ticks. Everything that waits for a certain count goes with it. (Only the timer's third way really means the count.) |
+| `apic_forgets` | 235 | the whole chip is switched off: what was asked for, and what it was busy with, is gone. The held lines of the board may call again when it's back. |
+| `apic_base_told` | 242 | the room wants to move its APIC, or switch it on or off. It may switch, but it always stays at the same place. |
+| `apic_says` | 254 | the room reads one of the chip's lines. |
+| `apic_writes` | 267 | a write of the room to one of the APIC's places. What this APIC doesn't have, is ignored. |
+| `apic_place` | 299 | the room reached for the chip's page: which line is it, and did it read or write? |
+| `board_place` | 301 | does this place belong to the board? |
+| `apic_outside` | 304 | the room touched a place where no memory is: was it the APIC or the board? Then read the order it used, and do what it means. 1 = it was ours. |
 
 ## `mantle/chips/calendar.c`
 
@@ -116,7 +117,7 @@ Everything a chip must remember lies in the room's note, from 1024 on (mantle/ke
 
 - **In:** Mantle, Danger
 - **It uses:** `mantle/chips/apic.c` (`beat_waits`, `board_pull`); `golem/screen.c` (`pause`); `mantle/chips/orders.c` (`order`); `mantle/chips/parts.c` (`serial_say`); `mantle/keeping/notebook.c` (`what_says`)
-- **Used by:** `mantle/chips/parts.c` (`beats_say`, `beats_told`, `chip`, `chip_put` and 7 more); `mantle/making/room.c` (`beats`, `chip`, `chip_put`, `is_over` and 4 more); `mantle/making/run.c` (`chip`, `chip_put`, `is_over`, `room_ticks` and 3 more); `mantle/bios/bios.c` (`beats_told`, `chip_put`, `lines_told`, `ticks` and 1 more); `mantle/chips/apic.c` (`chip`, `chip_put`, `is_over`, `room_ticks`); `mantle/chips/clock.c` (`is_over`, `pull`, `room_ticks`, `ticks`); `mantle/chips/mouse.c` (`chip`, `chip_put`, `pull`, `ticks`); `mantle/making/lie.c` (`chip`, `chip_put`, `ticks`, `watch_start`); `mantle/making/linux.c` (`chip`, `room_ticks`, `ticks`, `watch_start`); and 28 other scripts
+- **Used by:** `mantle/chips/parts.c` (`beats_say`, `beats_told`, `chip`, `chip_put` and 7 more); `mantle/making/room.c` (`beats`, `chip`, `chip_put`, `is_over` and 4 more); `mantle/making/run.c` (`chip`, `chip_put`, `is_over`, `room_ticks` and 3 more); `mantle/bios/bios.c` (`beats_told`, `chip_put`, `lines_told`, `ticks` and 1 more); `mantle/chips/apic.c` (`chip`, `chip_put`, `is_over`, `room_ticks`); `mantle/chips/clock.c` (`is_over`, `pull`, `room_ticks`, `ticks`); `mantle/chips/mouse.c` (`chip`, `chip_put`, `pull`, `ticks`); `mantle/making/lie.c` (`chip`, `chip_put`, `ticks`, `watch_start`); `mantle/making/linux.c` (`chip`, `room_ticks`, `ticks`, `watch_start`); and 30 other scripts
 - **It keeps:** `quartz_ms` (how many times the PC's quartz beats in it: the timer of the newer interrupt chip counts with it); `ticks_ms` (how many ticks in a thousandth of a second)
 
 | Piece | Line | What it does |
@@ -141,18 +142,20 @@ Everything a chip must remember lies in the room's note, from 1024 on (mantle/ke
 | `beat_again` | 157 | does this beat begin again by itself? |
 | `beat_start` | 159 | one of its counters begins. |
 | `beat_now` | 166 | where the counter is now. |
-| `beat_out` | 173 | is the third counter's wire up? |
+| `beat_out` | 173 | is this counter's wire up? |
 | `beats` | 186 | has the first one run out? Then pull line 0. If the room missed many beats (it had to wait for something of Golem's), it gets some of them, one after the other. |
 | `beat_place` | 198 | which counter is meant? |
 | `beat_keep` | 200 | "remember where you are now, I'll read it slowly". |
-| `beats_told` | 207 | the room sets a counter. |
-| `beats_say` | 225 | the room reads one. |
-| `gate_told` | 236 | the room writes to port 61. |
-| `gate_says` | 242 | door 0x61: is the beeper on, and has its counter run out? |
-| `serial` | 249 | one of the numbers this port remembers. |
-| `serial_empty` | 251 | the letter is gone, and the serial port tells the room that it can take the next one. |
-| `serial_told` | 253 | the room writes to its serial line. What it says there can be read in a test. |
-| `serial_says` | 278 | the room reads from it. Nobody ever says anything. |
+| `beat_stand_at` | 209 | where the answer of this counter waits. 0 there = none. |
+| `beat_stand` | 211 | put the answer there (256 = there is one). Asked twice, the first answer stays. |
+| `beats_told` | 218 | the room sets a counter. |
+| `beats_say` | 241 | the room reads one. |
+| `gate_told` | 253 | the room writes to port 61. |
+| `gate_says` | 259 | door 0x61: is the beeper on, and has its counter run out? |
+| `serial` | 266 | one of the numbers this port remembers. |
+| `serial_empty` | 268 | the letter is gone, and the serial port tells the room that it can take the next one. |
+| `serial_told` | 270 | the room writes to its serial line. What it says there can be read in a test. |
+| `serial_says` | 295 | the room reads from it. Nobody ever says anything. |
 
 ## `mantle/chips/clock.c`
 
@@ -201,13 +204,13 @@ Everything lies in the extra memory at X_CLOCK, so it's saved with the room. A s
 | `clock_plan` | 106 | when must Mantle look here again? As long as the room hasn't read what happened, there's nothing to wait for: so a fast beat never comes faster than the room listens. |
 | `clock_plain` | 116 | digits as the room wants them back into a number. |
 | `clock_digits` | 127 | a number as this clock is set to say it: two digits in one byte or not, 12 hours or 24. |
-| `clock_passed` | 134 | so many seconds went by, and now it's this time. Did the alarm's time lie in between? (At most a day is looked |
-| `clock_goes` | 153 | whole seconds that went by, from the ticks into the time. |
-| `clock_compare` | 161 | is it still what the PC's clock says? A second more or less doesn't matter. |
-| `clock_now` | 171 | the room's date and time, in seconds. |
-| `clock_beats` | 174 | the beat. If the room missed some, it gets them one after the other, 50 at most, as with the metronome. If it doesn't want to be told, nobody waits: only "there was one" is remembered. |
-| `clock_rings` | 184 | something is due: go on, and work out what comes next. |
-| `clock_beat` | 187 | a thousand times a second. |
+| `clock_passed` | 136 | so many seconds went by, and now it's this time. Did the alarm's time lie in between? (At most a day is looked |
+| `clock_goes` | 156 | whole seconds that went by, from the ticks into the time. |
+| `clock_compare` | 164 | is it still what the PC's clock says? A second more or less doesn't matter. |
+| `clock_now` | 174 | the room's date and time, in seconds. |
+| `clock_beats` | 177 | the beat. If the room missed some, it gets them one after the other, 50 at most, as with the metronome. If it doesn't want to be told, nobody waits: only "there was one" is remembered. |
+| `clock_rings` | 187 | something is due: go on, and work out what comes next. |
+| `clock_beat` | 190 | a thousand times a second. |
 
 ## `mantle/chips/decode.c`
 
@@ -317,7 +320,7 @@ WHERE THE MOVES COME FROM: Golem's own touchpad driver, if it found one (drivers
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`ask`, `fill`, `get32`, `get64` and 1 more); `mantle/chips/chips.c` (`chip`, `chip_put`, `pull`, `ticks`); `mantle/chips/parts.c` (`key_put`, `key_take`, `keyboard_told`); `drivers/touch/finger.c` (`finger_moved`); `mantle/chips/extra.c` (`extra`)
-- **Used by:** `mantle/chips/plugs.c` (`mouse_beat`, `mouse_has`, `mouse_in`, `mouse_out` and 3 more); `mantle/bios/pc.c` (`mouse_`, `mouse_bios`, `mouse_put`); `mantle/bios/keys.c` (`mouse_`, `mouse_take`); `mantle/view/screen.c` (`mouse_look`, `mouse_moved`)
+- **Used by:** `mantle/chips/plugs.c` (`mouse_beat`, `mouse_has`, `mouse_in`, `mouse_out` and 3 more); `mantle/bios/keys.c` (`mouse_`, `mouse_put`, `mouse_take`); `mantle/bios/pc.c` (`mouse_`, `mouse_bios`, `mouse_put`); `mantle/view/screen.c` (`mouse_look`, `mouse_moved`)
 - **It keeps:** `name_mouse`; `mouse_list`, `mouse_looked` (the firmware's list for its mouse; and did we look for it?); `mouse_last`
 
 | Piece | Line | What it does |
@@ -336,15 +339,15 @@ WHERE THE MOVES COME FROM: Golem's own touchpad driver, if it found one (drivers
 | `mouse_told` | 89 | the room says something to the mouse. |
 | `mouse_has` | 127 | is this port one of the two doors of keyboard and mouse, and is it the mouse's turn? |
 | `mouse_in` | 129 | the room reads the keyboard's chip. The mouse shares it. |
-| `mouse_out` | 142 | the room writes to it: for the mouse, or for the chip itself. |
-| `mouse_moved` | 165 | so far to the right and down (or back: numbers below zero), and which buttons are down (1 left, 2 right, 4 middle). |
-| `mouse_long` | 176 | four bytes with a sign, as eight. |
-| `mouse_look` | 178 | 30 times a second, while you're in the room, and only if the room listens to its mouse: did you move something? |
-| `mouse_bios` | 207 | the calls of old programs about the mouse. |
-| `mouse_outside` | 224 | the room reached for a place outside its memory. The mouse has none there. |
-| `mouse_start` | 226 | the mouse as after switching on. |
-| `mouse_wake` | 229 | a room goes on: is what was saved about the mouse in order? |
-| `mouse_beat` | 232 | is there something to say? Not before the last message was fetched, and at most so many a second as the room wanted |
+| `mouse_out` | 144 | the room writes to it: for the mouse, or for the chip itself. |
+| `mouse_moved` | 167 | so far to the right and down (or back: numbers below zero), and which buttons are down (1 left, 2 right, 4 middle). |
+| `mouse_long` | 178 | four bytes with a sign, as eight. |
+| `mouse_look` | 180 | 30 times a second, while you're in the room, and only if the room listens to its mouse: did you move something? |
+| `mouse_bios` | 209 | the calls of old programs about the mouse. |
+| `mouse_outside` | 226 | the room reached for a place outside its memory. The mouse has none there. |
+| `mouse_start` | 228 | the mouse as after switching on. |
+| `mouse_wake` | 232 | a room goes on: is what was saved about the mouse and the keys in order? |
+| `mouse_beat` | 240 | is there something to say? Not before the last message was fetched, and at most so many a second as the room wanted |
 
 ## `mantle/chips/numbers.c`
 
@@ -450,7 +453,7 @@ In the extra memory: 1024 bytes for each part: its page, and behind that a page 
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`fill`, `get16`, `get32`, `get64` and 3 more); `mantle/chips/chips.c` (`holds`); `mantle/chips/extra.c` (`extra`); `mantle/chips/power.c` (`power_moved`); `mantle/keeping/notebook.c` (`wall_forget`); `mantle/making/uefi.c` (`is_uefi`); `mantle/walls/memory.c` (`wall_line`)
-- **Used by:** `mantle/chips/plugs.c` (`pci_beat`, `pci_has`, `pci_in`, `pci_out` and 3 more); `mantle/web/e1000in.c` (`pci_page`, `pci_part`, `pci_place`, `pci_wants`); `mantle/web/net.c` (`pci_part`, `pci_place`, `pci_pulls`, `pci_wants`); `mantle/view/card.c` (`pci_part`, `pci_place`, `pci_wants`); `mantle/view/show.c` (`pci_part`, `pci_place`, `pci_wants`); `mantle/web/e1000.c` (`pci_byte`, `pci_page`, `pci_pulls`); `mantle/bios/keys.c` (`pci_in`, `pci_out`); `mantle/drives/ide.c` (`pci_byte`, `pci_place`); `mantle/trials/nasty.c` (`pci_out`, `pci_start`); and 4 other scripts
+- **Used by:** `mantle/chips/plugs.c` (`pci_beat`, `pci_has`, `pci_in`, `pci_out` and 4 more); `mantle/web/e1000in.c` (`pci_page`, `pci_part`, `pci_place`, `pci_wants`); `mantle/web/net.c` (`pci_part`, `pci_place`, `pci_pulls`, `pci_wants`); `mantle/view/card.c` (`pci_part`, `pci_place`, `pci_wants`); `mantle/view/show.c` (`pci_part`, `pci_place`, `pci_wants`); `mantle/web/e1000.c` (`pci_byte`, `pci_page`, `pci_pulls`); `mantle/bios/keys.c` (`pci_in`, `pci_out`); `mantle/drives/ide.c` (`pci_byte`, `pci_place`); `mantle/trials/nasty.c` (`pci_out`, `pci_start`); and 4 other scripts
 - **It keeps:** `pci_where` (part * 8 + which piece of it)
 
 | Piece | Line | What it does |
@@ -482,17 +485,18 @@ the sockets for the bigger pretend parts
 Each bigger part has a script of its own, with the same seven functions. Here they're plugged in. So a new part needs one more line in each of these, and nothing else changes. further down: mantle/making/uefi.c
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/chips/mouse.c` (`mouse_beat`, `mouse_has`, `mouse_in`, `mouse_out` and 3 more); `mantle/chips/pci.c` (`pci_beat`, `pci_has`, `pci_in`, `pci_out` and 3 more); `mantle/web/net.c` (`net_beat`, `net_has`, `net_in`, `net_out` and 3 more); `mantle/chips/power.c` (`apic_beat`, `apic_has`, `apic_in`, `apic_out` and 2 more); `mantle/drives/cd.c` (`ide_beat`, `ide_in`, `ide_out`, `ide_outside` and 2 more); `mantle/web/e1000in.c` (`card_beat`, `card_has`, `card_in`, `card_out` and 1 more); `mantle/making/uefi.c` (`uefi_has`, `uefi_in`, `uefi_out`, `uefi_wake`); `mantle/view/show.c` (`picture_beat`, `picture_start`, `picture_wake`); `mantle/chips/calendar.c` (`clock_start`, `clock_wake`); and 5 other scripts
-- **Used by:** `mantle/chips/parts.c` (`plugs_in`, `plugs_out`); `mantle/making/room.c` (`plugs_beat`, `plugs_outside`); `mantle/making/run.c` (`plugs_start`, `plugs_wake`); `mantle/bios/bios.c` (`plugs_start`); `mantle/making/uefi.c` (`plugs_start`); `mantle/trials/measure.c` (`plugs_start`); `mantle/walls/attack.c` (`plugs_outside`); `mantle/walls/tricks.c` (`plugs_start`)
+- **It uses:** `mantle/chips/pci.c` (`pci_beat`, `pci_has`, `pci_in`, `pci_out` and 4 more); `mantle/chips/mouse.c` (`mouse_beat`, `mouse_has`, `mouse_in`, `mouse_out` and 3 more); `mantle/web/net.c` (`net_beat`, `net_has`, `net_in`, `net_out` and 3 more); `mantle/chips/power.c` (`apic_beat`, `apic_has`, `apic_in`, `apic_out` and 2 more); `mantle/drives/cd.c` (`ide_beat`, `ide_in`, `ide_out`, `ide_outside` and 2 more); `mantle/web/e1000in.c` (`card_beat`, `card_has`, `card_in`, `card_out` and 1 more); `mantle/chips/apic.c` (`apic_outside`, `apic_place`, `board_place`, `has_apic`); `mantle/making/uefi.c` (`uefi_has`, `uefi_in`, `uefi_out`, `uefi_wake`); `mantle/view/show.c` (`picture_beat`, `picture_start`, `picture_wake`); and 6 other scripts
+- **Used by:** `mantle/chips/parts.c` (`plugs_in`, `plugs_out`); `mantle/making/room.c` (`plugs_beat`, `plugs_outside`); `mantle/making/run.c` (`plugs_start`, `plugs_wake`); `mantle/bios/bios.c` (`plugs_start`); `mantle/making/uefi.c` (`plugs_start`); `mantle/trials/measure.c` (`plugs_start`); `mantle/walls/attack.c` (`plugs_outside`); `mantle/walls/memory.c` (`plugs_answer`); `mantle/walls/tricks.c` (`plugs_start`)
 
 | Piece | Line | What it does |
 |---|---|---|
 | `plugs_in` | 8 | the room reads a port: which part has it? Ask them one after the other. |
 | `plugs_out` | 21 | which part does this door belong to? It gets the write. 0 = to none. |
 | `plugs_outside` | 34 | the same for a place in memory. |
-| `plugs_start` | 46 | all parts, as after switching on. |
-| `plugs_wake` | 57 | the room goes on: each part looks whether something has to be put right. |
-| `plugs_beat` | 69 | every thousandth of a second: each part does what is due. |
+| `plugs_answer` | 47 | does a part answer at this place by being asked each time? Then no page may stay there. (The newer interrupt chips, also while they're off, and the newer network card. The picture's memory is shown as pages of its own.) |
+| `plugs_start` | 54 | all parts, as after switching on. |
+| `plugs_wake` | 65 | the room goes on: each part looks whether something has to be put right. |
+| `plugs_beat` | 77 | every thousandth of a second: each part does what is due. |
 
 ## `mantle/chips/power.c`
 

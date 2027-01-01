@@ -1,2 +1,0 @@
-# glue: our own files (scratch/root), copied as they are.
-cp -a "$HERE/root/." "$DEST/"

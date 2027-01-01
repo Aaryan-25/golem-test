@@ -1,6 +1,6 @@
 # The map: `mantle/bios/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 6 scripts, 81 pieces.
@@ -69,7 +69,7 @@ the BIOS of a room: keys, the mouse, and the time
 *It belongs to mantle/bios/tools.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/bios/tools.c` (`ah`, `ah_put`, `al`, `al_put` and 12 more); `golem/tools.c` (`get64`, `put64`); `mantle/chips/mouse.c` (`mouse_`, `mouse_take`); `mantle/chips/pci.c` (`pci_in`, `pci_out`); `mantle/keeping/notebook.c` (`note_`, `noted`); `mantle/view/screen.c` (`plain_keys`, `shift_keys`); `mantle/chips/calendar.c` (`clock_says`); `mantle/chips/parts.c` (`key_take`)
+- **It uses:** `mantle/bios/tools.c` (`ah`, `ah_put`, `al`, `al_put` and 12 more); `mantle/chips/mouse.c` (`mouse_`, `mouse_put`, `mouse_take`); `golem/tools.c` (`get64`, `put64`); `mantle/chips/pci.c` (`pci_in`, `pci_out`); `mantle/keeping/notebook.c` (`note_`, `noted`); `mantle/view/screen.c` (`plain_keys`, `shift_keys`); `mantle/chips/calendar.c` (`clock_says`); `mantle/chips/parts.c` (`key_take`)
 - **Used by:** `mantle/bios/bios.c` (`beats_today_put`, `call_beat`, `call_clock`, `call_key_came` and 3 more); `mantle/trials/tries.c` (`call_key_came`, `ring_next`, `ring_spot`)
 
 | Piece | Line | What it does |

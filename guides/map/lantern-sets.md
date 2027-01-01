@@ -1,6 +1,6 @@
 # The map: `lantern/sets/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 7 scripts, 68 pieces.
@@ -133,8 +133,8 @@ row NAME | KEY | KIND | VALUES | AS IT CAME | WHAT IT MEANS | WHERE | COMMAND
 | `sets_pc` | 42 | the tab PC: what belongs to the laptop itself. |
 | `sets_him` | 86 | the page MATSYA: how he looks, and what he feels when something happens (lantern/avatar/matsya.c). |
 | `sets_look` | 107 | the tab LOOK: how Lantern looks and moves. |
-| `sets_alerts` | 154 | the tab ALERTS: when the spider comes. |
-| `sets_box` | 169 | the tab BOX: the text box. |
+| `sets_alerts` | 157 | the tab ALERTS: when the spider comes. |
+| `sets_box` | 172 | the tab BOX: the text box. |
 
 ## `lantern/sets/more.c`
 
@@ -195,18 +195,18 @@ making the settings real, and writing the two files
 - **It uses:** `golem/tools.c` (`add`, `add_number`, `copy`, `fill` and 6 more); `lantern/sets/taken.c` (`set_came`, `set_find`, `set_kind`, `set_num` and 5 more); `golem/files.c` (`delete`, `exists`, `read_file`, `rename` and 2 more); `lantern/menu/menu.c` (`line_after`, `made_number`, `menu_file`, `word_here` and 1 more); `lantern/sets/file.c` (`look_file`, `look_value`, `one_word`); `lantern/menu/rooms.c` (`rooms_cut`, `rooms_menu`); `lantern/look/light.c` (`light_reaches`)
 - **Used by:** `lantern/start/act.c` (`config_write`, `look_keep`, `look_save`, `set_put`); `lantern/start/start.c` (`look_keep`, `look_load`, `rest_after`); `lantern/sets/change.c` (`look_keep`, `look_use`); `lantern/start/close.c` (`look_keep`, `rest_after`); `lantern/start/pages.c` (`golem_read`, `look_keep`); `lantern/pages/air.c` (`look_keep`); `lantern/pages/blue.c` (`look_keep`); `lantern/start/clock.c` (`rest_after`); `lantern/start/draw.c` (`rest_after`)
 - **On the pendrive:** `lantern\lantern-old.txt`, `lantern\picture.bmp`, `lantern\speed.txt`
-- **It keeps:** `look_changed`, `golem_changed`
+- **It keeps:** `start_alone`, `start_with` (how many seconds alone; 0 the eye, 1 the pig, 2 Matsya (lantern/start/wake.c)); `look_changed`, `golem_changed`
 
 | Piece | Line | What it does |
 |---|---|---|
-| `look_use` | 7 | hand every number to the piece of Lantern that works with it. (By its key. A new setting of Lantern's own gets a line here.) |
-| `opt_line` | 72 | one setting as a line of lantern.txt, with all it can be behind it, as a help. |
-| `config_write` | 86 | write lantern.txt: all lines as they are, only the ones with "set" as things are now. A setting that has no line gets one at the end. |
-| `golem_write` | 120 | the same for Golem's settings, in golem\\settings.txt. Golem reads it when Lantern calls it or closes. |
-| `look_save` | 131 | write the settings now. |
-| `look_keep` | 135 | write what you changed in SETTINGS, once, when you leave the page (or Lantern closes). Not at every key: that's slow, and wears the pendrive. |
-| `set_put` | 142 | give the setting with this key a value, from somewhere else in Lantern (the command flip). |
-| `look_older` | 144 | a setting out of the file with numbers that Lantern 24 and older had. |
-| `golem_read` | 150 | Golem's settings: only the lines that the file has; the others are as they came. Asked again whenever SETTINGS opens, because a command can change them too (crt on). |
-| `look_load` | 162 | read the settings. First everything is as it came; then the lines of the two files count. A name or word that Lantern doesn't know is told, and left as it was. |
-| `rest_after` | 208 | after how many pictures without a key the sand comes to rest. |
+| `look_use` | 8 | hand every number to the piece of Lantern that works with it. (By its key. A new setting of Lantern's own gets a line here.) |
+| `opt_line` | 75 | one setting as a line of lantern.txt, with all it can be behind it, as a help. |
+| `config_write` | 89 | write lantern.txt: all lines as they are, only the ones with "set" as things are now. A setting that has no line gets one at the end. |
+| `golem_write` | 123 | the same for Golem's settings, in golem\\settings.txt. Golem reads it when Lantern calls it or closes. |
+| `look_save` | 134 | write the settings now. |
+| `look_keep` | 138 | write what you changed in SETTINGS, once, when you leave the page (or Lantern closes). Not at every key: that's slow, and wears the pendrive. |
+| `set_put` | 145 | give the setting with this key a value, from somewhere else in Lantern (the command flip). |
+| `look_older` | 147 | a setting out of the file with numbers that Lantern 24 and older had. |
+| `golem_read` | 153 | Golem's settings: only the lines that the file has; the others are as they came. Asked again whenever SETTINGS opens, because a command can change them too (crt on). |
+| `look_load` | 165 | read the settings. First everything is as it came; then the lines of the two files count. A name or word that Lantern doesn't know is told, and left as it was. |
+| `rest_after` | 211 | after how many pictures without a key the sand comes to rest. |

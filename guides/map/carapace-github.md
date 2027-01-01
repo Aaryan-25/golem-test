@@ -1,6 +1,6 @@
 # The map: `carapace/github/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 6 scripts, 64 pieces.
@@ -172,7 +172,7 @@ A task is a text file with one Golem command on each line. Each task runs once.
 
 - **In:** Golem
 - **It uses:** `golem/tools.c` (`add`, `add_date`, `alarm_clock`, `copy` and 7 more); `golem/files.c` (`close`, `exists`, `next_in`, `open` and 2 more); `golem/screen.c` (`show`, `show_line`, `show_pages`); `carapace/github/github.c` (`github`, `reports_repo`); `carapace/github/report.c` (`write_report`); `golem/commands/look.c` (`stop`); `golem/commands/run.c` (`run`); `golem/open/page.c` (`page_yes`)
-- **Used by:** `carapace/updates/auto.c` (`fetch_tasks`, `next_task`, `run_task`, `write_log`); `golem/commands/run.c` (`show_log`, `task`); `carapace/github/report.c` (`write_log`); `carapace/updates/guides.c` (`write_log`); `carapace/updates/old.c` (`write_log`); `carapace/updates/update.c` (`write_log`); `drivers/wifi/stay.c` (`write_log`); `golem/open/program.c` (`write_log`)
+- **Used by:** `carapace/updates/auto.c` (`fetch_tasks`, `next_task`, `run_task`, `write_log`); `golem/commands/run.c` (`show_log`, `task`); `carapace/github/report.c` (`write_log`); `carapace/updates/guides.c` (`write_log`); `carapace/updates/old.c` (`write_log`); `carapace/updates/update.c` (`write_log`); `drivers/blue/headset.c` (`write_log`); `drivers/wifi/stay.c` (`write_log`); `golem/open/program.c` (`write_log`)
 - **On the pendrive:** `golem\done.txt`, `golem\log.txt`, `tasks\`
 - **It keeps:** `task_names`; `stop_after` (a task said restart or off: do that when its report is sent)
 

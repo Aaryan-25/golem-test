@@ -1,9 +1,9 @@
 # The map: `drivers/blue/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-8 scripts, 76 pieces.
+8 scripts, 77 pieces.
 
 ## `drivers/blue/agree.c`
 
@@ -85,8 +85,8 @@ headphones: playing, and their commands
 *It belongs to drivers/blue/pipes.c, which says what all of it is about.*
 
 - **In:** Golem
-- **It uses:** `golem/tools.c` (`alarm_clock`, `copy`, `fill`, `get16` and 6 more); `drivers/blue/pair.c` (`hd_channel`, `hd_choose`, `hd_connect`, `hd_leave` and 2 more); `drivers/blue/pipes.c` (`hd_carry`, `hd_file`, `hd_find`, `hd_pipes` and 2 more); `drivers/sound/play.c` (`sound_loud`, `tone_into`, `wav_into`, `wav_look` and 1 more); `drivers/blue/talk.c` (`bl_begin`, `bl_do`, `bl_end`, `bl_failed`); `golem/screen.c` (`key_now`, `pause`, `show`, `show_line`); `drivers/blue/squeeze.c` (`hd_begin_sound`, `hd_frame`, `hd_frame_size`); `carapace/health/check.c` (`since`, `ticks`); `drivers/blue/chip.c` (`bl_start`, `bl_wake`); and 5 other scripts
-- **Used by:** `drivers/blue/blue.c` (`hd_command`)
+- **It uses:** `golem/tools.c` (`alarm_clock`, `ask`, `copy`, `fill` and 9 more); `drivers/blue/pair.c` (`hd_channel`, `hd_choose`, `hd_connect`, `hd_leave` and 2 more); `drivers/blue/pipes.c` (`hd_carry`, `hd_file`, `hd_find`, `hd_pipes` and 2 more); `drivers/sound/play.c` (`sound_loud`, `tone_into`, `wav_into`, `wav_look` and 1 more); `golem/files.c` (`close`, `delete`, `exists`, `open_in` and 1 more); `drivers/blue/talk.c` (`bl_begin`, `bl_do`, `bl_end`, `bl_failed`); `golem/screen.c` (`key_now`, `pause`, `show`, `show_line`); `drivers/blue/squeeze.c` (`hd_begin_sound`, `hd_frame`, `hd_frame_size`); `carapace/health/check.c` (`since`, `ticks`); and 7 other scripts
+- **Used by:** `drivers/blue/blue.c` (`hd_command`); `golem/start.c` (`hd_home`)
 
 | Piece | Line | What it does |
 |---|---|---|
@@ -96,7 +96,8 @@ headphones: playing, and their commands
 | `hd_join` | 61 | connection, secret, channels. If the kept secret doesn't fit any more (they were reset), it is forgotten, and you're told. |
 | `hd_pair` | 72 | find a headset that waits to be found, and get to know it. |
 | `hd_hear` | 107 | play what lies at "from", through the first of the kept ones that answers. |
-| `hd_command` | 130 | the words of "blue" that belong here. 1 = it was one of them. |
+| `hd_home` | 133 | at the start of a pendrive of Golem's own: it has no headphones yet, but the Golem on the PC's disk has some? Then they come along, once, so nobody has to pair them again (his words, 27 Dec 2026: "let it remember my bluetooth device"). |
+| `hd_command` | 146 | the words of "blue" that belong here. 1 = it was one of them. |
 
 ## `drivers/blue/pair.c`
 
@@ -153,7 +154,7 @@ a tone
 
 - **In:** Golem
 - **It uses:** `golem/tools.c` (`ask`, `copy`, `fill`, `get16` and 5 more); `golem/files.c` (`make_folder`, `read_file`, `write_file`); `drivers/blue/talk.c` (`bl_there`)
-- **Used by:** `drivers/blue/headset.c` (`hd_carry`, `hd_file`, `hd_find`, `hd_pipes` and 2 more); `drivers/blue/agree.c` (`hd_carry`, `hd_find`, `hd_keep`, `hd_news` and 1 more); `drivers/blue/pair.c` (`hd_carry`, `hd_free`, `hd_number`, `hd_ready` and 1 more)
+- **Used by:** `drivers/blue/headset.c` (`hd_carry`, `hd_file`, `hd_find`, `hd_pipes` and 2 more); `drivers/blue/agree.c` (`hd_carry`, `hd_find`, `hd_keep`, `hd_news` and 1 more); `drivers/blue/pair.c` (`hd_carry`, `hd_free`, `hd_number`, `hd_ready` and 1 more); `carapace/disk/stick.c` (`hd_file`)
 - **On the pendrive:** `golem\token-blue.txt`
 - **It keeps:** `hd_kept`; `hd_who` (whom we talk to); `hd_handle`, `hd_on`, `hd_sealed` (the connection's number; is it there; is it sealed); `hd_proved`, `hd_told`, `hd_paired` (did the secret fit (1 yes, 2 no); what the chip said about it; was a new secret made); `hd_big`, `hd_many`, `hd_flying` (how big a parcel the chip takes, how many at once, and how many are on the way); `hd_pipe_in`, `hd_pipe_out`; `hd_raw`, `hd_raw_n` (what came over the pipe, not looked at yet); `hd_whole`, `hd_whole_n` (one parcel, put together again); `hd_out`; `hd_name_next` (every question has a number); `hd_far`, `hd_kind`, `hd_state`, `hd_most`; `hd_refused`; `hd_talk`, `hd_sound` (which channel is for agreeing, which one for the sound (number + 1; 0 = none)); `hd_answer`, `hd_answer_n`, `hd_answer_kind` (the last answer on the channel for agreeing. kind: 0 none, 2 yes, 3 no); and more
 

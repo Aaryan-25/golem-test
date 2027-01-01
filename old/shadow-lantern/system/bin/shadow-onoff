@@ -1,3 +1,0 @@
-#!/bin/sh
-# shadow-onoff VALUE 'COMMAND IF ON' 'COMMAND IF OFF': for toggles whose tool has two commands.
-case $1 in on|yes|true|1) exec sh -c "$2" ;; *) exec sh -c "$3" ;; esac

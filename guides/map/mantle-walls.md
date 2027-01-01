@@ -1,6 +1,6 @@
 # The map: `mantle/walls/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 8 scripts, 102 pieces.
@@ -86,7 +86,7 @@ THE OTHER PARTS ASK HERE, each time, before they do something: may_internet(), m
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`add`, `add_date`, `add_number`, `copy` and 8 more); `mantle/walls/rights.c` (`may_default`, `may_file`, `may_good_name`, `may_list` and 4 more); `mantle/drives/disk.c` (`disk_`, `disk_pages`, `drive_`, `drive_big` and 2 more); `golem/files.c` (`exists`, `make_folder`, `write_file`); `golem/screen.c` (`show`, `show_line`); `mantle/chips/extra.c` (`extra`); `mantle/walls/memory.c` (`ram_fill`)
-- **Used by:** `mantle/making/go.c` (`may_again`, `may_disk`, `may_memory`, `may_name` and 2 more); `mantle/view/typing.c` (`may_again`, `may_minutes`, `may_name`, `may_same` and 1 more); `mantle/keeping/load.c` (`may_both`, `may_by_word`, `may_fits`, `may_put`); `mantle/making/danger.c` (`may_command`, `may_disk`, `may_virus`); `mantle/chips/power.c` (`may_no_power`, `may_old_chips`); `mantle/drives/back.c` (`may_name`, `may_stays`); `mantle/keeping/saves.c` (`may_name`, `may_throw`); `mantle/keeping/swap.c` (`may_name`, `may_throw`); `mantle/making/run.c` (`may_farewell`, `may_put`); and 19 other scripts
+- **Used by:** `mantle/making/go.c` (`may_again`, `may_disk`, `may_memory`, `may_name` and 2 more); `mantle/view/typing.c` (`may_again`, `may_minutes`, `may_name`, `may_same` and 1 more); `mantle/keeping/load.c` (`may_both`, `may_by_word`, `may_fits`, `may_put`); `mantle/making/danger.c` (`may_command`, `may_disk`, `may_virus`); `mantle/chips/power.c` (`may_no_power`, `may_old_chips`); `mantle/drives/back.c` (`may_name`, `may_stays`); `mantle/keeping/saves.c` (`may_name`, `may_throw`); `mantle/keeping/swap.c` (`may_name`, `may_throw`); `mantle/making/run.c` (`may_farewell`, `may_put`); and 20 other scripts
 - **On the pendrive:** `mantle\reports`, `mantle\reports\`
 - **It keeps:** `tried_orders`, `tried_numbers`, `tried_bios`, `tried_count`, `tried_doors`; `ports_refused` (how often it tried a port with nothing behind it); `may_report_name`
 
@@ -135,7 +135,7 @@ The list is a tree with four floors. Each table has 512 lines of 8 bytes. The pl
 WHEN THE ROOM REACHES OUTSIDE its memory, the processor stops it and wakes Mantle. A real PC gives rubbish there (all ones), and carries on. So does Mantle: it notes "refused", and gives the room a page of rubbish at that place. All such places get the same page, so there's nothing to find.
 
 - **In:** Mantle, Danger
-- **It uses:** `golem/tools.c` (`ask`, `copy`, `fill`, `get64` and 3 more); `golem/screen.c` (`show`, `show_line`, `show_number`); `mantle/keeping/note.c` (`note_new`, `note_wipe`); `mantle/keeping/notebook.c` (`outside_one_step`, `wall_big`); `mantle/drives/disk.c` (`piece_note`)
+- **It uses:** `golem/tools.c` (`ask`, `copy`, `fill`, `get64` and 3 more); `golem/screen.c` (`show`, `show_line`, `show_number`); `mantle/keeping/note.c` (`note_new`, `note_wipe`); `mantle/keeping/notebook.c` (`outside_one_step`, `wall_big`); `mantle/chips/plugs.c` (`plugs_answer`); `mantle/drives/disk.c` (`piece_note`)
 - **Used by:** `mantle/keeping/load.c` (`memory_take`, `memory_wipe`, `ram`, `room_most`); `mantle/making/run.c` (`memory_take`, `memory_wipe`, `wall_start`, `wall_stop`); `mantle/drives/carry.c` (`ram`, `ram_out`, `ram_run`); `mantle/web/e1000.c` (`ram`, `ram_fits`, `ram_run`); `mantle/web/e1000in.c` (`ram`, `ram_fits`, `ram_in`); `mantle/bios/pc.c` (`ram_in`, `ram_out`); `mantle/making/room.c` (`outside`, `ram`); `mantle/bios/bios.c` (`ram`); `mantle/bios/disks.c` (`ram`); and 20 other scripts
 - **It keeps:** `pages_taken`, `pages_count` (every single page taken for this room, to give back afterwards); `no_memory` (1 = there wasn't enough); `room_at`, `room_size` (where the room's memory really is, and how big); `wall_top`, `rubbish` (the first table of the tree, and the page of rubbish); `ram_at`, `ram_from`, `ram_many`, `room_first`; `outside_lines`, `outside_count` (the places where it may write for one step); `refused`, `refused_at` (how many times the room reached outside, and where the last time)
 
@@ -161,7 +161,7 @@ WHEN THE ROOM REACHES OUTSIDE its memory, the processor stops it and wakes Mantl
 | `wall_start` | 191 | write the list for the room's memory. |
 | `wall_stop` | 207 | the list isn't needed any more. The room's memory stays. (These pages are wiped too: the room may have written into the page of rubbish.) |
 | `memory_wipe` | 217 | wipe it, and give it back. |
-| `outside` | 223 | the room reached for a place that isn't its own. 1 = it got rubbish, and may go on. 0 = it tried to run rubbish, or there's no memory left. |
+| `outside` | 224 | the room reached for a place that isn't its own. 1 = it got rubbish, and may go on. 0 = it tried to run rubbish, or there's no memory left. |
 
 ## `mantle/walls/proof.c`
 

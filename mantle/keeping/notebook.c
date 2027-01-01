@@ -145,14 +145,14 @@ void write_room(u64 from)
 // And number 18: the processor says that a part of the PC is broken. That's for Golem, not for the room.
 void wall_forget();
 // outside_one_step: wake me after the room's next step. 0 = this processor can't.   outside_over: that step is done: the page of
-// rubbish is made of ones again, and may only be read.
+// rubbish is made of ones again, and isn't there any more: so the next time the room reaches for it, everybody is asked again.
 u64 outside_one_step() { if (!may(N_STOPS, 27)) return 0; note_(0x4002, noted(0x4002) | 1 << 27); return 1; }
 // outside_over: the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away.
 void outside_over()
 {
     note_(0x4002, noted(0x4002) & 0xf7ffffff); fill((u8 *)rubbish, 255, PAGE);
     while (outside_count) {
-        outside_count--; put64(outside_lines[outside_count], rubbish | MAY_READ | ORDINARY);
+        outside_count--; put64(outside_lines[outside_count], 0);
     }
     wall_forget();
 }

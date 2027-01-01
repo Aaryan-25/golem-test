@@ -1,6 +1,6 @@
 # Golem 6: the guide for changing it
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 For whoever changes the code: you, or a chat. It says how the parts fit together, why they're made that way, what breaks if you change something, and how to try it.
 What each single script and piece does stands in the map, [`map/`](map/README.md): every script with how it works, what it uses, who uses it, which files it touches and what it keeps; every function with one line. The map is made out of the code by `builder/guides.py`, so it's always true.

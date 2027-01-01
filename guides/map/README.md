@@ -1,8 +1,8 @@
 # The map: every script and every piece
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
-Made by `builder/guides.py` out of the code: 407 scripts, 3733 pieces.
+Made by `builder/guides.py` out of the code: 409 scripts, 3753 pieces.
 For each script: which programs have it, what it uses, who uses it, which files it touches, what it keeps in memory, and every piece with one line.
 
 **`golem/`**
@@ -25,7 +25,7 @@ For each script: which programs have it, what it uses, who uses it, which files 
 
 **`drivers/`**
 
-- [`drivers/blue/`](drivers-blue.md): 8 scripts, 76 pieces
+- [`drivers/blue/`](drivers-blue.md): 8 scripts, 77 pieces
 - [`drivers/board/`](drivers-board.md): 4 scripts, 29 pieces
 - [`drivers/keys/`](drivers-keys.md): 4 scripts, 43 pieces
 - [`drivers/pointer/`](drivers-pointer.md): 3 scripts, 21 pieces
@@ -58,7 +58,7 @@ For each script: which programs have it, what it uses, who uses it, which files 
 - [`lantern/menu/`](lantern-menu.md): 5 scripts, 75 pieces
 - [`lantern/pages/`](lantern-pages.md): 6 scripts, 57 pieces
 - [`lantern/sets/`](lantern-sets.md): 7 scripts, 68 pieces
-- [`lantern/start/`](lantern-start.md): 10 scripts, 69 pieces
+- [`lantern/start/`](lantern-start.md): 11 scripts, 73 pieces
 
 **`eye/`**
 
@@ -77,11 +77,11 @@ For each script: which programs have it, what it uses, who uses it, which files 
 
 - [`mantle/`](mantle.md): 2 scripts, 10 pieces
 - [`mantle/bios/`](mantle-bios.md): 6 scripts, 81 pieces
-- [`mantle/chips/`](mantle-chips.md): 16 scripts, 238 pieces
-- [`mantle/drives/`](mantle-drives.md): 11 scripts, 170 pieces
+- [`mantle/chips/`](mantle-chips.md): 16 scripts, 242 pieces
+- [`mantle/drives/`](mantle-drives.md): 11 scripts, 173 pieces
 - [`mantle/keeping/`](mantle-keeping.md): 10 scripts, 117 pieces
 - [`mantle/making/`](mantle-making.md): 9 scripts, 90 pieces
 - [`mantle/trials/`](mantle-trials.md): 7 scripts, 71 pieces
-- [`mantle/view/`](mantle-view.md): 8 scripts, 83 pieces
+- [`mantle/view/`](mantle-view.md): 9 scripts, 91 pieces
 - [`mantle/walls/`](mantle-walls.md): 8 scripts, 102 pieces
 - [`mantle/web/`](mantle-web.md): 10 scripts, 143 pieces

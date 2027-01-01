@@ -1,6 +1,6 @@
 # The map: `mantle/trials/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 7 scripts, 71 pieces.
@@ -202,18 +202,18 @@ running them, and saying what went wrong
 *It belongs to mantle/trials/parts.c, which says what all of it is about.*
 
 - **In:** Mantle
-- **It uses:** `golem/tools.c` (`ask`, `copy`, `get16`, `get32` and 5 more); `mantle/making/run.c` (`room_end`, `room_make`, `room_pause`, `room_run` and 1 more); `golem/files.c` (`delete`, `make_folder`, `read_file`, `write_file`); `golem/screen.c` (`show`, `show_hex`, `show_line`, `show_number`); `mantle/trials/parts.c` (`try_make`, `try_part`, `try_same`, `try_says`); `mantle/bios/keys.c` (`call_key_came`, `ring_next`, `ring_spot`); `mantle/drives/disk.c` (`disk_`, `disk_put`, `disk_take`); `mantle/bios/bios.c` (`bios_switch_on`, `bios_there`); `mantle/chips/calendar.c` (`clock_reads`, `clock_says`); and 8 other scripts
+- **It uses:** `golem/tools.c` (`alarm_clock`, `ask`, `copy`, `get16` and 6 more); `mantle/making/run.c` (`room_end`, `room_make`, `room_pause`, `room_run` and 1 more); `golem/files.c` (`delete`, `make_folder`, `read_file`, `write_file`); `golem/screen.c` (`show`, `show_hex`, `show_line`, `show_number`); `mantle/trials/parts.c` (`try_make`, `try_part`, `try_same`, `try_says`); `mantle/bios/keys.c` (`call_key_came`, `ring_next`, `ring_spot`); `mantle/drives/disk.c` (`disk_`, `disk_put`, `disk_take`); `mantle/bios/bios.c` (`bios_switch_on`, `bios_there`); `mantle/chips/calendar.c` (`clock_reads`, `clock_says`); and 8 other scripts
 - **Used by:** `mantle/walls/proof.c` (`tries_test`, `try_disk`); `mantle/start.c` (`tries_test`)
 - **On the pendrive:** `mantle\disks`, `mantle\disks\attack.img`
 - **It keeps:** `try_took`
 
 | Piece | Line | What it does |
 |---|---|---|
-| `try_run` | 5 | let the room run for a while. How long did it take? |
-| `tried_` | 7 | what the little program left behind. |
-| `try_ended` | 9 | did this harmless program get to its end? |
-| `try_forever` | 11 | a program that never comes back by itself. Good is: Mantle has it out again in time, and could go on. |
-| `try_disk` | 20 | a small disk, made for this; its file is taken away again afterwards. |
-| `try_disk_mark` | 28 | the fingerprint of the disk's file: it must be the same afterwards. |
-| `try_wait` | 38 | a room with the BIOS, and "waits" at the start of its disk. The answer: how far it got; and how long it was, in try_took. |
-| `tries_test` | 49 | small harmless programs that do what a virus would try: find Golem, write outside, stay on the disk, never stop. None may get anywhere. |
+| `try_run` | 7 | let the room run for a while. How long did it take? (The PC's alarm clock is wound for each of them: a minute more than the try itself may take. It stood at 60 seconds for all of them together, and the one with the ports may take 60 alone: |
+| `tried_` | 9 | what the little program left behind. |
+| `try_ended` | 11 | did this harmless program get to its end? |
+| `try_forever` | 13 | a program that never comes back by itself. Good is: Mantle has it out again in time, and could go on. |
+| `try_disk` | 22 | a small disk, made for this; its file is taken away again afterwards. |
+| `try_disk_mark` | 30 | the fingerprint of the disk's file: it must be the same afterwards. |
+| `try_wait` | 40 | a room with the BIOS, and "waits" at the start of its disk. The answer: how far it got; and how long it was, in try_took. |
+| `tries_test` | 51 | small harmless programs that do what a virus would try: find Golem, write outside, stay on the disk, never stop. None may get anywhere. |

@@ -10,6 +10,8 @@ u64 nap_(u64 rests)
 {
     u64 t = ticks_ms * 10; u64 door_ = door_nap(); if (door_ == 1 && !rests) door_ = 2;
     if (door_) t = ticks_ms * door_;
+    // (the disk chip is in the middle of something long: it goes on a thousandth of a second later)
+    if (quick_flies()) t = ticks_ms;
     u64 now = room_ticks(); u64 least = ticks_ms / 50; u64 next = chip(C_BEATS + B_NEXT);
     if (beat_waits()) next = 0;
     u64 other = apic_next();

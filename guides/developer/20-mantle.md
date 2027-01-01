@@ -25,6 +25,7 @@ The plan and the state of each step stand in `notes/MANTLE.md`. In short:
 **The pendrive is pulled out:** Golem writes a 1 to the desk at 5568. The room stands still at once, and Mantle answers with a 2 before it begins to save (`hurry_heard`): without an answer Golem switches off after 5 seconds, with it after 10 minutes. If a room only waits, Golem opens Mantle with the word `pulled`. `<hold>` in a task now saves too, and in a big room that takes a while the first time.
 
 **The picture** is stretched over the whole screen (`view/stretch.c`), down to the empty lines.
+**Letters** too: `view/page.c` paints them, dot by dot, with the firmware's own shapes, which it reads back from the screen once (`page_learn`). `whole_draw` decides which of the two it is. Only without a screen for pictures does the firmware write them, in a box of 80 by 25 in the middle (`screen_draw`).
 
 **The rule for every number that comes from a room, from a save or from a disk file: it's a lie until it's checked.** Read it once into a variable, check that, and use the variable. Never read it a second time: the room could have changed it meanwhile.
 
@@ -52,7 +53,7 @@ How each one works, what it uses and who uses it, stands in the map: `../map/`.
 | `mantle/keeping/last.c, swap.c, source.c` | The last moment. If a slot is used again too early, the old moment is broken before the new one is whole, and nobody sees it until the power goes | `test/disks/desk.sh`: the power cut at every write, and lists written by hand; HEAVY with `keepback` |
 | `mantle/keeping/heard.c` | What Eye hears of rooms. Names come from the room, so they are cleaned: without that, a room could write false lines into the record | `mantle linux`, then `eye` |
 | `mantle/keeping/fresh.c, load.c, note.c, notebook.c, pipe.c, saves.c` | Saves. An old save must still load, or be refused in words | Save, throw away, load; ATTACK with WHAT=2 |
-| `mantle/view/card.c, letters.c, modes.c, paint.c, screen.c, show.c, stretch.c, typing.c` | Letters, pictures, and Esc | PIC= in `run.sh`; `test/rooms/esc.sh` |
+| `mantle/view/card.c, letters.c, modes.c, page.c, paint.c, screen.c, show.c, stretch.c, typing.c` | Letters, pictures, and Esc | PIC= in `run.sh`; `test/rooms/esc.sh` |
 | `mantle/web/door.c, e1000.c, e1000in.c, lines.c, log.c, loose.c, names.c, net.c, nodoor.c, outer.c` | The only way out. Addresses at home stay shut (`door_refuses`) | `mantle net test`; NET=2 throws nasty packets |
 | `mantle/bios/bios.c, disks.c, keys.c, pc.c, screen.c, tools.c` | Old systems and every start from a disk | `test/rooms/run.sh` with any small disk |
 | `mantle/trials/link.c, measure.c, nasty.c, net.c, parts.c, seek.c, tries.c` | The tests that run on the Dell | `mantle attack tries`, `mantle measure` |

@@ -1,9 +1,9 @@
 # The map: `mantle/drives/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-11 scripts, 170 pieces.
+11 scripts, 173 pieces.
 
 ## `mantle/drives/back.c`
 
@@ -117,8 +117,8 @@ the room's disk chip: carrying what was read and written
 *It belongs to mantle/drives/ide.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/drives/ide.c` (`ide`, `ide_answer`, `ide_box`, `ide_cable` and 8 more); `golem/tools.c` (`copy`, `fill`, `get64`, `put64`); `mantle/drives/disk.c` (`drive_`, `drive_in`, `drive_out`, `drive_there`); `mantle/walls/memory.c` (`ram`, `ram_out`, `ram_run`); `mantle/making/room.c` (`room_place`, `step_over`); `mantle/chips/pci.c` (`pci_byte`); `mantle/drives/cd.c` (`cd_packet`); `mantle/keeping/notebook.c` (`noted`); `mantle/walls/may.c` (`may_not_write`)
-- **Used by:** `mantle/drives/cd.c` (`cd_end`, `cd_fill`, `cd_wrong`, `ide_through` and 2 more); `mantle/drives/orders.c` (`quick_moves`); `mantle/making/room.c` (`ide_many`)
+- **It uses:** `mantle/drives/ide.c` (`ide`, `ide_answer`, `ide_box`, `ide_cable` and 8 more); `golem/tools.c` (`copy`, `fill`, `get64`, `put64`); `mantle/drives/disk.c` (`drive_`, `drive_in`, `drive_out`, `drive_there`); `mantle/walls/memory.c` (`ram`, `ram_out`, `ram_run`); `mantle/chips/chips.c` (`is_over`, `ticks`); `mantle/making/room.c` (`room_place`, `step_over`); `mantle/chips/pci.c` (`pci_byte`); `mantle/drives/cd.c` (`cd_packet`); `mantle/keeping/notebook.c` (`noted`); and 1 other scripts
+- **Used by:** `mantle/drives/cd.c` (`cd_end`, `cd_fill`, `cd_wrong`, `ide_through` and 4 more); `mantle/drives/orders.c` (`quick_moves`); `mantle/making/room.c` (`ide_many`); `mantle/making/run.c` (`quick_flies`)
 
 | Piece | Line | What it does |
 |---|---|---|
@@ -128,9 +128,12 @@ the room's disk chip: carrying what was read and written
 | `ide_ready` | 43 | how many bytes may go through door 0 now? giving: 1 = the room wants to read, 0 = it wants to write. |
 | `ide_through` | 51 | data goes through the box, in either direction. |
 | `ide_many` | 68 | "take all of this to door 0" (or fetch it), many bytes with one order. Going there one by one would stop the room 256 times for each sector. So a whole piece at once, up to the end of a page of the room's memory; for the rest the order comes again by itself. |
-| `quick_moves` | 91 | everything is said: the order, the list, and "go". So do it, all at once. The list: 8 bytes for each piece: the place, how many bytes (0 = 65536), and in the last one the highest bit is on. |
-| `quick_says` | 132 | the room reads from the part that brings data into its memory by itself (DMA). |
-| `quick_told` | 139 | the room writes to it. |
+| `quick_stops` | 99 | the room broke it off in the middle (or the chip is done): nothing of it is remembered. |
+| `quick_flies` | 101 | is one of the two cables in the middle of something? Then the room is asked more often (mantle/making/run.c). |
+| `quick_moves` | 103 | everything is said: the order, the list, and "go". So do it, or the next part of it. |
+| `quick_beat` | 161 | from time to time: carry on with what isn't done yet. |
+| `quick_says` | 163 | the room reads from the part that brings data into its memory by itself (DMA). |
+| `quick_told` | 170 | the room writes to it. |
 
 ## `mantle/drives/cd.c`
 
@@ -139,7 +142,7 @@ the room's CD drive, and the doors of both
 *It belongs to mantle/drives/ide.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/drives/ide.c` (`ide`, `ide_answer`, `ide_box`, `ide_cable` and 5 more); `mantle/drives/carry.c` (`cd_end`, `cd_fill`, `cd_wrong`, `ide_through` and 2 more); `golem/tools.c` (`copy`, `fill`, `get32`, `put64`); `mantle/drives/disk.c` (`drive_`, `drive_there`); `mantle/chips/chips.c` (`pull`); `mantle/chips/extra.c` (`extra`); `mantle/drives/orders.c` (`ide_order`); `mantle/walls/may.c` (`may_shared`)
+- **It uses:** `mantle/drives/ide.c` (`ide`, `ide_answer`, `ide_box`, `ide_cable` and 5 more); `mantle/drives/carry.c` (`cd_end`, `cd_fill`, `cd_wrong`, `ide_through` and 4 more); `golem/tools.c` (`copy`, `fill`, `get32`, `put64`); `mantle/drives/disk.c` (`drive_`, `drive_there`); `mantle/chips/chips.c` (`pull`); `mantle/chips/extra.c` (`extra`); `mantle/drives/orders.c` (`ide_order`); `mantle/walls/may.c` (`may_shared`)
 - **Used by:** `mantle/chips/plugs.c` (`ide_beat`, `ide_in`, `ide_out`, `ide_outside` and 2 more); `mantle/drives/carry.c` (`cd_packet`); `mantle/drives/given.c` (`cd_big_put`)
 
 | Piece | Line | What it does |
@@ -151,12 +154,12 @@ the room's CD drive, and the doors of both
 | `cd_packet` | 26 | an order to the CD: that is 12 bytes long. |
 | `ide_read_door` | 92 | the room reads one of the doors. |
 | `ide_write_door` | 105 | the room writes to one of the doors. |
-| `ide_in` | 122 | the room reads from a door. |
-| `ide_out` | 142 | the room writes to one. |
-| `ide_outside` | 158 | the room reached for a place outside its memory. (This chip has none there.) |
-| `ide_start` | 161 | a new room, or it's switched on again: as after switching on. (16 sectors at a time for the "many" orders: every BIOS sets that, and Linux only looks at it. Without it, one interrupt for each sector) |
-| `ide_wake` | 168 | a room goes on. Nothing to do: everything lies in the extra memory, and came along. |
-| `ide_beat` | 170 | from time to time. Nothing to do: it never has anything to say by itself. |
+| `ide_in` | 128 | the room reads from a door. |
+| `ide_out` | 148 | the room writes to one. |
+| `ide_outside` | 164 | the room reached for a place outside its memory. (This chip has none there.) |
+| `ide_start` | 167 | a new room, or it's switched on again: as after switching on. (16 sectors at a time for the "many" orders: every BIOS sets that, and Linux only looks at it. Without it, one interrupt for each sector) |
+| `ide_wake` | 174 | a room goes on. Nothing to do: everything lies in the extra memory, and came along. |
+| `ide_beat` | 176 | from time to time: a long wish goes on (mantle/drives/carry.c). |
 
 ## `mantle/drives/disk.c`
 
@@ -294,25 +297,25 @@ All of it lies in the extra memory at X_IDE, 32 KB for each cable: first these n
 
 | Piece | Line | What it does |
 |---|---|---|
-| `ide` | 52 | one of the numbers this chip remembers for a cable. |
-| `ide_put` | 54 | write one of the numbers of a cable. There are two cables, with two disks each. |
-| `ide_box` | 56 | the box through which data goes. |
-| `ide_answer` | 58 | the CD's answer. |
-| `ide_drive` | 62 | the drive at this end of this cable. NO_DRIVE = nothing hangs there. (A floppy never hangs on these cables.) |
-| `ide_second` | 71 | is the second disk on the cable meant? |
-| `ide_now` | 73 | which of our disks that is. |
-| `ide_cable` | 75 | which of the two cables does this port belong to? 0 = the first, 1 = the second. |
-| `ide_door` | 77 | which of a cable's doors this port is. |
-| `quick_door` | 82 | is this port one of the quick way's doors, and which one? 99 = no. |
-| `ide_has` | 90 | does this port belong to a disk? |
-| `ide_line` | 99 | "look at me", unless the system has said that it doesn't want to hear of it (bit 2 of door 8). Then it's remembered. (The quick way's chip notes each pull, whatever it was for: 4) |
-| `ide_done` | 109 | the order is done, and all went well. |
-| `ide_wrong` | 111 | an order couldn't be done: say why. |
-| `ide_says_kind` | 117 | disk or CD? That can be seen from two numbers. |
-| `ide_settle` | 123 | after switching on, the doors say of the drive that's chosen, what it is. That goes on until the first order. |
-| `ide_fill` | 133 | the next piece of the disk into the box. |
-| `ide_wants` | 146 | the disk is ready to take data. |
-| `ide_store` | 154 | the box is full: onto the disk with it. |
+| `ide` | 55 | one of the numbers this chip remembers for a cable. |
+| `ide_put` | 57 | write one of the numbers of a cable. There are two cables, with two disks each. |
+| `ide_box` | 59 | the box through which data goes. |
+| `ide_answer` | 61 | the CD's answer. |
+| `ide_drive` | 65 | the drive at this end of this cable. NO_DRIVE = nothing hangs there. (A floppy never hangs on these cables.) |
+| `ide_second` | 74 | is the second disk on the cable meant? |
+| `ide_now` | 76 | which of our disks that is. |
+| `ide_cable` | 78 | which of the two cables does this port belong to? 0 = the first, 1 = the second. |
+| `ide_door` | 80 | which of a cable's doors this port is. |
+| `quick_door` | 85 | is this port one of the quick way's doors, and which one? 99 = no. |
+| `ide_has` | 93 | does this port belong to a disk? |
+| `ide_line` | 102 | "look at me", unless the system has said that it doesn't want to hear of it (bit 2 of door 8). Then it's remembered. (The quick way's chip notes each pull, whatever it was for: 4) |
+| `ide_done` | 112 | the order is done, and all went well. |
+| `ide_wrong` | 114 | an order couldn't be done: say why. |
+| `ide_says_kind` | 120 | disk or CD? That can be seen from two numbers. |
+| `ide_settle` | 126 | after switching on, the doors say of the drive that's chosen, what it is. That goes on until the first order. |
+| `ide_fill` | 136 | the next piece of the disk into the box. |
+| `ide_wants` | 149 | the disk is ready to take data. |
+| `ide_store` | 157 | the box is full: onto the disk with it. |
 
 ## `mantle/drives/orders.c`
 

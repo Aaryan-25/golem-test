@@ -1,5 +1,5 @@
 # A note for GitHub's computers: are the mends of 1 January 2027 good, and does everything else still work? It publishes nothing. Only for this branch, which goes again afterwards.
-name: Mantle job 7: a bigger picture
+name: "Mantle job 7, a bigger picture"
 on: { push: { branches: [mantle-job-7] } }
 permissions: { contents: read }
 concurrency: { group: mantle-job-7, cancel-in-progress: true }
@@ -21,7 +21,7 @@ jobs:
           - { name: "go on, save, pulled out", good: "OK: attack", run: "sed -i 's/return get64((u64)may_next + MA_BIG) == 1; }/return 1; }/' mantle/walls/may.c; grep -c 'return 1; }' mantle/walls/may.c; WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
           - { name: "Linux, internet, shared folder", good: "OK: net", run: "NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
           - { name: "Golem in a room, UEFI", good: "", run: "sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
-          - { name: "Golem in a room, UEFI, big picture", good: "", run: "sed -i 's/return get64((u64)may_next + MA_BIG) == 1; }/return 1; }/' mantle/walls/may.c; grep -c 'return 1; }' mantle/walls/may.c; sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && PICMANY=3 PICSTEP=14000 PIC=/tmp/pics/g UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
+          - { name: "Golem in a room, UEFI, big picture", good: "", run: "sed -i 's/return get64((u64)may_next + MA_BIG) == 1; }/return 1; }/' mantle/walls/may.c; grep -c 'return 1; }' mantle/walls/may.c; sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && mkdir -p /tmp/pics && PICMANY=3 PICSTEP=14000 PIC=/tmp/pics/g UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
           - { name: "a whole Ubuntu, big picture", good: "OK: heavy", run: "sed -i 's/return get64((u64)may_next + MA_BIG) == 1; }/return 1; }/' mantle/walls/may.c; grep -c 'return 1; }' mantle/walls/may.c; sudo apt-get install -y -qq debootstrap zstd >/dev/null; sudo bash test/rooms/heavy.sh /tmp/h && sudo chmod -R a+rX /tmp/h && sudo chmod a+rw /tmp/h/heavy.img && DISK=heavy.img MEGA=256 HEAVY='up 900' bash test/rooms/run.sh 2200 /tmp/h/heavy.img" }
           - { name: "Ubuntu on a big disk", good: "OK: disks", run: "bash test/rooms/debian.sh /tmp/u && DISK=ubuntu-keys.img DISKS=big bash test/rooms/run.sh 2000 /tmp/u/ubuntu-keys.img" }
           - { name: "real Intel 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }

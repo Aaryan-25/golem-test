@@ -98,6 +98,7 @@ u64 log_name_good(u8 *n)
 // log_writes: the log goes to its file. That file only ever gets longer.
 void log_writes()
 {
+    if (small_side) { hatch(ASK_LOG, 0, 0, 0); return; }
     u64 n = log_size(); u64 kept = net_is(L_KEPT); if (kept > n) kept = n;
     if (door_cut) kept = n;
     if (kept == n) { net_put(L_KEPT, n); return; }
@@ -126,7 +127,7 @@ void log_writes()
 // log_begin: a new line, with the time in front. 0 = too many lines lately: this one is only counted.   log_must: the same, for
 // things that were let through: those always get a line.   log_end: it's done: into the memory with it.
 // log_new: begin a line, with the time in front.
-void log_new() { log_long = 0; u8 t[40]; t[0] = 0; add_date(t); log_add(t); log_add((u8 *)"  "); }
+void log_new() { log_long = 0; u8 t[60]; t[0] = 0; time_says(t); log_add(t); log_add((u8 *)"  "); }
 // log_end: the line is finished. If the place in memory gets full, its older half is written away.
 void log_end()
 {

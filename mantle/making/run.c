@@ -44,23 +44,19 @@ u64 room_key;                                              // the key of Mantle'
 void screen_draw(u64 all);                                 // further down: mantle/view/screen.c
 u64 screen_keys();                                         // the same: 1 = it was a key for Mantle
 
-// room_run: let it run, at most so many thousandths of a second (0 = no end). Esc stops it.
-void room_run(u64 most)
+// rounds_go: THE ROUNDS: into the room, out of it, answer, and in again, until something ends it. "from": when it began, for
+// "most".
+void rounds_go(u64 most, u64 from)
 {
-    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks();
-    u64 looked_ = from; u64 draw_next = from + ticks_ms * 33; big_clean();
-    order(DO_BIG_OUT, my_big, kinds_big, 0);
+    u64 looked_ = ticks(); u64 draw_next = looked_ + ticks_ms * 33;
     while (!ended) {
         if (tell_room()) {
             if (has_timer) note_(TIMER_, nap_(0));
             lie_goes(); u64 no = order(DO_GO, boxes, ran, kinds_big); lie_comes();
             if (no) { ended = E_REFUSED; ended_why = noted(WHY_FAILED); break; }
             ran = 1; rounds++; u64 on = answer_room();
-            if ((ended == E_AGAIN || ended == E_CRASHED) && bios_again()) {
-                ended = E_NONE; on = 1;
-            }
-            if (!on) break;
-        } else if (!rest_inside()) pause(1);
+            if (!on || ended == E_AGAIN || ended == E_CRASHED) break;
+        } else if (!rest_inside()) lets_wait(1);
         u64 t = ticks(); speaker_look(t); if (most && t - from > most * ticks_ms) { ended = E_HUNG; break; }
         if (with_screen) {
             // 30 times a second: keys in, picture out. And when the room only waits for a key, the processor may rest a little
@@ -74,9 +70,22 @@ void room_run(u64 most)
                 if (took * 2 < ticks_ms * 33) took = ticks_ms * 33 - took;
                 draw_next = now + took;
             }
-            if (resting_) { resting_ = 0; pause(1); }
+            if (resting_) { resting_ = 0; lets_wait(1); }
         }
-        else if (t - looked_ > ticks_ms * 20) { looked_ = t; if (key_now() == ESC) ended = E_YOU; }
+        else if (t - looked_ > ticks_ms * 20) { looked_ = t; if (key_looks() == ESC) ended = E_YOU; }
+    }
+}
+// room_run: let it run, at most so many thousandths of a second (0 = no end). Esc stops it.
+// (hatch_test: only for tests: the rounds ask through the hatch, but without a small room: mantle/walls/hatch.c)
+void room_run(u64 most)
+{
+    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks(); big_clean();
+    order(DO_BIG_OUT, my_big, kinds_big, 0);
+    while (1) {
+        small_side = hatch_test; rounds_go(most, from); small_side = 0;
+        // (the room wants to restart, or fell over its own mistakes: a real PC restarts then)
+        if ((ended != E_AGAIN && ended != E_CRASHED) || !bios_again()) break;
+        ended = E_NONE;
     }
     // (E_HUNG: only the time was over, and mostly it goes on at once)
     order(DO_BIG_IN, my_big, kinds_big, 0); if (ended != E_HUNG) speaker_stops();

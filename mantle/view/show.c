@@ -2,28 +2,29 @@
 // (It belongs to mantle/view/card.c, which says what all of it is about.)
 
 // picture_out_: hand the firmware some lines of our dots.   picture_black: what's around the picture.
-// picture_hand: hand the firmware these lines of our dots.
-void picture_hand(u64 x, u64 y, u64 w, u64 h, u64 how)
+// picture_hand: hand the firmware these lines of our dots (how: 2 = the dots as they are, 0 = one dot, everywhere). 0 = that isn't
+// all on our screen, or not all in our buffer: nothing was done.
+u64 picture_hand(u64 x, u64 y, u64 w, u64 h, u64 how)
 {
-    if (!w || !h) return;
+    if (!w || !h) return 1;
+    if (small_side) return hatch(ASK_SHOW, x | y << 32, w | h << 32, how);
+    if (!picture_dots || w > our_wide || x > our_wide - w || h > our_high || y > our_high - h
+        || (how && (how != 2 || h > STRIP))) return 0;
     firmware_function go = (firmware_function)get64(to_screen + 16);
-    go(to_screen, (u64)picture_dots, how, 0, 0, x, y, w, h, our_wide * 4);
+    go(to_screen, (u64)picture_dots, how, 0, 0, x, y, w, h, our_wide * 4); return 1;
 }
 // picture_close: our own memory for showing it. It holds what the room showed, so it's wiped before it goes back.
 void picture_close()
 {
-    if (picture_was) {
-        fill(picture_was, 0, PICTURE_MEMORY); give(picture_was);
-    }
-    if (picture_dots) {
-        fill((u8 *)picture_dots, 0, picture_size); give((u8 *)picture_dots);
-    }
+    pages_give((u64)picture_was, PICTURE_MEMORY); pages_give((u64)picture_dots, picture_size);
     stretch_end(); picture_was = 0; picture_dots = 0; to_screen = 0; picture_is = 0;
 }
-// picture_open: get the real screen ready for the room's picture.
+// picture_open: get the real screen ready for the room's picture. (All of its memory is whole pages, so that the small room can
+// get exactly those, and nothing that lies beside them: mantle/walls/second.c)
 u64 picture_open()
 {
     if (picture_dots) return 1;
+    if (small_side) return 0;                              // (it was opened before the small room began, or it can't be)
     if (ask(boot, 320, (u64)name_screen, 0, (u64)&to_screen, 0, 0, 0)) to_screen = 0;
     if (!to_screen) return 0;
     u64 about = get64(get64(to_screen + 24) + 8); our_wide = get32(about + 4) / 2 * 2;
@@ -32,8 +33,8 @@ u64 picture_open()
         to_screen = 0;
         return 0;
     }
-    picture_size = our_wide * STRIP * 4 + 4096; picture_was = take(PICTURE_MEMORY);
-    picture_dots = (u64 *)take(picture_size);
+    picture_size = our_wide * STRIP * 4 + 4096; picture_was = (u8 *)pages_for(PICTURE_MEMORY);
+    picture_dots = (u64 *)pages_for(picture_size);
     if (!picture_was || !picture_dots || !stretch_start()) {
         picture_close();
         return 0;
@@ -46,10 +47,11 @@ u64 picture_open()
 // everything. That's also done once a second, to be on the safe side, and as long as the room is still in the old way of working,
 // where the BIOS draws too.
 u8 picture_wrote[1024]; u64 picture_blind;
-u64 picture_pages()
+// wall_wrote: read those notes in the wall, and wipe them. 0 = the picture isn't there.
+u64 wall_wrote()
 {
-    u64 at = pci_place(PCI_PICTURE_, 0);
-    if (picture_is != K_BIG || !at || at % PICTURE_MEMORY || !wall_notes() || !(noted(R_CR0) >> 31)) return 0;
+    u64 at = pci_place(PCI_PICTURE_, 0); if (!at || at % PICTURE_MEMORY) return 0;
+    if (small_side) { u64 r = hatch(ASK_WROTE, 0, 0, 0); copy(picture_wrote, box_bytes(), 1024); return r; }
     u64 some = 0; u64 l = 0; for (u64 i = 0; i < 1024; i++) {
         if (i % 512 == 0) { l = wall_line(at + i * PAGE); if (!l) return 0; }
         u64 *p = (u64 *)l + i % 512; picture_wrote[i] = (u8)(p[0] >> 9 & 1);
@@ -58,6 +60,11 @@ u64 picture_pages()
         }
     }
     if (some) wall_forget();  // (the processor keeps a copy of each line, and would think that it's noted already)
+    return 1;
+}
+u64 picture_pages()
+{
+    if (picture_is != K_BIG || !wall_notes() || !(noted(R_CR0) >> 31) || !wall_wrote()) return 0;
     picture_blind++; if (picture_blind >= 30 || picture_all) { picture_blind = 0; return 0; }
     return 1;
 }

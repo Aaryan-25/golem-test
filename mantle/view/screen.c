@@ -33,12 +33,13 @@ void screen_line(u8 *t)
 {
     under_line = t;
     if (in_picture && whole_draw(1)) {
-        cursor(0, rows - 1); color(NORMAL); show(t); line_until = ticks() + 5000 * ticks_ms;
+        text_says(0, rows - 1, NORMAL, t, length(t)); line_until = ticks() + 5000 * ticks_ms;
         return;
     }
     if (rows > top_ + ROOM_HIGH + 1) {
-        cursor(left_, top_ + ROOM_HIGH + 1); color(NORMAL); show_n(t, length(t));
-        for (u64 i = length(t); i < ROOM_WIDE; i++) show_n((u8 *)" ", 1);
+        u8 l[100]; u64 n = length(t); if (n > 99) n = 99;
+        copy(l, t, n); while (n < ROOM_WIDE) { l[n] = ' '; n++; }
+        text_says(left_, top_ + ROOM_HIGH + 1, NORMAL, l, n);
     }
 }
 
@@ -50,18 +51,17 @@ void screen_draw(u64 all)
     // (no blinking cursor of the firmware's in a picture)
     if (whole_draw(all)) {
         if (!in_picture) {
-            in_picture = 1; ask(screen, 64, screen, 0, 0, 0, 0, 0);
+            in_picture = 1; text_blinks(0);
             if (under_line) screen_line(under_line);
         }
         return;
     }
     // back to letters, on a screen that can't show pictures
     if (in_picture) {
-        in_picture = 0; line_until = 0; ask(screen, 64, screen, 1, 0, 0, 0, 0); color(NORMAL);
-        clear(); all = 1;
+        in_picture = 0; line_until = 0; text_blinks(1); text_clears(); all = 1;
         if (under_line) screen_line(under_line);
     }
-    u8 *now = screen_letters(); u8 run_[81]; u64 drew = 0;
+    u8 *now = screen_letters(); u8 run_[81];
     for (u64 y = 0; y < ROOM_HIGH && top_ + y < rows; y++) {
         u64 x = 0;
         while (x < ROOM_WIDE) {
@@ -74,12 +74,11 @@ void screen_draw(u64 all)
                 shown_[i] = now[i]; shown_[i + 1] = now[i + 1]; run_[n] = l; n++; x++; i = i + 2;
             }
             if (left_ + from + n > columns - 1) { if (left_ + from >= columns - 1) continue; n = columns - 1 - left_ - from; }
-            cursor(left_ + from, top_ + y); color(c); show_n(run_, n); drew = 1;
+            text_says(left_ + from, top_ + y, c, run_, n);
         }
     }
     u8 *s = (u8 *)parts + P_SCREEN; u64 at = ((u64)s[14] << 8 | s[15]) - screen_from();
-    if (at < 2000 && top_ + at / 80 < rows) cursor(left_ + at % 80, top_ + at / 80);
-    if (drew) color(NORMAL);
+    if (at < 2000 && top_ + at / 80 < rows) text_cursor(left_ + at % 80, top_ + at / 80);
 }
 
 // The keys in the order of their numbers, from 0 to 57, without and with Shift. A space = no letter there.
@@ -255,6 +254,7 @@ u64 play_up;
 // room needs longer than 5 seconds. With the 2 there are 10 minutes for it.
 u64 hurry_heard()
 {
+    if (small_side) return hatch(ASK_STATE, 0, 0, 0);
     if (!desk || get64((u64)desk + DESK_HURRY) != 1) return 0;
     put64((u64)desk + DESK_HURRY, 2); return 1;
 }
@@ -266,8 +266,8 @@ u64 screen_keys_only()
     if (hurry_heard()) { room_key = HURRY; return 1; }
     if (play_up && ticks() > play_up) { play_up = 0; mouse_moved(0, 0, 0); }
     for (u64 i = 0; i < 8; i++) {
-        if (play_over()) { room_key = ESC; return 1; }     // (a task has pressed everything it wanted)
-        u64 k = key_now(); if (!k) break; key_counts(k);
+        if (play_ends()) { room_key = ESC; return 1; }     // (a task has pressed everything it wanted)
+        u64 k = key_looks(); if (!k) break; key_counts(k);
         if (k == ESC && play) { key_press(1); continue; }
         if (k == PLAY_CLICK) { mouse_moved(0, 0, 1); play_up = ticks() + 100 * ticks_ms; continue; }
         if (k == PLAY_MOVE) { mouse_moved(play_x, play_y, 0); continue; }

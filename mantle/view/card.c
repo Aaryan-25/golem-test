@@ -63,6 +63,8 @@ u64 picture_kind()
 u64 wall_kind;                                             // what's there now: 0 its memory, 1 the card's, 2 nothing
 u64 wall_bank;                                             // which piece of the card's memory
 u64 wall_open;  // 1 = for a moment there's an ordinary page, because of an order that decode doesn't know
+// wall_says: the big side did something to the wall, and says how it is now (mantle/walls/hatch.c).
+void wall_says() { wall_kind = box_more(3); wall_bank = box_more(4); wall_open = box_more(5); }
 // picture_wall: put behind a0000 what belongs there now.
 void picture_wall()
 {
@@ -70,6 +72,7 @@ void picture_wall()
     if (k == K_BIG) { want = 1; bank = card_big(V_BANK) & 63; }
     if (want == wall_kind && bank == wall_bank && !wall_open) return;
     if (room_size < PICTURE_END) return;
+    if (small_side) { hatch(ASK_PICTURE_WALL, 0, 0, 0); wall_says(); return; }
     for (u64 p = PICTURE_AT; p < PICTURE_END; p = p + PAGE) {
         u64 l = wall_line(p); if (!l) return; u64 v = 0;
         if (want == 0) v = (room_at + p) | MAY_READ | MAY_WRITE | MAY_RUN | ORDINARY;
@@ -115,6 +118,24 @@ u64 layers_read(u64 at)
     v = (v ^ card_four(c[V_WRITE + 2] & 15)) & card_four(c[V_WRITE + 7] & 15);
     return ((v | v >> 8 | v >> 16 | v >> 24) & 255) ^ 255;
 }
+// picture_shows: the big picture, page by page, as the room comes by: show it the page that belongs to this place. 0 = nothing of
+// the picture is there.
+u64 picture_shows(u64 place_)
+{
+    u64 big = pci_place(PCI_PICTURE_, 0); if (big % PICTURE_MEMORY) big = 0;
+    if (!big || place_ < big || place_ >= big + PICTURE_MEMORY) return 0;
+    if (small_side) return hatch(ASK_PICTURE_PAGE, place_, 0, 0);
+    u64 p = place_ - place_ % PAGE; return wall_shows(p, extra(p - big), PAGE);
+}
+// picture_lends: an order on the four layers that Mantle doesn't know. It gets an ordinary page of the room's own for a moment, so
+// it can go on; what it writes there isn't seen.
+u64 picture_lends(u64 place_)
+{
+    if (place_ < PICTURE_AT || place_ >= PICTURE_END || room_size < PICTURE_END) return 0;
+    if (small_side) { u64 r = hatch(ASK_LEND, place_, 0, 0); wall_says(); return r; }
+    u64 l = wall_line(place_); if (!l || get64(l)) return 0;
+    put64(l, (room_at + place_ - place_ % PAGE) | MAY_READ | MAY_WRITE | MAY_RUN | ORDINARY); wall_open = 1; return 1;
+}
 // picture_outside: the room reached for a place without a page. 1 = that was mine, and it's answered.
 u64 picture_outside(u64 place_, u64 how)
 {
@@ -124,9 +145,8 @@ u64 picture_outside(u64 place_, u64 how)
     if (big % PICTURE_MEMORY) big = 0;
     // the big picture: page by page, as the room comes by
     if (big && place_ >= big && place_ < big + PICTURE_MEMORY) {
-        u64 p = place_ - place_ % PAGE;
         if (how & 4) return 0;
-        return wall_shows(p, extra(p - big), PAGE);
+        return picture_shows(place_);
     }
     if (place_ < PICTURE_AT || place_ >= PICTURE_END || wall_kind != 2) return 0;
     if (!(how & 4) && (how & 0x180) == 0x180 && decode(PICTURE_AT, PICTURE_END)) {
@@ -142,10 +162,7 @@ u64 picture_outside(u64 place_, u64 how)
         }
         return 1;
     }
-    // An order I don't know. It gets an ordinary page of the room's own for a moment, so it can go on; what it writes there isn't
-    // seen.
-    u64 l = wall_line(place_); if (!l || get64(l)) return 0;
-    put64(l, (room_at + place_ - place_ % PAGE) | MAY_READ | MAY_WRITE | MAY_RUN | ORDINARY); wall_open = 1; return 1;
+    return picture_lends(place_);                          // (an order I don't know)
 }
 
 // THE DOORS.

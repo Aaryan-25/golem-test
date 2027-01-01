@@ -18,17 +18,19 @@ enum { RAW_ROOM = 12288, NEW_ROOM = 1032, NO_LINE = 99999 };
 // stretch_end: give the memory back, wiped: it held a bit of what the room showed.
 void stretch_end()
 {
-    if (stretch_raw) { fill(stretch_raw, 0, RAW_ROOM); fill(stretch_rows, 0, our_wide * 8); }
-    give((u8 *)stretch_x); give((u8 *)stretch_y); give(stretch_new); give(stretch_raw); give(stretch_rows);
+    pages_give((u64)stretch_x, our_wide * 8 + 8); pages_give((u64)stretch_y, our_high * 8 + 8);
+    pages_give((u64)stretch_new, NEW_ROOM); pages_give((u64)stretch_raw, RAW_ROOM + 8);
+    pages_give((u64)stretch_rows, our_wide * 8 + 64);
     stretch_x = 0; stretch_y = 0; stretch_new = 0; stretch_raw = 0; stretch_rows = 0;
 }
 // stretch_start: the memory for it. 0 = there isn't enough.
 u64 stretch_start()
 {
-    stretch_x = (u64 *)take(our_wide * 8); stretch_y = (u64 *)take(our_high * 8); stretch_new = take(NEW_ROOM);
-    stretch_raw = take(RAW_ROOM); stretch_rows = take(our_wide * 8 + 64);
+    stretch_x = (u64 *)pages_for(our_wide * 8 + 8); stretch_y = (u64 *)pages_for(our_high * 8 + 8);
+    stretch_new = (u8 *)pages_for(NEW_ROOM); stretch_raw = (u8 *)pages_for(RAW_ROOM + 8);
+    stretch_rows = (u8 *)pages_for(our_wide * 8 + 64);
     if (stretch_x && stretch_y && stretch_new && stretch_raw && stretch_rows) return 1;
-    give(stretch_raw); stretch_raw = 0; stretch_end(); return 0;
+    stretch_end(); return 0;
 }
 // stretch_list: n dots become m: for each of the m, which of the n, and how much of the next one.
 void stretch_list(u64 *t, u64 n, u64 m)

@@ -176,20 +176,24 @@ u8 name_mouse[16] = { 0x87, 0x8c, 0x87, 0x31, 0x75, 0x0b, 0xd5, 0x11, 0x9a, 0x4f
 u64 mouse_list, mouse_looked;                              // the firmware's list for its mouse; and did we look for it?
 // mouse_long: four bytes with a sign, as eight.
 u64 mouse_long(u64 v) { v = v & 0xffffffff; if (v >> 31) v = v | 0xffffffff00000000; return v; }
-// mouse_look: 30 times a second, while you're in the room, and only if the room listens to its mouse: did you move something?
-void mouse_look()
+// mouse_hand: what moved since the last look? i below 4: the finger on the touchpad. 4: a mouse of the firmware's, if there's no
+// touchpad. 1 = something moved: hand_x and hand_y how far (numbers below zero: back), and hand_buttons.
+u64 hand_x, hand_y, hand_buttons;
+u64 mouse_hand(u64 i)
 {
-    if (!mouse_(M_ON) || play) return;
-    for (u64 i = 0; i < 4 && finger_moved(); i++) {
-        u64 x = touch_x; u64 y = touch_y;
-        if (touch_left) x = 0 - x;
-        if (touch_up) y = 0 - y;
-        mouse_moved(x, y, touch_press & 3);
+    if (small_side) {
+        u64 r = hatch(ASK_MOUSE, i, 0, 0); hand_x = box_more(0); hand_y = box_more(1); hand_buttons = box_more(2); return r;
     }
-    if (finger_state == 1) return;
+    if (i < 4) {
+        if (!finger_moved()) return 0;
+        hand_x = touch_x; hand_y = touch_y; if (touch_left) hand_x = 0 - hand_x;
+        if (touch_up) hand_y = 0 - hand_y;
+        hand_buttons = touch_press & 3; return 1;
+    }
+    if (finger_state == 1) return 0;
     if (!mouse_looked) { mouse_looked = 1; if (ask(boot, 320, (u64)name_mouse, 0, (u64)&mouse_list, 0, 0, 0)) mouse_list = 0; }
-    if (!mouse_list) return;
-    u8 s[16]; fill(s, 0, 16); if (ask(mouse_list, 8, mouse_list, (u64)s, 0, 0, 0, 0)) return;      // (no news)
+    if (!mouse_list) return 0;
+    u8 s[16]; fill(s, 0, 16); if (ask(mouse_list, 8, mouse_list, (u64)s, 0, 0, 0, 0)) return 0;    // (no news)
     // (it says how many steps are a millimetre; we make 8 of it)
     u64 mode = get64(mouse_list + 24); u64 far_ = 1; if (mode) far_ = get64(mode) / 8; if (!far_ || far_ > 8192) far_ = 1;
     u64 x = mouse_long(get32((u64)s)); u64 y = mouse_long(get32((u64)s + 4)); u64 back = x >> 63;
@@ -200,7 +204,14 @@ void mouse_look()
     if (back) y = 0 - y;
     y = y / far_;
     if (back) y = 0 - y;
-    mouse_moved(x, y, (s[12] != 0) | (u64)(s[13] != 0) << 1);
+    hand_x = x; hand_y = y; hand_buttons = (s[12] != 0) | (u64)(s[13] != 0) << 1; return 1;
+}
+// mouse_look: 30 times a second, while you're in the room, and only if the room listens to its mouse: did you move something?
+void mouse_look()
+{
+    if (!mouse_(M_ON) || play) return;
+    u64 i = 0; while (i < 4 && mouse_hand(i)) { mouse_moved(hand_x, hand_y, hand_buttons); i++; }
+    if (mouse_hand(4)) mouse_moved(hand_x, hand_y, hand_buttons);
 }
 
 // CALL 15, C2 in ah: the mouse, for old programs. They don't talk to the chip: they leave a place with the BIOS, "call me there

@@ -109,7 +109,7 @@ void danger_rooms()
 u64 danger_room(u64 waits, u8 *words, u64 kind)
 {
     if (!same(words, (u8 *)"throw") && !danger_clean()) return waits;      // (throwing away always works: nothing runs then)
-    note_trying(); said = take(SAID_ROOM + 8); big_waits = waits; page_begin(); u64 now = waits;
+    note_trying(); said = (u8 *)pages_for(SAID_ROOM + 8); big_waits = waits; page_begin(); u64 now = waits;
     // (kind 9: words about rooms by their names: mantle/making/go.c)
     if (said && orders_start() && quiet_look()) {
         if (kind == 9) go_words(waits, words, &now); else now = room_session(waits, words, kind);
@@ -140,7 +140,7 @@ u64 danger_start(u64 waits, u8 *name)
 void danger_walls(u64 waits, u64 many)
 {
     if (waits) { show_line((u8 *)"A room waits. First: throw."); return; }
-    trying_what[0] = 0; add(trying_what, (u8 *)"walls"); note_trying(); said = take(SAID_ROOM + 8);
+    trying_what[0] = 0; add(trying_what, (u8 *)"walls"); note_trying(); said = (u8 *)pages_for(SAID_ROOM + 8);
     if (said && orders_start() && quiet_look()) {
         u64 seed = 1 + ticks() % 1000000; attack(seed, many, 0); attack(seed, many / 4 + 1, 2);
     }

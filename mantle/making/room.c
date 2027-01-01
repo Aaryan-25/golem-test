@@ -153,6 +153,8 @@ u64 answer_room()
     if (why >> 31 & 1) { ended = E_REFUSED; return 0; }
     why = why & 0xffff; stops_for[why % 70] = stops_for[why % 70] + 1;
     // the PC itself needed a moment, or the timer, or it can be interrupted now: nothing to answer
+    // (on the small side nobody can interrupt: so the firmware gets its moment now)
+    if (why == 1 && small_side) lets_wait(0);
     if (why == 1 || why == 52 || why == 7 || why == 43) return 1;
     if (why == 0) {
         if ((noted(0x4404) >> 8 & 7) == 2) {

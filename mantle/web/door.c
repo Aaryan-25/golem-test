@@ -6,7 +6,8 @@
 u64 door_start_memory()
 {
     if (door_memory) return 1;
-    door_memory = take(DOOR_MEMORY);
+    if (small_side) return 0;                              // (the big side took it before, or there isn't enough)
+    door_memory = (u8 *)pages_for(DOOR_MEMORY);
     if (!door_memory) return 0;
     log_known_names = door_memory + ENDS * RING;
     return 1;
@@ -158,8 +159,8 @@ void door_stops()
 {
     if (!net_on()) return;
     if (door_memory) {
-        door_all_end((u8 *)"the room stands still, or ended"); fill(door_memory, 0, DOOR_MEMORY);
-        give(door_memory); door_memory = 0;
+        door_all_end((u8 *)"the room stands still, or ended"); pages_give((u64)door_memory, DOOR_MEMORY);
+        door_memory = 0;
         for (u64 i = 0; i < KNOWN; i++) log_known_ip[i] = 0;
         names_forgotten();
     }

@@ -11,10 +11,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "danger mode 0", good: "DANGER 1", run: "python3 test/danger.py" }
-          - { name: "danger mode 1", good: "DANGER 1", run: "python3 test/danger.py" }
-          - { name: "danger mode 2", good: "DANGER 1", run: "python3 test/danger.py" }
-          - { name: "danger mode 3", good: "DANGER 1", run: "python3 test/danger.py" }
+          - { name: "own compiler", good: "", run: "python3 test/compiler.py" }
+          - { name: "each mend by itself", good: "SENIORS1 1|SENIORS2 1|SENIORS3 1|SENIORS4 1|SENIORS5 1|PIECES 1|MEMORY 1", run: "for t in saves-seniors disks-seniors walls-seniors net-seniors chips-seniors pieces memory-seniors; do bash test/rooms/$t.sh; done" }
+          - { name: "orders like the real processor", good: "", run: "bash test/rooms/decode.sh" }
+          - { name: "dice, memory in one piece", good: "NATIVE 1", run: "bash test/rooms/native.sh 720000 2000" }
+          - { name: "dice, memory in pieces", good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 730000 2000" }
+          - { name: "dice that learn, memory in pieces", good: "GUIDED 1", run: "TIGHT=1 CLANG=clang-18 bash test/rooms/guided.sh /tmp/g 1200" }
+          - { name: "rooms and walls", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
+          - { name: "damaged saves", good: "OK: attack", run: "WHAT=2 ATTACK=5 ROOMS=100 bash test/rooms/run.sh 2000" }
+          - { name: "go on, save, pulled out", good: "OK: attack", run: "WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "Linux, internet, shared folder", good: "OK: net", run: "NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
+          - { name: "the new mends: all gone?", good: "K1 0|K2 0|K3 0|K3b 0|K4a 0|K4b 0|T1 0|T2 0|SENIORS7 1|A1a 0|A1b 0|A2 0|B1 0|V1 0|SENIORS8 1", run: "bash test/rooms/keys-seniors.sh; bash test/rooms/calls-seniors.sh" }
+          - { name: "Linux, 50 arrows while it begins", good: "OK: Linux in a room", run: "EARLY=50 bash test/rooms/run.sh 1200 mantle/linux/linux.bin" }
+          - { name: "Ubuntu, newer network card", good: "OK: net", run: "bash test/rooms/e1000.sh /tmp/u" }
+          - { name: "Golem in a room, UEFI", good: "", run: "sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
+          - { name: "a whole Ubuntu, 500 MB disk", good: "OK: heavy", run: "sudo apt-get install -y -qq debootstrap zstd >/dev/null; sudo bash test/rooms/heavy.sh /tmp/h && sudo chmod -R a+rX /tmp/h && sudo chmod a+rw /tmp/h/heavy.img && DISK=heavy.img MEGA=256 HEAVY='up 900' bash test/rooms/run.sh 2200 /tmp/h/heavy.img" }
+          - { name: "Ubuntu on a big disk", good: "OK: disks", run: "bash test/rooms/debian.sh /tmp/u && DISK=ubuntu-keys.img DISKS=big bash test/rooms/run.sh 2000 /tmp/u/ubuntu-keys.img" }
+          - { name: "real Intel 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 3", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 4", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 5", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 6", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 7", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

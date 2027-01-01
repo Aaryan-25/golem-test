@@ -165,6 +165,7 @@ void door_stops()
     }
     log_writes(); outer_on = 0;
 }
+enum { SHOW_MOST = 30000 };                                // so many letters of it at most: about 400 lines, to scroll through
 // door_show: the last lines of the newest list on the pendrive.
 void door_show()
 {
@@ -188,10 +189,14 @@ void door_show()
     }
     show((u8 *)"What went through the door, the last of it ("); show(t); show_line((u8 *)"):");
     u64 from = 0;
-    if (n > 3000) {
-        from = n - 3000;
+    if (n > SHOW_MOST) {
+        from = n - SHOW_MOST;
         while (from < n && f[from - 1] != 10) from++;
     }
-    for (u64 i = from; i < n; i++) if (f[i] != 13) show_n(f + i, 1);
+    // (only ordinary letters and the line ends. The door writes nothing else; but a file can be changed)
+    for (u64 i = from; i < n; i++) if (f[i] != 13) {
+        if (f[i] != 10 && (f[i] < 32 || f[i] > 126)) f[i] = '?';
+        show_n(f + i, 1);
+    }
     give(f);
 }

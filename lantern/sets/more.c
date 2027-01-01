@@ -97,11 +97,12 @@ void sets_room(u8 *name)
 {
     if (!may_read(name) || next_is(MA_VIRUS)) return;      // (a locked room has nothing to change)
     u8 b[60]; b[0] = 0; add(b, (u8 *)"5 "); add(b, name); page(b);
-    add(sets, (u8 *)"row Start it | room-start | d | | | Hold Esc for Lantern, F5: save, F9: back, F10: throw away. | | mantle start ");
-    add(sets, name); add(sets, (u8 *)"\n");
+    add(sets, (u8 *)"row Start it | room-start | d | | | Hold Esc for Lantern, F5: save, F9: back, F10: throw away. | | ");
+    // (rooms_goes: Golem fetches the UEFI or the small Linux first, if this room needs it and it isn't here yet)
+    add(sets, rooms_goes()); add(sets, name); add(sets, (u8 *)"\n");
     // (the numbers of the rights: lantern/menu/rooms.c. The size of its disk only as long as that disk isn't made yet)
     for (u64 i = 0; i < RIGHTS_ALL; i++) {
-        if (i == RIGHT_SIZE && !rooms_no_disk()) continue;
+        if (!right_there(i)) continue;
         u8 *none = (u8 *)""; add(sets, (u8 *)"row ");
         if (i == RIGHT_MEMORY) add(sets, (u8 *)"Memory");
         else if (i == RIGHT_SHARED) add(sets, (u8 *)"Sharing");
@@ -112,13 +113,14 @@ void sets_room(u8 *name)
             if (i == 4) copy(w, (u8 *)"Throw away after", 17);
             if (i == 7) copy(w, (u8 *)"Old chip", 9);
             if (i == 8) copy(w, (u8 *)"Plain CPU", 10);
+            if (i == RIGHT_UEFI) copy(w, (u8 *)"UEFI", 5);
             add(sets, w);
         }
         add(sets, (u8 *)" | room-right | r | ");
         if (i == RIGHT_MEMORY) add(sets, (u8 *)"64-MB 128-MB 256-MB 512-MB 1024-MB | 64-MB | ");
         else if (i == RIGHT_SIZE) add(sets, (u8 *)"2-GB 4-GB 8-GB 16-GB 32-GB 64-GB | 8-GB | ");
         else add(sets, (u8 *)"no yes | no | ");
-        u8 one[2]; one[0] = (u8)('0' + i); one[1] = 0;     // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <)
+        u8 one[2]; one[0] = (u8)('0' + i); one[1] = 0;     // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =)
         add(sets, none); add(sets, (u8 *)" | "); add(sets, one); add(sets, (u8 *)" ");
         add(sets, name); add(sets, (u8 *)"\n");
     }
@@ -129,6 +131,13 @@ void sets_rooms()
     page((u8 *)"5 ALL ROOMS");
     row((u8 *)"Every room | rooms | d | | | Start one, go on with the one that waits, look at the saves. | | >ROOMS");
     row((u8 *)"A new room | room-new | d | | | Choose a disk. The room gets settings of its own, with everything off, and a page here. | | >NEW ROOM");
+    // The tests of Mantle, as you can type them. Nobody is asked anything meanwhile, and what they say comes as a page.
+    page((u8 *)"5 TESTS");
+    row((u8 *)"A room | test-room | d | | | Makes a room, types in it, saves it, goes back to the save, and throws it away. About five seconds. | | mantle room test");
+    row((u8 *)"Linux | test-linux | d | | | Starts the small Linux in a room, and types in it. Less than a minute. The first time it's fetched, 3 MB. | | mantle linux test");
+    row((u8 *)"The internet | test-net | d | | | One room goes out through the door that writes everything down, another one can't. About a minute. It needs the internet. | | mantle net test");
+    row((u8 *)"The shared folder | test-shared | d | | | A file goes from one room to another, and a third one can't see it. About a minute. | | mantle shared test");
+    row((u8 *)"The walls | test-walls | d | | | Everything on the list before the first virus: nasty programs run against the walls. About four minutes. At the end stands OK or NO for each line. | | mantle attack all");
     u64 n = may_list(); if (n > ROOMS_MOST) n = ROOMS_MOST;
     for (u64 i = 0; i < n; i++) sets_room(may_row(i));
 }

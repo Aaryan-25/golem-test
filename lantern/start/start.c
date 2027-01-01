@@ -43,6 +43,7 @@ u64 efi_main(u64 handle, u64 table)
             }
         }
         if (panel == PANEL_BLUE) { panel = 0; open_home((u8 *)"%blue"); }      // (what it had heard is gone: back to its word)
+        if (panel == PANEL_SAVES) { panel = 0; open_home((u8 *)"%saves"); }    // (and there may be other saves now)
         if (!menu_row(menu_now, 0)) { menu_now = 0; on = 0; }
         if (!panel) word_again();
         eye_on = get64(room + ROOM_EYE); marks_clock = 5000;
@@ -176,9 +177,10 @@ u64 efi_main(u64 handle, u64 table)
             leave((u8 *)"menu");
             return 0;
         }
-        // ---- the pages WI-FI and BLUETOOTH
+        // ---- the pages WI-FI, BLUETOOTH and SAVES
         if (panel == PANEL_AIR && (air_types || air_drops || !(k > 32 && k < 127))) { if (air_key(k)) return 0; continue; }
         if (panel == PANEL_BLUE && (blue_drops || !(k > 32 && k < 127))) { if (blue_key(k)) return 0; continue; }
+        if (panel == PANEL_SAVES && (saved_types || saved_asks || !(k > 32 && k < 127))) { if (saves_key(k)) return 0; continue; }
         if (panel && !read_asks && k > 32 && k < 127) {
             // you just type, whatever page you're on: it closes, and the letter stands in the box
             if (panel == PANEL_SETTINGS) {

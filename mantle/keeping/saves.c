@@ -56,6 +56,18 @@ enum { SAVES_MOST = 100, SAVE_LETTERS = 60 };
 // (save_kind: three names of 59 letters, and the words between them, are 198. A save written by hand can have all three that
 // long)
 u8 *saves_list; u64 saves_there; u8 save_is[60]; u8 save_date[24]; u8 save_kind[200]; u64 save_bytes;
+// save_plain: words out of a file that somebody else may have written. Nothing of them may look like a line, or an answer, of
+// ours:
+// a space becomes -, and everything that isn't an ordinary letter or sign a ?. (As heard_name does it for Eye.)
+void save_plain(u8 *to, u8 *from, u64 most)
+{
+    u64 i = 0; while (i < most && from[i]) {
+        to[i] = from[i]; if (to[i] == ' ') to[i] = '-';
+        if (to[i] < 33 || to[i] > 126 || to[i] == '|') to[i] = '?';
+        i++;
+    }
+    to[i] = 0;
+}
 // save_kind_words: say in words what kind of room this save is. "n": its first page. 0 = it isn't a save.
 u64 save_kind_words(u8 *n)
 {
@@ -70,9 +82,9 @@ u64 save_kind_words(u8 *n)
         if (d == DRIVE_DISK) add(save_kind, (u8 *)"disk ");
         if (d == DRIVE_CD) add(save_kind, (u8 *)"CD ");
         if (d == DRIVE_SHARED) add(save_kind, (u8 *)"shared ");
-        add(save_kind, t);
+        u8 plain_[60]; save_plain(plain_, t, 59); add(save_kind, plain_);
     }
-    n[NOTE_DATE + 23] = 0; copy(save_date, n + NOTE_DATE, 24); return 1;
+    save_plain(save_date, n + NOTE_DATE, 23); return 1;
 }
 // save_open: look at the save in this file
 u64 save_open(u8 *file)
@@ -90,7 +102,7 @@ u64 save_open(u8 *file)
         else add(save_kind, (u8 *)"damaged");
     }
     // (an older save: there its name was the date)
-    if (!save_date[0]) { u64 l = length(save_is); if (l > 23) l = 23; copy(save_date, save_is, l); save_date[l] = 0; }
+    if (!save_date[0]) save_plain(save_date, save_is, 23);
     return fine;
 }
 // saves_count: make a list of all saves, on both parts.
@@ -197,8 +209,8 @@ void saves_show()
     for (u64 i = 0; h && i < rooms_; i++) {
         last_mend(may_row(i)); if (!last_head(may_row(i), h, PAGE)) continue;
         if (!some) show_line((u8 *)"The last moment of each room, written by itself (mantle room go NAME):");
-        some = 1; h[L_DATE + 23] = 0; show((u8 *)"    "); show(may_row(i)); show((u8 *)"   ");
-        show(h + L_DATE); show((u8 *)"   ");
+        some = 1; u8 when[24]; save_plain(when, h + L_DATE, 23); show((u8 *)"    "); show(may_row(i)); show((u8 *)"   ");
+        show(when); show((u8 *)"   ");
         show_number(get64((u64)h + L_ALL) / 256); show((u8 *)" MB, the last time "); show_number(get64((u64)h + L_WROTE) / 1024);
         show((u8 *)" KB of it were new, in "); show_number(get64((u64)h + L_TOOK)); show_line((u8 *)" thousandths of a second");
     }
@@ -206,7 +218,8 @@ void saves_show()
     u64 n = saves_count(); if (!n) { show_line((u8 *)"Nothing saved with F5 yet."); return; }
     show_line((u8 *)"Saved with F5 (mantle save load NAME):");
     for (u64 i = 0; i < n; i++) {
-        save_look(i); show((u8 *)"    "); show(save_is); show((u8 *)"   "); show(save_date);
+        save_look(i); u8 name[60]; save_plain(name, save_is, 59); show((u8 *)"    "); show(name);
+        show((u8 *)"   "); show(save_date);
         show((u8 *)"   "); show_number(save_bytes / 1024); show((u8 *)" KB   ");
         show_line(save_kind);
     }

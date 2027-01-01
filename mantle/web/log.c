@@ -86,6 +86,16 @@ void log_number(u64 n) { u8 t[30]; t[0] = 0; add_number(t, n, 0); log_add(t); }
 void log_ip(u64 ip) { for (u64 i = 0; i < 4; i++) { log_number(ip >> (24 - i * 8) & 255); if (i < 3) log_add((u8 *)"."); } }
 // log_size: how long the list of the internet is. (It may come from a save, so it's looked at every time.)
 u64 log_size() { u64 n = net_is(L_SIZE_); if (n > L_ROOM) n = 0; return n; }
+// log_loaded: a room came back out of a file, and lines for the list came along. Only what the door itself saw may go into the
+// list on the pendrive, and who knows what somebody wrote into that file? So everything that came along counts as written
+// already.
+// (A room that stands still has written its lines before it's saved, so usually nothing is lost. If some weren't written, the
+// list says that there's something missing.)
+void log_loaded()
+{
+    u64 n = log_size(); if (net_is(L_KEPT) < n) net_put(L_LOST, net_is(L_LOST) + 1);
+    net_put(L_SIZE_, n); net_put(L_KEPT, n);
+}
 // log_writes: put what isn't on the pendrive yet behind what is there. If the pendrive is full, the lines stay here as long as
 // there's room.
 // log_name_good: may a log file have this name? Only a date and a time.
@@ -116,8 +126,8 @@ void log_writes()
     u8 *all = take(m + n - kept + 100); if (!all) { give(old); return; }
     copy(all, old, m);
     if (net_is(L_LOST)) {
-        copy(all + m, (u8 *)"(some lines are missing here: the pendrive was full)\r\n", 54);
-        m = m + 54;
+        copy(all + m, (u8 *)"(some lines are missing here: the pendrive was full, or they came out of a save)\r\n", 82);
+        m = m + 82;
     }
     copy(all + m, (u8 *)extra(L_TEXT) + kept, n - kept); make_folder((u8 *)"mantle"); make_folder((u8 *)"mantle\\net");
     if (write_file(t, all, m + n - kept)) { net_put(L_KEPT, n); net_put(L_LOST, 0); }

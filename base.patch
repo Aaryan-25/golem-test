@@ -1,0 +1,314 @@
+diff --git a/mantle/bios/keys.c b/mantle/bios/keys.c
+index c39c361..e16e2e9 100644
+--- a/mantle/bios/keys.c
++++ b/mantle/bios/keys.c
+@@ -22,7 +22,7 @@ u64 is_abc(u64 l) { return (l >= 'a' && l <= 'z') || (l >= 'A' && l <= 'Z'); }
+ void call_key_came()
+ {
+     u64 fresh = get64(parts + P_FRESH); if (!fresh && !get64(parts + P_COUNT)) return;
+-    u64 k = get64(parts + P_LAST) & 255; if (!fresh) k = key_take(); mouse_put(M_PULLED, 0);
++    u64 k = get64(parts + P_LAST) & 255; if (!fresh) k = key_take();
+     // (e0: "one of the far keys", its number follows)
+     put64(parts + P_FRESH, 0); if (k == 0xe0) { pad_put1(0x96, pad1(0x96) | 2); return; }
+     if (k > 0xf0) return;
+diff --git a/mantle/chips/apic.c b/mantle/chips/apic.c
+index fc3c072..bd4abdc 100644
+--- a/mantle/chips/apic.c
++++ b/mantle/chips/apic.c
+@@ -126,8 +126,7 @@ void board_looks()
+     for (u64 i = 1; i < 16; i++) {
+         if (!(h >> i & 1)) continue; u64 l = board(B_LINES + i * 8); if (l >> 16 & 1) continue;
+         if (l >> 15 & 1) {
+-            // (only if the chip in the processor takes it. While that one sleeps, the line goes on holding, and is told later)
+-            if (!(l >> 14 & 1) && (l & 255) > 15 && apic_awake()) {
++            if (!(l >> 14 & 1)) {
+                 board_put(B_LINES + i * 8, l | 0x4000); apic_take(l & 255, 1);
+             }
+         } else if (!(was >> i & 1)) apic_take(l & 255, 0);
+@@ -230,21 +229,12 @@ void clock_moved(u64 by)
+     own_put(OWN_CLOCK0, own(OWN_CLOCK0) + by); own_put(OWN_FROM, own(OWN_FROM) + by);
+     if (own(OWN_NEXT) && timer_way() != 2) own_put(OWN_NEXT, own(OWN_NEXT) + by);
+ }
+-// apic_forgets: the whole chip is switched off: what was asked for, and what it was busy with, is gone. The held lines of the
+-// board may call again when it's back.
+-void apic_forgets()
+-{
+-    for (u64 i = 0; i < 128; i = i + 16) { apic_put(A_ASKED + i, 0); apic_put(A_BUSY + i, 0); apic_put(A_HELD + i, 0); }
+-    for (u64 i = 0; i < 24; i++) board_put(B_LINES + i * 8, board(B_LINES + i * 8) & 0xffffffffffffbfff);
+-    own_put(OWN_WAITS, 0);
+-}
+ // apic_base_told: the room wants to move its APIC, or switch it on or off. It may switch, but it always stays at the same place.
+ u64 apic_base_told(u64 v)
+ {
+     if (v >> place_bits() || v & 0x6ff) {
+         if (v & 0x400) return 0;
+     }
+-    if (!(v >> 11 & 1) && own(OWN_APIC) >> 11 & 1) apic_forgets();
+     own_put(OWN_APIC, 0xfee00100 | (v & 0x800));
+     return 1;
+ }
+diff --git a/mantle/chips/chips.c b/mantle/chips/chips.c
+index ebb3e6a..87afa81 100644
+--- a/mantle/chips/chips.c
++++ b/mantle/chips/chips.c
+@@ -25,7 +25,7 @@ enum { C_SHIFT = 0, C_TICKS = 8,
+        C_BEATS = 128, B_COUNT = 0, B_START = 8, B_MODE = 16, B_NEXT = 24, B_WAY = 32, B_HALF = 40, B_FIRST = 48, B_KEPT = 56,
+            B_READ = 64, B_SIZE = 72,
+        C_GATE = 272, C_SERIAL = 280, C_KEYS = 344, C_FAST = 360, C_RESTS = 416, C_PUT = 424, C_TREES = 448, C_HELD = 480,
+-           C_STAND = 488, C_SIZE = 512
++           C_SIZE = 512
+        };
+ // chip: read a number of a pretend chip. (All eight bytes at once: chip and chip_put are used thousands of times a second.)
+ u64 chip(u64 at) { u64 *p = (u64 *)(chips + at); return p[0]; }
+@@ -169,10 +169,10 @@ u64 beat_now(u64 at)
+     if (!beat_again(at)) { gone = beat_counts(gone % beat_ticks(65536)); return (count - gone) & 0xffff; }
+     gone = beat_counts(gone % beat_ticks(count)); if (chip(at + B_MODE) == 3) gone = gone * 2; return count - gone % count;
+ }
+-// beat_out: is this counter's wire up?
+-u64 beat_out(u64 at)
++// beat_out: is the third counter's wire up?
++u64 beat_out()
+ {
+-    u64 count = chip(at + B_COUNT);
++    u64 at = C_BEATS + B_SIZE; u64 count = chip(at + B_COUNT);
+     if (!count) return 0;
+     u64 gone = room_ticks() - chip(at + B_START);
+     if (!beat_again(at)) return gone >= beat_ticks(count);
+@@ -203,32 +203,16 @@ void beat_keep(u64 at)
+         chip_put(at + B_KEPT, 65536 | (beat_now(at) & 0xffff)); chip_put(at + B_READ, 0);
+     }
+ }
+-// "HOW DO YOU STAND?" The answer waits for the next reading of this counter: its wire (128), nothing counts yet (64), how it's
+-// written (16, 32), and its way (2, 4, 8).
+-// beat_stand_at: where the answer of this counter waits. 0 there = none.
+-u64 beat_stand_at(u64 at) { return C_STAND + (at != C_BEATS) * 8; }
+-// beat_stand: put the answer there (256 = there is one). Asked twice, the first answer stays.
+-void beat_stand(u64 at)
+-{
+-    if (chip(beat_stand_at(at))) return;
+-    chip_put(beat_stand_at(at), 256 | beat_out(at) << 7 | (u64)(!chip(at + B_COUNT)) << 6 | (chip(at + B_WAY) & 3) << 4
+-        | (chip(at + B_MODE) & 7) << 1);
+-}
+ // beats_told: the room sets a counter.
+ void beats_told(u64 port, u64 v)
+ {
+     if (port == 0x43) {
+-        // (one order for several counters: remember where you are (not 32), and how do you stand (not 16))
+-        if (v >> 6 == 3) {
+-            if (!(v & 32)) { if (v & 2) beat_keep(C_BEATS); if (v & 8) beat_keep(C_BEATS + B_SIZE); }
+-            if (!(v & 16)) { if (v & 2) beat_stand(C_BEATS); if (v & 8) beat_stand(C_BEATS + B_SIZE); }
+-            return;
+-        }
++        if (v >> 6 == 3) { if (!(v & 32)) { if (v & 2) beat_keep(C_BEATS); if (v & 8) beat_keep(C_BEATS + B_SIZE); } return; }
+         u64 at = beat_place(v >> 6); if (!at) return; u64 way = v >> 4 & 3; if (!way) { beat_keep(at); return; }
+         u64 m = v >> 1 & 7;
+         if (m > 5) m = m - 4;
+         chip_put(at + B_MODE, m); chip_put(at + B_WAY, way); chip_put(at + B_HALF, 0);
+-        chip_put(at + B_KEPT, 0); chip_put(at + B_READ, 0); chip_put(at + B_COUNT, 0); chip_put(beat_stand_at(at), 0);
++        chip_put(at + B_KEPT, 0); chip_put(at + B_READ, 0); chip_put(at + B_COUNT, 0);
+         chip_put(at + B_NEXT, NEVER_YET);
+         return;
+     }
+@@ -241,7 +225,6 @@ void beats_told(u64 port, u64 v)
+ u64 beats_say(u64 port)
+ {
+     u64 at = beat_place(port - 0x40); if (port == 0x43 || !at) return 255;
+-    u64 stands = chip(beat_stand_at(at)); if (stands) { chip_put(beat_stand_at(at), 0); return stands & 255; }
+     u64 kept = chip(at + B_KEPT); u64 n = kept & 0xffff; if (!(kept >> 16)) n = beat_now(at); u64 way = chip(at + B_WAY);
+     if (way == 1) { chip_put(at + B_KEPT, 0); return n & 255; } if (way == 2) { chip_put(at + B_KEPT, 0); return n >> 8 & 255; }
+     if (!chip(at + B_READ)) { chip_put(at + B_READ, 1); return n & 255; }
+@@ -256,7 +239,7 @@ void gate_told(u64 v)
+     chip_put(C_GATE, v & 15);
+ }
+ // gate_says: door 0x61: is the beeper on, and has its counter run out?
+-u64 gate_says() { return chip(C_GATE) | (room_ticks() / (ticks_ms * 15 / 1000 + 1) & 1) << 4 | beat_out(C_BEATS + B_SIZE) << 5; }
++u64 gate_says() { return chip(C_GATE) | (room_ticks() / (ticks_ms * 15 / 1000 + 1) & 1) << 4 | beat_out() << 5; }
+ 
+ // THE SERIAL PORT. Eight doors. The first two get another meaning (its speed) when bit 128 of the fourth is on. What the room
+ // says goes to "said" (mantle/chips/parts.c).
+diff --git a/mantle/chips/clock.c b/mantle/chips/clock.c
+index 94ab211..1334f72 100644
+--- a/mantle/chips/clock.c
++++ b/mantle/chips/clock.c
+@@ -129,8 +129,6 @@ u64 clock_digits(u64 n, u64 v)
+     u64 b = clk(K_B); u64 late = 0; if (n == 4 && !(b & 2)) { if (v > 11) late = 128; v = v % 12; if (!v) v = 12; }
+     if (!(b & 4)) v = two_digits(v); return (v | late) & 255;
+ }
+-// (ALARM_ANY: "at any second", or minute, or hour. No number out of two digits gets that big)
+-enum { ALARM_ANY = 1000 };
+ // clock_passed: so many seconds went by, and now it's this time. Did the alarm's time lie in between? (At most a day is looked
+ // through: in one day every alarm rings.)
+ void clock_passed(u64 many)
+@@ -139,14 +137,13 @@ void clock_passed(u64 many)
+     u64 what = 16; u64 a[3];
+     for (u64 i = 0; i < 3; i++) {
+         a[i] = clock_byte(i * 2 + 1);
+-        if (a[i] >= 0xc0) a[i] = ALARM_ANY; else a[i] = clock_plain(i * 2 + 1, a[i]);
++        if (a[i] >= 0xc0) a[i] = 99; else a[i] = clock_plain(i * 2 + 1, a[i]);
+     }
+     if (many > DAY_SECONDS) many = DAY_SECONDS;
+     u64 t = (clk(K_SECONDS) + clk(K_SHIFT)) % ((u64)CLOCK_DAYS * DAY_SECONDS) % DAY_SECONDS + DAY_SECONDS;
+     for (u64 i = 0; i < many; i++) {
+         u64 s = (t - i) % DAY_SECONDS;
+-        if ((a[0] == ALARM_ANY || a[0] == s % 60) && (a[1] == ALARM_ANY || a[1] == s / 60 % 60)
+-            && (a[2] == ALARM_ANY || a[2] == s / 3600)) {
++        if ((a[0] == 99 || a[0] == s % 60) && (a[1] == 99 || a[1] == s / 60 % 60) && (a[2] == 99 || a[2] == s / 3600)) {
+             what = 48; break;
+         }
+     }
+diff --git a/mantle/chips/mouse.c b/mantle/chips/mouse.c
+index 5cb4c55..2486fc9 100644
+--- a/mantle/chips/mouse.c
++++ b/mantle/chips/mouse.c
+@@ -136,9 +136,7 @@ u64 mouse_in(u64 port, u64 bytes)
+         return v;
+     }
+     if (whose) put64(parts + P_FRESH, 1);
+-    // (the mouse may have called just before this key came, and been sent away because it was the key's turn. So it may call once
+-    // more: or it would be silent for ever)
+-    u64 k = key_take(); mouse_put(M_PULLED, 0); mouse_pull(); return k;
++    u64 k = key_take(); mouse_pull(); return k;
+ }
+ // mouse_out: the room writes to it: for the mouse, or for the chip itself.
+ void mouse_out(u64 port, u64 value, u64 bytes)
+@@ -226,15 +224,9 @@ u64 mouse_bios(u64 al_, u64 bh_)                           // the answer for ah:
+ u64 mouse_outside(u64 place_, u64 how) { (void)place_; (void)how; return 0; }
+ // mouse_start: the mouse as after switching on.
+ void mouse_start() { fill((u8 *)extra(X_MOUSE), 0, M_SIZE); mouse_new(); }
+-// (from a save written by hand: more bytes waiting than there's room for; call 74 would fetch them for years. The same for the
+-// keys: no new one would get in. And "the mouse has called already" isn't believed: at worst it calls once too often)
+-// mouse_wake: a room goes on: is what was saved about the mouse and the keys in order?
+-void mouse_wake()
+-{
+-    if (mouse_(M_COUNT) > 64) mouse_put(M_COUNT, 0);
+-    if (get64(parts + P_COUNT) > 64) put64(parts + P_COUNT, 0);
+-    mouse_put(M_PULLED, 0);
+-}
++// (from a save written by hand: more bytes waiting than there's room for; call 74 would fetch them for years)
++// mouse_wake: a room goes on: is what was saved about the mouse in order?
++void mouse_wake() { if (mouse_(M_COUNT) > 64) mouse_put(M_COUNT, 0); }
+ u64 mouse_last;
+ // mouse_beat: is there something to say? Not before the last message was fetched, and at most so many a second as the room wanted
+ void mouse_beat()
+diff --git a/mantle/chips/plugs.c b/mantle/chips/plugs.c
+index eeb16db..2ed7fc4 100644
+--- a/mantle/chips/plugs.c
++++ b/mantle/chips/plugs.c
+@@ -42,14 +42,6 @@ u64 plugs_outside(u64 place_, u64 how)
+     if (pci_outside(place_, how)) return 1;
+     return 0;
+ }
+-// plugs_answer: does a part answer at this place by being asked each time? Then no page may stay there. (The newer interrupt
+-// chips, also while they're off, and the newer network card. The picture's memory is shown as pages of its own.)
+-u64 plugs_answer(u64 place_)
+-{
+-    if (has_apic() && (apic_place(place_) || board_place(place_))) return 1;
+-    u64 p = 0; if (card_on()) p = pci_place(PCI_NET, 0);
+-    return p && place_ >= p && place_ < p + CARD_SIZE;
+-}
+ // plugs_start: all parts, as after switching on.
+ void plugs_start()
+ {
+diff --git a/mantle/keeping/notebook.c b/mantle/keeping/notebook.c
+index e11eea6..c8f75b0 100644
+--- a/mantle/keeping/notebook.c
++++ b/mantle/keeping/notebook.c
+@@ -145,14 +145,14 @@ void write_room(u64 from)
+ // And number 18: the processor says that a part of the PC is broken. That's for Golem, not for the room.
+ void wall_forget();
+ // outside_one_step: wake me after the room's next step. 0 = this processor can't.   outside_over: that step is done: the page of
+-// rubbish is made of ones again, and isn't there any more: so the next time the room reaches for it, everybody is asked again.
++// rubbish is made of ones again, and may only be read.
+ u64 outside_one_step() { if (!may(N_STOPS, 27)) return 0; note_(0x4002, noted(0x4002) | 1 << 27); return 1; }
+ // outside_over: the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away.
+ void outside_over()
+ {
+     note_(0x4002, noted(0x4002) & 0xf7ffffff); fill((u8 *)rubbish, 255, PAGE);
+     while (outside_count) {
+-        outside_count--; put64(outside_lines[outside_count], 0);
++        outside_count--; put64(outside_lines[outside_count], rubbish | MAY_READ | ORDINARY);
+     }
+     wall_forget();
+ }
+diff --git a/mantle/making/uefi.c b/mantle/making/uefi.c
+index 059d254..000f4c7 100644
+--- a/mantle/making/uefi.c
++++ b/mantle/making/uefi.c
+@@ -83,10 +83,7 @@ void uefi_out(u64 port, u64 v, u64 bytes)
+     if (n == 4 && !on) { card_big_put(V_BIG, 0); picture_wall(); picture_all = 1; return; }
+     if (n == 4) {
+         if ((bits != 8 && bits != 16 && bits != 32) || w < 64 || h < 64 || w > 1280 || h > 1024
+-            || w * h * bits / 8 > PICTURE_MEMORY) {
+-            // (refused: what was there stays. "On" is only said if there is a big picture)
+-            dots_put(4, (v & 0xfffe) | (card_big(V_BIG) != 0)); return;
+-        }
++            || w * h * bits / 8 > PICTURE_MEMORY) return;
+         if (!(v & 128)) fill((u8 *)extra(X_PICTURE), 0, PICTURE_MEMORY);
+         dots_put(6, w); dots_put(8, 0); dots_put(9, 0); card_big_put(V_WIDE, w);
+         card_big_put(V_HIGH, h); card_big_put(V_BITS, bits); card_big_put(V_FROM, 0);
+diff --git a/mantle/view/screen.c b/mantle/view/screen.c
+index 58e7e09..9bedc4c 100644
+--- a/mantle/view/screen.c
++++ b/mantle/view/screen.c
+@@ -87,16 +87,10 @@ void screen_draw(u64 all)
+ u8 *plain_keys() { return (u8 *)"  1234567890-=  qwertyuiop[]  asdfghjkl;'` \\zxcvbnm,./    "; }
+ // shift_keys: which letter a key gives together with Shift.
+ u8 *shift_keys() { return (u8 *)"  !@#$%^&*()_+  QWERTYUIOP{}  ASDFGHJKL:\"~ |ZXCVBNM<>?    "; }
+-// A real keyboard lets 16 bytes wait, and Linux counts on that: if more are there when it begins, it believes that there's no
+-// keyboard at all (seen on the bench, 1 January 2027: ten arrows were enough). So a key only goes in if all of it still fits;
+-// else it's lost, as on a real PC. Behind the 16 there's room for the keyboard's own answers.
+-enum { KEYS_WAIT = 16 };
+-// key_fits: is there room for so many bytes of keys?
+-u64 key_fits(u64 n) { return get64(parts + P_COUNT) + n <= KEYS_WAIT; }
+ // key_press: press a key, and let it go.
+-void key_press(u64 n) { if (key_fits(2)) { key_put(n); key_put(n + 128); } }
++void key_press(u64 n) { key_put(n); key_put(n + 128); }
+ // far_key: the same for keys that came later (arrows and so on): they have 0xe0 in front.
+-void far_key(u64 n) { if (key_fits(4)) { key_put(0xe0); key_put(n); key_put(0xe0); key_put(n + 128); } }
++void far_key(u64 n) { key_put(0xe0); key_put(n); key_put(0xe0); key_put(n + 128); }
+ // key_into: a key of ours as the keys that a PC keyboard would send for it.
+ void key_into(u64 k)
+ {
+@@ -163,14 +157,11 @@ void key_into(u64 k)
+         return;
+     }
+     u64 ctrl = 0; if (k < 27) { ctrl = 1; k = k + 96; }    // Ctrl with a letter comes as 1 to 26
+-    // (Shift or Ctrl go in together with their letter, or not at all: or they would stay down)
+     if (k > 126) return;
+-    u64 both = key_fits(4);
+     u8 *a = plain_keys(); u8 *b = shift_keys();
+     for (u64 i = 2; i < 58; i++) {
+-        if (a[i] == k && !ctrl) { key_press(i); return; }
+-        if (a[i] == k) { if (both) { key_put(29); key_press(i); key_put(29 + 128); } return; }
+-        if (b[i] == k) { if (both) { key_put(42); key_press(i); key_put(42 + 128); } return; }
++        if (a[i] == k) { if (ctrl) key_put(29); key_press(i); if (ctrl) key_put(29 + 128); return; }
++        if (b[i] == k) { key_put(42); key_press(i); key_put(42 + 128); return; }
+     }
+ }
+ // ESC, SHORT AND LONG. A short press belongs to the room; held down for half a second it calls Lantern. But the firmware never
+diff --git a/mantle/walls/memory.c b/mantle/walls/memory.c
+index 8a3bae2..48ee9c5 100644
+--- a/mantle/walls/memory.c
++++ b/mantle/walls/memory.c
+@@ -217,7 +217,6 @@ void wall_stop()
+ void memory_wipe() { if (room_at) { ram_fill(0); pieces_give(); } }
+ 
+ u64 outside_one_step();                                    // further down: mantle/keeping/notebook.c
+-u64 plugs_answer(u64 place_);                              // further down: mantle/chips/plugs.c
+ u64 refused; u64 refused_at;                               // how many times the room reached outside, and where the last time
+ // outside: the room reached for a place that isn't its own. 1 = it got rubbish, and may go on. 0 = it tried to run rubbish, or
+ // there's no memory left.
+@@ -232,11 +231,8 @@ u64 outside(u64 place_, u64 how)
+     // page may only be read. If the room writes, it may do so for one single step (27: "wake me after the next one"), and then
+     // the page is made of ones again. (An old processor without that: then what is written stays, in the one page that all these
+     // places share.)
+-    // (READING at a part's own place, while the part is off, or with an order that Mantle can't read: the page is lent for one
+-    // step too. If it stayed, the room would only find ones there when the part is on again)
+-    if (!(how & 2)) {
+-        put64(l, rubbish | MAY_READ | ORDINARY); if (!plugs_answer(place_)) return 1;
+-    } else put64(l, rubbish | MAY_READ | MAY_WRITE | ORDINARY);
++    if (!(how & 2)) { put64(l, rubbish | MAY_READ | ORDINARY); return 1; }
++    put64(l, rubbish | MAY_READ | MAY_WRITE | ORDINARY);
+     if (outside_one_step() && outside_count < 4) {
+         outside_lines[outside_count] = l; outside_count++;
+     }

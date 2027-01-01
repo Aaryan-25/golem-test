@@ -12,7 +12,7 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - { name: "Golem in a room, UEFI, big picture", good: "", run: "sed -i 's/return get64((u64)may_next + MA_BIG) == 1; }/return 1; }/' mantle/walls/may.c; grep -c 'return 1; }' mantle/walls/may.c; sed -i 's/SHOTS_AT=112000/SHOTS_AT=$((S\/512+4096))/; s/CYL=400/CYL=900/' test/rooms/run.sh; sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && mkdir -p /tmp/pics && PICMANY=3 PICSTEP=20000 PIC=/tmp/pics/g UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 700 /tmp/blob" }
+          - { name: "Golem in a room, UEFI, big picture", good: "", run: "sed -i 's/return get64((u64)may_next + MA_BIG) == 1; }/return 1; }/' mantle/walls/may.c; grep -c 'return 1; }' mantle/walls/may.c; sed -i 's#SHOTS_AT=112000#SHOTS_AT=$((S/512+4096))#; s#CYL=400#CYL=900#' test/rooms/run.sh; sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && mkdir -p /tmp/pics && PICMANY=3 PICSTEP=20000 PIC=/tmp/pics/g UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 700 /tmp/blob" }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

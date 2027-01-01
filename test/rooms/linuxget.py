@@ -20,8 +20,8 @@ def say(p, line, *w):
     seen.clear(); x = p.cmd(line, t=200); print("---- " + line + "\n" + x[-900:], "\nasked GitHub:", len(seen), flush=True)
     for y in w: assert y in x, "MISSING: " + y
 p = PC("c.img", phone=True); p.wait("golem> ", 240)
-mode["gone"] = 1; say(p, "mantle linux test", "newer Linux", "the older one is used"); assert there() == OLD
-mode.clear(); say(p, "mantle net test", "newer Linux"); assert len(seen) == 1 and there() == NEW; print("the new one is on the pendrive, every byte")
+mode["gone"] = 1; p.cmd("mantle linux test", "Type yes:", 200); x = p.cmd("no"); assert "It isn't used" in x and there() == OLD, x; print("without the right one it asks, and no is no")
+mode.clear(); say(p, "mantle net test", "isn't the Linux that this Golem knows"); assert len(seen) == 1 and there() == NEW; print("the new one is on the pendrive, every byte")
 say(p, "mantle shared test"); assert not seen; p.off()
 open("a.txt", "w").write("mantle net test\nmantle shared test\n"); os.system("mcopy -i c.img@@1M a.txt ::/tasks/a.txt; mcopy -o -i c.img@@1M old.bin ::/mantle/linux.bin")
 p = PC("c.img", phone=True); p.wait("golem> ", 240); seen.clear(); p.cmd("task", "Type yes:"); p.cmd("yes", t=400); p.off(); print("---- in a task\n" + sent[-1][-1500:]); assert len(seen) == 1 and there() == NEW and "not from inside a task" not in sent[-1]

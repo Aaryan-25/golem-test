@@ -87,3 +87,36 @@ void seal(u8 *to, u8 *with, u8 *once, u8 *head, u8 *p, u64 n)
     fill(seal_text + m, 0, 16); seal_text[m] = 5; put32((u64)seal_text + m + 8, n);
     poly1305(to, seal_text, m + 16, one);
 }
+
+// ---- Nothing of a key stays behind
+// While something is scrambled, its key lies in more places than one: in the row of 64 bytes made from it, in the boxes of the
+// fingerprints, and on the pile, where every step keeps its own numbers. A step that ends only moves the edge of the pile: what
+// it wrote stays there until somebody else writes over it. Whoever got out of a room could look there. (K1, 1 January 2027: a
+// token that was wiped could be put together again from the last question to GitHub and its key.)
+//
+// wipe_with: always 0. It's a number in memory and not a plain 0, and pile_wipe reads back what it wrote, so that no compiler
+// thinks "nobody needs these zeros" and leaves the wiping out.
+u64 wipe_with; u64 wipe_left;
+enum { WIPE_STEP = 2048, WIPE_DEEP = 7 };
+// pile_wipe: write zeros over the pile below us, WIPE_STEP bytes at a time: it calls itself, so each time it lies further down.
+// The seal's own steps are at most 4 KB deep; this goes down 16 KB, as the PC's timer may have put things on the pile too.
+u64 pile_wipe(u64 deep)
+{
+    u8 b[WIPE_STEP]; fill(b, wipe_with, WIPE_STEP); u64 any = 0; if (deep) any = pile_wipe(deep - 1);
+    for (u64 i = 0; i < WIPE_STEP; i = i + 8) any = any | get64((u64)b + i);
+    return any;
+}
+// pile_again: the same once more, a little further down. Between two of the boxes of pile_wipe a few bytes stay as they were;
+// now these lie in the middle of a box.
+u64 pile_again()
+{
+    u8 b[200]; fill(b, wipe_with, 200); u64 any = pile_wipe(WIPE_DEEP);
+    for (u64 i = 0; i < 200; i = i + 8) any = any | get64((u64)b + i);
+    return any;
+}
+// seal_wipe: after every use of a key: the sealed text, the last fingerprint, and the pile.
+void seal_wipe()
+{
+    fill(seal_text, wipe_with, 17000); fill((u8 *)hash_state, wipe_with, 64);
+    wipe_left = pile_wipe(WIPE_DEEP) | pile_again();
+}

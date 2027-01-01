@@ -261,9 +261,11 @@ u64 hurry_heard()
 // hurry_on: is the pendrive out, and we have said that we know it?
 u64 hurry_on() { return desk && get64((u64)desk + DESK_HURRY) == 2; }
 // screen_keys_only: the same without looking at the mouse first.
+// (hurry_on: it may have been heard already, by a save that was just being written. Then the room still has to stand still and be
+// saved, or it would play on until the PC goes off, and that part would be lost.)
 u64 screen_keys_only()
 {
-    if (hurry_heard()) { room_key = HURRY; return 1; }
+    if (hurry_heard() || hurry_on()) { room_key = HURRY; return 1; }
     if (play_up && ticks() > play_up) { play_up = 0; mouse_moved(0, 0, 0); }
     for (u64 i = 0; i < 8; i++) {
         if (play_over()) { room_key = ESC; return 1; }     // (a task has pressed everything it wanted)

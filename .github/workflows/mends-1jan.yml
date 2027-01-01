@@ -1,0 +1,46 @@
+# A note for GitHub's computers: are the mends of 1 January 2027 good, and does everything else still work? It publishes nothing. Only for this branch, which goes again afterwards.
+name: Try the mends of 1 January
+on: { push: { branches: [mends-1jan] } }
+permissions: { contents: read }
+concurrency: { group: mends, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "own compiler", good: "", run: "python3 test/compiler.py" }
+          - { name: "each mend by itself", good: "SENIORS1 1|SENIORS2 1|SENIORS3 1|SENIORS4 1|SENIORS5 1|PIECES 1", run: "for t in saves-seniors disks-seniors walls-seniors net-seniors chips-seniors pieces; do bash test/rooms/$t.sh; done" }
+          - { name: "orders like the real processor", good: "", run: "bash test/rooms/decode.sh" }
+          - { name: "dice, memory in one piece", good: "NATIVE 1", run: "bash test/rooms/native.sh 320000 2000" }
+          - { name: "dice, memory in pieces", good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 330000 2000" }
+          - { name: "dice that learn, memory in pieces", good: "GUIDED 1", run: "TIGHT=1 CLANG=clang-18 bash test/rooms/guided.sh /tmp/g 1200" }
+          - { name: "rooms and walls", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
+          - { name: "damaged saves", good: "OK: attack", run: "WHAT=2 ATTACK=5 ROOMS=100 bash test/rooms/run.sh 2000" }
+          - { name: "before the first virus", good: "OK: attack", run: "WHAT=9 ATTACK=5 ROOMS=60 bash test/rooms/run.sh 2200" }
+          - { name: "go on, save, pulled out", good: "OK: attack", run: "WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "Linux, internet, shared folder", good: "OK: net", run: "NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
+          - { name: "the new mends: all gone?", good: "K1 0|K2 0|K3 0|K3b 0|K4a 0|K4b 0|T1 0|T2 0|SENIORS7 1|A1a 0|A1b 0|A2 0|B1 0|V1 0|SENIORS8 1", run: "bash test/rooms/keys-seniors.sh; bash test/rooms/calls-seniors.sh" }
+          - { name: "Linux, 10 arrows while it begins", good: "OK: Linux in a room", run: "EARLY=10 bash test/rooms/run.sh 1200 mantle/linux/linux.bin" }
+          - { name: "Linux, 50 arrows while it begins", good: "OK: Linux in a room", run: "EARLY=50 bash test/rooms/run.sh 1200 mantle/linux/linux.bin" }
+          - { name: "Ubuntu, newer network card", good: "OK: net", run: "bash test/rooms/e1000.sh /tmp/u" }
+          - { name: "Golem in a room, UEFI", good: "", run: "sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
+          - { name: "keys of the real Dell", good: "OK: keys", run: "HOLD=1 bash test/rooms/run.sh 900" }
+          - { name: "what rooms may do, newer processor", good: "one step:", run: "WHAT=3 ATTACK=5 CPU=corei7_icelake_u bash test/rooms/run.sh 1500" }
+          - { name: "danger mode", good: "", run: "python3 test/danger.py" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc bochs bochsbios bochs-term seabios vgabios mtools dosfstools fdisk qemu-system-x86 ovmf python3-cryptography python3-pil busybox-static cpio zstd grub-pc-bin file >/dev/null; sudo chmod 666 /dev/kvm || true
+      - name: the test
+        shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}" }
+        run: |
+          # (Bochs without a loudspeaker of the computer's: otherwise it ends with "buffer overflow")
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh
+          # (can this pretend processor wake Mantle after one step? 1 = yes)
+          [[ "$RUN" == *ATTACK=* ]] && sed -i 's/^    if (!checker_run()) {/    show((u8 *)"one step: "); show_number(may(N_STOPS, 27)); show((u8 *)"\\n");\n&/' mantle/making/lie.c
+          set -o pipefail; bash -c "$RUN" 2>&1 | tail -c 60000 | tee /tmp/said; r=${PIPESTATUS[0]}
+          IFS='|'; for g in $GOOD; do grep -aqF "$g" /tmp/said || { echo "MISSING: $g"; r=1; }; done; exit $r

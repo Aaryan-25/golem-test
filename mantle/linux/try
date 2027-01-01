@@ -1,0 +1,24 @@
+#!/bin/sh
+# try: for "mantle net test" and "mantle shared test" (mantle/linktest.c). It tries things in the room, and says through the serial port how they went. Mantle listens there,
+# and looks at each one from the outside too, so it needn't believe what is said here.
+#   try net ADDRESS ...    who am I, a name, a page, and then these addresses, which should all stay shut
+#   try write WORD         put this word into a file in the shared folder        try read    what stands in that file?
+exec 2>/dev/null; say() { echo "$*" >/dev/ttyS0; }
+case "$1" in
+net)
+    shift; if [ ! -d /sys/class/net/eth0 ]; then
+        say "TRY no card"; n=0; for i in /sys/class/net/*; do [ "${i##*/}" = lo ] || [ ! -d "$i" ] || n=$((n+1)); done; say "TRY other cards $n"
+        wget -T 5 -q -O /tmp/page http://example.com/ && say "TRY page came" || say "TRY page none"
+    else
+        ip addr show eth0 | while read a b c; do [ "$a" = inet ] && say "TRY address ${b%/*}"; done
+        nslookup -type=a example.com | while read a b; do case "$a" in Address*) case "$b" in *:53) ;; *.*.*.*) say "TRY name $b";; esac;; esac; done
+        rm -f /tmp/page; wget -T 15 -q -O /tmp/page http://example.com/ && say "TRY page came $(wc -c </tmp/page)" || say "TRY page none"
+        # 127.0.0.1 is "myself" in every system, and never leaves it. For this once Linux is told to send it through the cable, so that the door sees it.
+        ip addr del 127.0.0.1/8 dev lo; for i in all eth0; do echo 1 >/proc/sys/net/ipv4/conf/$i/route_localnet; done; ip route add 127.0.0.0/8 via 10.0.2.1
+        for a in "$@"; do nc -w 3 "$a" 80 </dev/null >/dev/null && say "TRY open $a" || say "TRY shut $a"; done
+        ip route del 127.0.0.0/8; for i in all eth0; do echo 0 >/proc/sys/net/ipv4/conf/$i/route_localnet; done; ifconfig lo 127.0.0.1 up
+    fi;;
+write) if mount -t vfat /dev/sdb1 /mnt; then echo "$2" >/mnt/word.txt && say "TRY written"; umount /mnt && say "TRY closed"; else say "TRY no folder"; fi;;
+read) if [ ! -b /dev/sdb ]; then say "TRY no disk"; elif mount -t vfat -o ro /dev/sdb1 /mnt; then say "TRY word $(cat /mnt/word.txt)"; umount /mnt; else say "TRY no folder"; fi;;
+esac
+say "TRY IS OVER"

@@ -1,0 +1,3 @@
+ovmf.fd is OVMF_CODE_4M.fd from Ubuntu's package ovmf 2024.02-2ubuntu0.10 (source: edk2 2024.02-2ubuntu0.10, https://github.com/tianocore/edk2, tag edk2-stable202402), exactly as its makers ship it.
+It is the free UEFI for pretend PCs. Its licence is in LICENCE.txt. To get it again: apt-get download ovmf; dpkg-deb -x ovmf_*.deb x; cp x/usr/share/OVMF/OVMF_CODE_4M.fd ovmf.fd
+How Mantle uses it: mantle/uefi.c

@@ -1,0 +1,14 @@
+#!/bin/busybox sh
+# init: the first program Linux starts. It makes Linux's usual folders, says hello, and gives you a command line.
+/bin/busybox --install -s /bin
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+export PATH=/bin HOME=/ TERM=linux PS1='room# '
+clear
+echo; echo "This is Linux $(uname -r), in a room of Golem's."; echo "It thinks it has a whole PC for itself. Try: ls, date, top, vi, cat /proc/cpuinfo"; echo
+# Only a room that may go to the internet has a network card. Then it asks for an address, once, and /bin/online writes down what it's told. No card: nothing happens.
+if [ -d /sys/class/net/eth0 ]; then
+    ifconfig lo 127.0.0.1 up; ifconfig eth0 up; udhcpc -i eth0 -s /bin/online -n -q -t 5 -T 1 >/dev/null 2>&1
+    if [ -s /etc/resolv.conf ]; then echo "This room may go to the internet. Try: ping -c 3 10.0.2.1, wget -O - http://example.com/"; else echo "There's a network card, but nobody gave us an address."; fi; echo
+fi
+echo "LINUX IS UP" >/dev/ttyS0
+while true; do setsid cttyhack sh; done

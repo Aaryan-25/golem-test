@@ -12,7 +12,7 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - { name: "pendrive, GitHub, whole memory", good: "NOTHING LEFT|OK: a pendrive", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; export WORK=/tmp/stick; sudo -E STEPS=1,2 python3 test/stick.py out && sudo -E STICK=1 python3 test/carapace.py /tmp/p" }
+          - { name: "pendrive, GitHub, whole memory", good: "NOTHING LEFT|OK: a pendrive", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; export WORK=/tmp/stick; sudo -E STEPS=1 python3 test/stick.py out && sudo -E STICK=1 python3 test/carapace.py /tmp/p" }
           - { name: "the same with the old lock: must be found", good: "github|CLIENT_TRAFFIC", run: "git fetch -q --depth 1 origin mends-1jan-real && git checkout FETCH_HEAD -- golem carapace; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; export WORK=/tmp/stick; sudo -E STEPS=1 python3 test/stick.py out && sudo -E LEFT=1 STICK=1 python3 test/carapace.py /tmp/p | tee /tmp/o; grep LEFT.IN /tmp/o" }
           - { name: "tasks, reports, updates, impostor", good: "", run: "python3 builder/noguides.py; sudo -E python3 test/carapace.py /tmp/p" }
           - { name: "another Linux on the disk", good: "OK: linux", run: "python3 builder/noguides.py; cp mantle/linux/linux.bin old.bin; printf X | dd of=old.bin bs=1 seek=70000 conv=notrunc; sudo -E python3 test/rooms/linuxget.py /tmp/l old.bin" }

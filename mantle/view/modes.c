@@ -180,18 +180,31 @@ u64 picture_mode(u64 mode, u64 keep)
     paint_box(box);
     if (!keep && want != 3) {
         if (want == 4 || want == 6) fill((u8 *)room_at + 0xb8000, 0, 0x8000);
-        else fill((u8 *)extra(X_PICTURE), 0, LAYERS);
+        else fill((u8 *)picture_mem(0), 0, LAYERS);
     }
     picture_all = 1; picture_wall(); return 1;
 }
 // The big modes: numbers 101 to 118 (hex): 640 by 480, 800 by 600, 1024 by 768, each with 8, 16 and 32 bits. 0 = no such mode.
+// Only with the big card: 1280 by 1024 with 8, 16 and 32 bits (107, 11a, 11b), and with 16 and 32 bits 1366 by 768 (the Dell's
+// own
+// screen: 1a0, 1a2) and 1920 by 1080 (190, 192). The first twelve numbers are agreed on by all makers. For the last four there's
+// no agreement: a system reads from the list what there is.
 // big_wide, big_high, big_bits: what it is.
-u8 big_numbers[9] = { 0x01, 0x03, 0x05, 0x11, 0x14, 0x17, 0x12, 0x15, 0x18 };
+enum { BIG_OLD = 9, BIG_ALL = 16 };
+u8 big_numbers[16] = { 0x01, 0x03, 0x05, 0x11, 0x14, 0x17, 0x12, 0x15, 0x18, 0x07, 0x1a, 0x1b, 0xa0, 0xa2, 0x90, 0x92 };
+// big_many_: how many of them this room's card has.
+u64 big_many_() { if (extra_more()) return BIG_ALL; return BIG_OLD; }
 u64 big_wide, big_high, big_bits;
 // big_mode: how wide, how high and how many colours big mode number so and so has. 0 = there's none.
 u64 big_mode(u64 n)
 {
-    for (u64 i = 0; i < 9; i++) if (n == 256 + (u64)big_numbers[i]) {
+    for (u64 i = 0; i < big_many_(); i++) if (n == 256 + (u64)big_numbers[i]) {
+        if (i >= BIG_OLD) {
+            big_wide = 1280; big_high = 1024; big_bits = 8 << (i - BIG_OLD);
+            if (i > 11) { big_wide = 1366; big_high = 768; big_bits = 16 << i % 2; }
+            if (i > 13) { big_wide = 1920; big_high = 1080; }
+            return 1;
+        }
         big_wide = 640; big_high = 480;
         if (i % 3 == 1) {
             big_wide = 800; big_high = 600;
@@ -203,14 +216,20 @@ u64 big_mode(u64 n)
     }
     return 0;
 }
+// big_line: how many bytes from line to line: round by 8, for programs that write 8 at once. (Only 1366 dots of 16 bits aren't
+// that already.)
+u64 big_line() { return (big_wide * big_bits / 8 + 7) / 8 * 8; }
+// picture_empty: a new big picture is on: all black. (The whole old card, as ever. Of the big one only what this picture shows:
+// 16 MB each time would take a slow PC a while.)
+void picture_empty(u64 size) { if (size < PICTURE_MEMORY) size = PICTURE_MEMORY; fill((u8 *)picture_mem(0), 0, size); }
 // picture_big: switch to one of the big pictures.
 u64 picture_big(u64 n, u64 keep)
 {
     if (!big_mode(n) || may_not_draw()) return 0;
     picture_mode(0x13, 1);
-    if (!keep) fill((u8 *)extra(X_PICTURE), 0, PICTURE_MEMORY);
+    if (!keep) picture_empty(big_line() * big_high);
     card_big_put(V_BIG, n); card_big_put(V_WIDE, big_wide); card_big_put(V_HIGH, big_high);
-    card_big_put(V_BITS, big_bits); card_big_put(V_LINE, big_wide * big_bits / 8);
+    card_big_put(V_BITS, big_bits); card_big_put(V_LINE, big_line());
     card_big_put(V_FROM, 0); card_big_put(V_BANK, 0);
     picture_wall(); return 1;
 }

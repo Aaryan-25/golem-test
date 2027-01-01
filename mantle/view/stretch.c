@@ -14,7 +14,7 @@
 u64 *stretch_x; u64 *stretch_y; u8 *stretch_new; u8 *stretch_raw; u8 *stretch_rows;
 u64 stretch_has[2];                                        // which lines of the room's picture lie ready in stretch_rows
 u64 stretch_wide, stretch_high;                            // so big it is on our screen
-enum { RAW_ROOM = 12288, NEW_ROOM = 1032, NO_LINE = 99999 };
+enum { RAW_ROOM = 12288, NEW_ROOM = 1208, NO_LINE = 99999 };
 // stretch_end: give the memory back, wiped: it held a bit of what the room showed.
 void stretch_end()
 {

@@ -161,7 +161,7 @@ u64 tries_test()
     // 5. The edges: where two pages meet, waiting times, and strange numbers.
     try_part((u8 *)"  AT THE EDGES");
     if (try_make(TRY_EDGE, 0)) {
-        edge_says = 1; try_run(1000); edge_says = 0; u8 *m = (u8 *)room_at; show((u8 *)"DIAG end "); show_number(try_ended()); show((u8 *)" ended "); show_number(ended); show((u8 *)" said "); show_number(said_size); show((u8 *)" mem "); show_hex(get32(room_at + 0x30ffc), 8); show((u8 *)" "); show_hex(get32(room_at + 0x31000), 8); show((u8 *)" "); show_hex(get32(room_at + 0x32000), 8); show((u8 *)"\n");
+        try_run(1000); u8 *m = (u8 *)room_at;
         try_says(try_ended() && m[0x30ffe] == 'g' && get32(room_at + 0x31000) == 0 && get16(room_at + 0x32000) == 0x656c
             && get16(room_at + 0x32002) == 0 && said_size == 4 && same_bytes(said, (u8 *)"gole", 4),
             (u8 *)"bytes from a port onto two pages, and back out: each one where it belongs");

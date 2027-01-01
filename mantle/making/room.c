@@ -74,14 +74,12 @@ u64 room_place(u64 x)
 // is written: that one could change the room's tree of pages.)
 // many_bytes: "send all of this to a port", or fetch: one piece each
 // time. The order is only over when the count is at 0. 0 = there's no memory where it points.
-u64 edge_says;
 u64 many_bytes(u64 port, u64 bytes, u64 more)
 {
     u64 in_ = more >> 3 & 1; u64 again = more >> 5 & 1; u64 mask = 0xffffffffffffffff;
     u64 kind = noted(0x440e) >> 7 & 7;
     if (kind == 0) mask = 0xffff;
     if (kind == 1) mask = 0xffffffff;
-    if (edge_says) { show((u8 *)"DIAG port "); show_hex(port, 4); show((u8 *)" more "); show_hex(more, 8); show((u8 *)" info "); show_hex(noted(0x440e), 8); show((u8 *)" linear "); show_hex(noted(0x640a), 8); show((u8 *)" di "); show_hex(get64(boxes + 56), 8); show((u8 *)" si "); show_hex(get64(boxes + 48), 8); show((u8 *)" cx "); show_hex(get64(boxes + 8), 8); show((u8 *)" basic "); show_hex(inside(N_ROOMS), 16); show((u8 *)"\n"); }
     u64 n = get64(boxes + 8); if (again && !(n & mask)) { step_over(); return 1; }
     u64 at = noted(0x640a); u64 v = 0; u64 where[8];
     // May the program touch this place at all? The processor stops the room before it asks that itself. So it's asked here: or an

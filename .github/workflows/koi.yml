@@ -1,0 +1,27 @@
+# koi.yml: tries the branch koi of Golem 6: builds it, lets Golem's own compiler build it, and takes photos on a pretend PC.
+name: Koi
+on: { push: { branches: [koi] } }
+permissions: { contents: read }
+jobs:
+  koi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo rm -f /var/lib/man-db/auto-update; sudo apt-get update -qq && sudo apt-get install -y -qq clang lld mtools dosfstools fdisk qemu-system-x86 qemu-system-modules-spice ovmf python3-cryptography python3-pil >/dev/null; sudo chmod 666 /dev/kvm || true
+      - run: python3 builder/tidy.py --look
+      - run: sh builder/build.sh out
+      - name: Golem's own compiler builds all six
+        run: python3 test/compiler.py
+      - name: photos on black, then on white
+        run: |
+          sed -i 's/"host,+vmx"/"max"/' test/look.py
+          sed -i 's/little-fish koi | as-it-fits |/little-fish koi | koi |/' lantern/sets/list.c
+          sh builder/build.sh black >/dev/null; sed -i 's/shadow paper | shadow |/shadow paper | paper |/' lantern/sets/list.c; sh builder/build.sh white >/dev/null
+          S="w:45 p:start k:down w:1 k:down w:6 p:koi1 w:2 p:koi2 w:3 p:koi3"
+          F="t:feel w:1 k:spc t:happy w:1 k:ret w:5 p:happy w:3 p:after k:esc w:1 k:up w:2 p:pig k:down w:4 p:back"
+          mkdir -p photos; for c in black white; do FAST=1 python3 test/look.py $c/golem6.img $S $F; for p in /tmp/look/*.png; do mv $p photos/$c-$(basename $p); done; done
+          dd if=/tmp/look/i.img of=part bs=1M skip=1 status=none; MTOOLS_SKIP_CHECK=1 mcopy -n -i part ::/lantern/speed.txt photos/speed.txt || true; cat photos/speed.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: photos, path: photos, retention-days: 1 }

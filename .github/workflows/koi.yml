@@ -17,9 +17,10 @@ jobs:
         run: |
           sed -i 's/"host,+vmx"/"max"/' test/look.py
           sed -i 's/little-fish koi | as-it-fits |/little-fish koi | koi |/' lantern/sets/list.c
+          sed -i 's/| eye pig matsya | eye |/| eye pig matsya | matsya |/' lantern/sets/list.c; grep -c 'matsya | matsya |' lantern/sets/list.c
           sh builder/build.sh black >/dev/null; sed -i 's/shadow paper | shadow |/shadow paper | paper |/' lantern/sets/list.c; sh builder/build.sh white >/dev/null
-          S="w:45 p:start k:down w:1 k:down w:6 p:koi1 w:2 p:koi2 w:3 p:koi3"
-          F="t:feel w:1 k:spc t:happy w:1 k:ret w:5 p:happy w:3 p:after k:esc w:1 k:up w:2 p:pig k:down w:4 p:back"
+          S="w:45 p:pond1 w:3 p:pond2 w:4 p:pond3 k:f5 w:1 p:ring1 w:2 p:ring2"
+          F="w:5 p:before t:needle w:1 k:ret w:5 p:needle t:lantern k:ret w:3 p:back k:ret w:3 p:menu k:esc w:3 p:home k:up w:2 p:pig k:down w:4 p:again"
           mkdir -p photos; for c in black white; do FAST=1 python3 test/look.py $c/golem6.img $S $F; for p in /tmp/look/*.png; do mv $p photos/$c-$(basename $p); done; done
           dd if=/tmp/look/i.img of=part bs=1M skip=1 status=none; MTOOLS_SKIP_CHECK=1 mcopy -n -i part ::/lantern/speed.txt photos/speed.txt || true; cat photos/speed.txt || true
       - if: always()

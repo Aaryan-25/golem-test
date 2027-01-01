@@ -97,7 +97,14 @@ The touchpad and a mouse work in Lantern. There **the pointer is the lantern its
 Matsya is the first avatar of Vishnu, and here the face of your AI. He swims beside SIMPLE TRICK and everything behind it, free, without a circle. He breathes, blinks, and looks at your lantern, or at what you type. The light on him comes from the lantern too, and the wind takes some of his dots with it, as it does with the sand.
 **He has three forms:** half a man and half a fish, the horned fish, and the little fish with two big eyes that look at you. When a feeling needs another form, he falls into sand and comes together anew. **(not tried)** on the Dell.
 
-**And one more, if you choose it:** SETTINGS, LOOK, MATSYA, "Form": koi. Then he is a carp of ink, seen from above. He swims his rounds, his veils leave ink in the water, and the ink whirls, spreads and is gone. He stays a koi for every feeling: glad or determined he's quick, sad or asleep he's slow, growing he begins small, and at the farewell he dives. **(not tried)** on the Dell.
+**And one more, if you choose it:** SETTINGS, LOOK, MATSYA, "Form": koi. Then the whole screen is a pond, and he is a carp of ink in it, seen from above.
+- **He swims everywhere,** also under your words, and comes back to his place at the right. His fins leave ink in the water: it whirls, spreads, and is gone.
+- **He has friends:** smaller koi, each with its own spots. They come after him.
+- **Lotus leaves** lie at the edges. The fish swim under them and push them a little.
+- **Press a key,** and a ring runs over the water from where you are. Ink and leaves move aside, his friends scatter, and he comes to look.
+- **What he feels** you see in how he swims: glad or determined he's quick, sad or asleep he's slow, growing he begins small, and at the farewell he dives. With a sign around him, too: rings of sound for a warning, an open book when there's an answer. He stays a koi for every feeling.
+
+How much of it there is: SETTINGS, LOOK, KOI (chapter 3). The pond is there when you're on SIMPLE TRICK, and behind it. **(not tried)** on the Dell.
 
 | He feels | What you see | It comes by itself when |
 |---|---|---|

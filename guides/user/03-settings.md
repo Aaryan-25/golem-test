@@ -225,6 +225,20 @@ How he looks, and which feeling comes when. What each feeling looks like: chapte
 The feelings: nothing, greeting, plea, happy, growing, warning, determined, angry, victory, teaching, sad, sleep, farewell.
 **If he moves in jerks:** a smaller size is less work for the laptop. **If he disturbs you:** MOVEMENT still, or the picture none.
 
+### KOI
+
+The pond that Matsya swims in when his form is koi (MATSYA, Form). In any other form this page changes nothing.
+
+| Row | It can be | As it came | What it means |
+|---|---|---|---|
+| Where he swims | everywhere, corner | everywhere | Everywhere: the whole screen is his water, and he swims under your words. Corner: he stays at the right. |
+| Friends | 0 to 6 | 3 | So many smaller koi swim with him. Fewer are less work for the laptop. |
+| Leaves | none, few, many | few | Lotus leaves of ink, at the edges of the pond. |
+| Ink in the water | automatic, fine, coarse, off | automatic | What their fins leave behind. Coarse is a quarter of the work. Automatic: fine, as long as this laptop is quick enough. |
+| Rings | off, on | on | Press a key, and a ring runs over the water. |
+
+**If Lantern gets slow with it:** first fewer friends (that helps most), then the leaves, then coarse ink.
+
 ### CRT
 
 | Row | It can be | As it came | What it means |

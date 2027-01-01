@@ -3,7 +3,7 @@
 True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 31
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-7 scripts, 68 pieces.
+7 scripts, 69 pieces.
 
 ## `lantern/sets/board.c`
 
@@ -82,14 +82,14 @@ WHICH settings there are, stands in one list: lantern/sets/list.c. Here it is re
 - **It uses:** `golem/tools.c` (`add`, `add_number`, `copy`, `is_number` and 1 more); `lantern/menu/menu.c` (`line_after`, `word_here`)
 - **Used by:** `lantern/sets/use.c` (`look_file`, `look_value`, `one_word`); `lantern/sets/taken.c` (`one_word`, `put_text`); `lantern/box/answer.c` (`put_text`); `lantern/box/find.c` (`put_text`); `lantern/eye/gaze.c` (`put_text`); `lantern/eye/ring.c` (`put_text`); `lantern/pages/air.c` (`put_text`); `lantern/pages/blue.c` (`put_text`); `lantern/pages/spider.c` (`put_text`); and 8 other scripts
 - **On the pendrive:** `lantern\look-`
-- **It keeps:** `look_face`, `look_motion`, `look_lamp`, `look_grains`, `look_rest`, `look_idle`, `look_drift`, `look_dust`, `look_speed`, `look_ring`, `look_mark`; `look_online`, `look_eye_words`, `look_eye_names`, `look_eye_photos` (white when online; the words and names of the eye); `look_form`, `look_him_size`, `look_him_place`, `look_him_speed`, `look_him_ring`, `look_him_feels`, `feel_when`; `look_pig_speed`, `look_pig_ring` (the pig: how quickly it dances, and with the ring or without); `tell_updates`, `tell_internet`, `tell_failures`, `tell_battery` (what the spider comes for); `spider_long`, `leg_may`, `leg_talks` (how long it stays (thousandths of a second); the one leg, its words); `list_rows`, `list_says`, `answer_there`, `answer_long` (the text box: its list, the explanation, the answer and its time); `bar_may`, `older_most`, `keys_known` (what it may run; how many old lines; when the line of keys goes); `nets_shown`, `sleep_minutes` (the page WI-FI; and sleep after so many minutes (0 = never)); `motion` (0 still, 1 light, 2 full: what "automatic" comes down to)
+- **It keeps:** `look_face`, `look_motion`, `look_lamp`, `look_grains`, `look_rest`, `look_idle`, `look_drift`, `look_dust`, `look_speed`, `look_ring`, `look_mark`; `look_online`, `look_eye_words`, `look_eye_names`, `look_eye_photos` (white when online; the words and names of the eye); `look_form`, `look_him_size`, `look_him_place`, `look_him_speed`, `look_him_ring`, `look_him_feels`, `feel_when`; `look_koi_where`, `look_koi_friends`, `look_koi_leaves`, `look_koi_ink`, `look_koi_rings`; `look_pig_speed`, `look_pig_ring` (the pig: how quickly it dances, and with the ring or without); `tell_updates`, `tell_internet`, `tell_failures`, `tell_battery` (what the spider comes for); `spider_long`, `leg_may`, `leg_talks` (how long it stays (thousandths of a second); the one leg, its words); `list_rows`, `list_says`, `answer_there`, `answer_long` (the text box: its list, the explanation, the answer and its time); `bar_may`, `older_most`, `keys_known` (what it may run; how many old lines; when the line of keys goes); `nets_shown`, `sleep_minutes` (the page WI-FI; and sleep after so many minutes (0 = never)); `motion` (0 still, 1 light, 2 full: what "automatic" comes down to)
 
 | Piece | Line | What it does |
 |---|---|---|
-| `look_file` | 29 | the file in which Lantern kept its look before lantern.txt had it all. |
-| `look_value` | 38 | the number behind this name in the file, or "else_". |
-| `one_word` | 53 | copy the word that begins here; the answer: the place behind it and its spaces. |
-| `put_text` | 67 | copy a text, but at most so many letters. |
+| `look_file` | 32 | the file in which Lantern kept its look before lantern.txt had it all. |
+| `look_value` | 41 | the number behind this name in the file, or "else_". |
+| `one_word` | 56 | copy the word that begins here; the answer: the place behind it and its spaces. |
+| `put_text` | 70 | copy a text, but at most so many letters. |
 
 ## `lantern/sets/list.c`
 
@@ -132,9 +132,10 @@ row NAME | KEY | KIND | VALUES | AS IT CAME | WHAT IT MEANS | WHERE | COMMAND
 | `tab_name` | 30 | the words on top. |
 | `sets_pc` | 42 | the tab PC: what belongs to the laptop itself. |
 | `sets_him` | 86 | the page MATSYA: how he looks, and what he feels when something happens (lantern/avatar/matsya.c). |
-| `sets_look` | 107 | the tab LOOK: how Lantern looks and moves. |
-| `sets_alerts` | 157 | the tab ALERTS: when the spider comes. |
-| `sets_box` | 172 | the tab BOX: the text box. |
+| `sets_koi` | 107 | the page KOI: the pond he swims in when his form is koi (lantern/avatar/pond.c). |
+| `sets_look` | 117 | the tab LOOK: how Lantern looks and moves. |
+| `sets_alerts` | 168 | the tab ALERTS: when the spider comes. |
+| `sets_box` | 183 | the tab BOX: the text box. |
 
 ## `lantern/sets/more.c`
 
@@ -200,13 +201,13 @@ making the settings real, and writing the two files
 | Piece | Line | What it does |
 |---|---|---|
 | `look_use` | 8 | hand every number to the piece of Lantern that works with it. (By its key. A new setting of Lantern's own gets a line here.) |
-| `opt_line` | 75 | one setting as a line of lantern.txt, with all it can be behind it, as a help. |
-| `config_write` | 89 | write lantern.txt: all lines as they are, only the ones with "set" as things are now. A setting that has no line gets one at the end. |
-| `golem_write` | 123 | the same for Golem's settings, in golem\\settings.txt. Golem reads it when Lantern calls it or closes. |
-| `look_save` | 134 | write the settings now. |
-| `look_keep` | 138 | write what you changed in SETTINGS, once, when you leave the page (or Lantern closes). Not at every key: that's slow, and wears the pendrive. |
-| `set_put` | 145 | give the setting with this key a value, from somewhere else in Lantern (the command flip). |
-| `look_older` | 147 | a setting out of the file with numbers that Lantern 24 and older had. |
-| `golem_read` | 153 | Golem's settings: only the lines that the file has; the others are as they came. Asked again whenever SETTINGS opens, because a command can change them too (crt on). |
-| `look_load` | 165 | read the settings. First everything is as it came; then the lines of the two files count. A name or word that Lantern doesn't know is told, and left as it was. |
-| `rest_after` | 211 | after how many pictures without a key the sand comes to rest. |
+| `opt_line` | 79 | one setting as a line of lantern.txt, with all it can be behind it, as a help. |
+| `config_write` | 93 | write lantern.txt: all lines as they are, only the ones with "set" as things are now. A setting that has no line gets one at the end. |
+| `golem_write` | 127 | the same for Golem's settings, in golem\\settings.txt. Golem reads it when Lantern calls it or closes. |
+| `look_save` | 138 | write the settings now. |
+| `look_keep` | 142 | write what you changed in SETTINGS, once, when you leave the page (or Lantern closes). Not at every key: that's slow, and wears the pendrive. |
+| `set_put` | 149 | give the setting with this key a value, from somewhere else in Lantern (the command flip). |
+| `look_older` | 151 | a setting out of the file with numbers that Lantern 24 and older had. |
+| `golem_read` | 157 | Golem's settings: only the lines that the file has; the others are as they came. Asked again whenever SETTINGS opens, because a command can change them too (crt on). |
+| `look_load` | 169 | read the settings. First everything is as it came; then the lines of the two files count. A name or word that Lantern doesn't know is told, and left as it was. |
+| `rest_after` | 215 | after how many pictures without a key the sand comes to rest. |

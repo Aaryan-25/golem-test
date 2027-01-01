@@ -15,6 +15,9 @@
 //   fish.c     the little fish
 //   horned.c   the horned fish
 //   koi.c      the koi: a carp of ink, seen from above
+//   water.c    the water he swims in, and the ink in it
+//   leaves.c   the lotus leaves at its edges
+//   pond.c     the pond: where he and his friends swim, and the rings when you press a key
 //   things.c   water, bubbles, Manu's hands, the pot, the boat, the snake, the books
 //   matsya.c   this one: the scene for each feeling, going from one to the next, and showing him
 //
@@ -164,22 +167,27 @@ void scene_fish(u64 t)
     horned_fish(0); brush_at(nose_x, nose_y, 0, 256); if (feeling == FEEL_WARNING) sounds(0, 0, t); bubbles(0, 0, 4);
     if (feeling == FEEL_SAD) { put_him(0, 0, 0, 256); bubble(0 - 160 * 16, 0 - 20 * 16 - t % 2600 / 2, 50); }
 }
-// scene_koi: the koi goes his rounds. What he feels, you see in how he swims, and in the water.
+u64 him_home;                                              // where he usually stands, in dots from the left of the pond
+// scene_koi: the pond, from its ground up: rings and stems, his friends, he himself, the leaves, and the ink between all of it.
 void scene_koi(u64 t)
 {
-    u64 size = 256; u64 y = part(am[RISE], 2); u64 often = 5200; koi_way();
-    if (feeling == FEEL_PLEA) size = 190;
-    if (feeling == FEEL_GROWING) size = 70 + after(t, 600, 6500) * 186 / 256;
-    if (feeling == FEEL_FAREWELL) size = 256 - after(t, 1800, 3400) * 226 / 256;      // he dives: smaller and smaller
-    if (feeling == FEEL_ANGRY && t > 700 && t < 1300) y = y + (mix_up(him_clock / 30) & 63);
-    if (feeling == FEEL_HAPPY || feeling == FEEL_GREETING || feeling == FEEL_WARNING) often = 1500;
-    if (feeling == FEEL_SLEEP) often = 9000;
-    put_him(0, 0, 0, 256); koi_rings(often);               // (the rings lie under him)
-    if (feeling == FEEL_VICTORY || (feeling == FEEL_ANGRY && t > 900)) rays(0, 0, 900, 700, 30);
+    u64 was = pond_clock; pond_moves(him_home, MIDDLE); u64 ms = him_clock - was; if (ms > 100) ms = 100;
+    if (look_koi_ink == 3) ms = 0;                         // (no ink: then nobody leaves any)
+    u64 size = fish_size(0); u64 often = 7000;
+    if (feeling == FEEL_PLEA) size = size * 3 / 4;
+    if (feeling == FEEL_GROWING) size = size * (80 + after(t, 600, 6500) * 176 / 256) >> 8;
+    if (feeling == FEEL_FAREWELL) size = size * (256 - after(t, 1800, 3400) * 220 / 256) >> 8;       // he dives
+    if (feeling == FEEL_HAPPY || feeling == FEEL_GREETING) often = 1300;
+    // now and then his nose touches the water
+    if (him_clock / often != was / often && motion) ripple_new(down(fish_x[0], 8), down(fish_y[0], 8), RING_NOSE);
+    rings_show(); if (leaf_many) stems();
+    put_him(0, 0, 0, 256); if (feeling == FEEL_VICTORY || (feeling == FEEL_ANGRY && t > 900)) rays(0, 0, 900, 700, 30);
     if (feeling == FEEL_TEACHING) { put_him(0, 0, 0, 150); scripture(0, 0); }         // he swims around the open book
-    put_him(0, y, 0, size); koi();
+    pond_friends(ms); koi_takes(fish_x, fish_y, size, fish_beat[0]); koi(ms * (24 + am[SWIM] / 5));
+    u64 x = nose_x; u64 y = nose_y;
+    leaves(); if (look_koi_ink != 3) water_show();
     if (feeling == FEEL_WARNING) { put_him(0, 0, 0, 256); sounds(0, 0, t); }
-    if (feeling == FEEL_SLEEP) { u64 x = nose_x; u64 b = nose_y; brush_at(x, b, 0, 256); sleepy(0, 0); }
+    if (feeling == FEEL_SLEEP) { brush_at(x, y, 0, 256); sleepy(0, 0); }
 }
 // scene: paint him, with everything around him, onto a clean sheet.
 void scene()
@@ -198,7 +206,7 @@ void matsya_time(u64 ms, u64 to_x, u64 to_y)
 {
     u64 fast = ms; if (look_him_speed == 0) fast = ms * 2 / 3; if (look_him_speed == 2) fast = ms * 3 / 2;
     him_clock = him_clock + fast; feel_clock = feel_clock + fast; swim_clock = swim_clock + fast * am[SWIM] / 256;
-    spin_clock = spin_clock + fast * am[SPIN] / 256; koi_clock = koi_clock + fast * (100 + am[SWIM] / 2) / 256;
+    spin_clock = spin_clock + fast * am[SPIN] / 256;
     if (next_feeling) {                                    // he falls into sand, and is somebody else when he comes back
         u64 less_ = ms * 256 / 420; if (apart > less_) apart = apart - less_;
         else {
@@ -243,6 +251,7 @@ void matsya_sees(u64 online, u64 alone)
 // one that was meant for you waits.
 void matsya_away(u64 ms)
 {
+    apart = 0;                                             // (when you come, he forms anew)
     if (next_feeling) { feeling = next_feeling - 1; next_feeling = 0; feel_clock = 0; }
     if (him_waits) return;
     feel_clock = feel_clock + ms; u64 long_ = feel_long(feeling);
@@ -254,9 +263,14 @@ void matsya_away(u64 ms)
 u64 matsya_start(u64 mx, u64 my)
 {
     if (!brush_start()) return 0;
-    if (look_form == FORM_KOI) water_start();
-    // (the sheet reaches to the right edge of the screen, or as far to the left of it as he stands nearer)
-    sheet_x = mx + 308 - SHEET_WIDE; him_mid = mx - sheet_x; sheet_y = my + 12 - MIDDLE; if (sheet_y >> 63) sheet_y = 0;
+    pond_on = look_form == FORM_KOI; sheet_wide = 736; sheet_high = 640;
+    if (pond_on) {                                         // the koi: the sheet is the whole picture
+        sheet_wide = fine_wide; sheet_high = fine_high; sheet_x = 0; sheet_y = 0; him_mid = mx; him_home = mx;
+        if (!pond_start(mx, my)) return 0;
+    } else {
+        // (the sheet reaches to the right edge of the screen, or as far to the left of it as he stands nearer)
+        sheet_x = mx + 308 - sheet_wide; him_mid = mx - sheet_x; sheet_y = my + 12 - MIDDLE; if (sheet_y >> 63) sheet_y = 0;
+    }
     if (!am[SWIM]) { feel_wants(feeling); for (u64 i = 0; i < PARTS; i++) am[i] = want[i]; }
     return 1;
 }

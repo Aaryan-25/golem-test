@@ -3,7 +3,7 @@
 True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 31
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-9 scripts, 103 pieces.
+12 scripts, 134 pieces.
 
 ## `lantern/avatar/brush.c`
 
@@ -21,28 +21,28 @@ THE NUMBERS. Places are counted in 16ths of a dot, from the middle of the thing 
 
 - **In:** Lantern
 - **It uses:** `lantern/look/sums.c` (`down`, `mix_up`, `part`, `root_of` and 2 more); `golem/tools.c` (`get64`, `take`); `lantern/look/ground.c` (`cosine`, `sine`); `lantern/avatar/koi.c` (`koi_skin`); `lantern/look/blow.c` (`blown`)
-- **Used by:** `lantern/avatar/horned.c` (`ball_at`, `brush_at`, `from_here`, `knot` and 5 more); `lantern/avatar/man.c` (`ball_at`, `brush_at`, `from_here`, `knot` and 5 more); `lantern/avatar/fish.c` (`ball_at`, `from_here`, `knot`, `knot_fine` and 4 more); `lantern/avatar/koi.c` (`ball_at`, `blot`, `from_here`, `knot_fine` and 4 more); `lantern/avatar/things.c` (`ball_at`, `from_here`, `knot`, `knot_fine` and 4 more); `lantern/avatar/matsya.c` (`brush_at`, `brush_start`, `out_x`, `out_y` and 1 more); `lantern/eye/gaze.c` (`light_from`, `sheet_show`)
-- **It keeps:** `harder` (from soft grey to an engraving: dark gets black, light gets white); `sheet` (the picture of him, before it becomes black and white); `sheet_x`, `sheet_y` (where its upper left corner lies on the screen); `at_x`, `at_y`, `at_turn`, `at_size` (the place, the turn (4096 = all round) and the size (256 = usual)); `at_cos`, `at_sin`; `knot_x`, `knot_y`, `knot_w`, `knots` (the places you put down, and how wide it is there (half of it)); `light_x`, `light_y` (which way the light comes from (256 long)); `round_`, `shape_` (how far a round thing stands out, for each distance from its middle); `tone` (how bright the thing itself is, 0 to 255); `iris_x`, `iris_y`, `iris_r` (the iris of the eye that is painted now (in 16ths, on the sheet)); `pattern_from` (the pattern moves along by this much (hair in the water, folds))
+- **Used by:** `lantern/avatar/koi.c` (`ball_at`, `blot`, `brush_at`, `from_here` and 6 more); `lantern/avatar/horned.c` (`ball_at`, `brush_at`, `from_here`, `knot` and 5 more); `lantern/avatar/man.c` (`ball_at`, `brush_at`, `from_here`, `knot` and 5 more); `lantern/avatar/fish.c` (`ball_at`, `from_here`, `knot`, `knot_fine` and 4 more); `lantern/avatar/things.c` (`ball_at`, `from_here`, `knot`, `knot_fine` and 4 more); `lantern/avatar/matsya.c` (`brush_at`, `brush_start`, `out_x`, `out_y` and 1 more); `lantern/avatar/leaves.c` (`brush_at`, `from_here`, `knot_fine`, `thread`); `lantern/eye/gaze.c` (`light_from`, `sheet_show`); `lantern/avatar/pond.c` (`blot`)
+- **It keeps:** `sheet_wide`, `sheet_high` (how big the sheet is, in dots. For the pond: as big as the picture); `pond_on` (1 = the sheet is the pond: it lies under your words (pond.c)); `harder` (from soft grey to an engraving: dark gets black, light gets white); `sheet` (the picture of him, before it becomes black and white); `sheet_x`, `sheet_y` (where its upper left corner lies on the screen); `at_x`, `at_y`, `at_turn`, `at_size` (the place, the turn (4096 = all round) and the size (256 = usual)); `at_cos`, `at_sin`; `knot_x`, `knot_y`, `knot_w`, `knots` (the places you put down, and how wide it is there (half of it)); `light_x`, `light_y` (which way the light comes from (256 long)); `round_`, `shape_` (how far a round thing stands out, for each distance from its middle); `tone` (how bright the thing itself is, 0 to 255); `iris_x`, `iris_y`, `iris_r` (the iris of the eye that is painted now (in 16ths, on the sheet)); `pattern_from` (the pattern moves along by this much (hair in the water, folds))
 
 | Piece | Line | What it does |
 |---|---|---|
-| `brush_start` | 36 | the memory for the sheet, once. 0 = there isn't enough. |
-| `sheet_clean` | 49 | nothing is on the sheet any more. |
-| `brush_at` | 51 | from now on the middle is here (in 16ths of a dot on the sheet), turned so far, and so big. |
-| `out_x` | 57 | where a place of the thing lies on the sheet. |
-| `out_y` | 59 | the same from top to bottom. |
-| `light_from` | 61 | the light comes from there (in dots on the sheet), seen from the middle of the sheet. |
-| `from_here` | 69 | a new line begins. |
-| `knot_fine` | 71 | one place of the line, in 16ths of a dot. |
-| `knot` | 78 | the same, in whole dots. |
-| `through` | 81 | a number on the soft curve through b and c; a comes before them, d behind. t: how far from b to c, of 256. |
-| `heading` | 87 | which way the same curve goes there: how much the number grows. |
-| `blot` | 92 | one dot of the sheet. |
-| `pattern` | 101 | what the thing is made of, at this place. "along": how far along the line, counted in 256ths of its own half width, so a pattern gets smaller where the line gets thinner. "side": -256 to 256 across. "l": the light there. The answer: how bright. |
-| `paint` | 146 | paint the line through all places. kind: what it's made of. edge: how thick its black outline is, in 16ths of a dot. |
-| `ball_at` | 207 | a round thing. kind: SKIN is plain and round, LINE is flat. |
-| `thread` | 222 | a thin line through the places, in one brightness. |
-| `sheet_show` | 226 | put the sheet into the picture, in pure black and pure white. On white paper his light parts stay white, and he isn't turned into a negative: there every dot of the picture means the opposite (set_shades, lantern/look/pixels.c). |
+| `brush_start` | 38 | the memory for the sheet, once. 0 = there isn't enough. |
+| `sheet_clean` | 52 | nothing is on the sheet any more. |
+| `brush_at` | 54 | from now on the middle is here (in 16ths of a dot on the sheet), turned so far, and so big. |
+| `out_x` | 60 | where a place of the thing lies on the sheet. |
+| `out_y` | 62 | the same from top to bottom. |
+| `light_from` | 64 | the light comes from there (in dots on the sheet), seen from the middle of the sheet. |
+| `from_here` | 72 | a new line begins. |
+| `knot_fine` | 74 | one place of the line, in 16ths of a dot. |
+| `knot` | 81 | the same, in whole dots. |
+| `through` | 84 | a number on the soft curve through b and c; a comes before them, d behind. t: how far from b to c, of 256. |
+| `heading` | 90 | which way the same curve goes there: how much the number grows. |
+| `blot` | 95 | one dot of the sheet. |
+| `pattern` | 104 | what the thing is made of, at this place. "along": how far along the line, counted in 256ths of its own half width, so a pattern gets smaller where the line gets thinner. "side": -256 to 256 across. "l": the light there. The answer: how bright. |
+| `paint` | 149 | paint the line through all places. kind: what it's made of. edge: how thick its black outline is, in 16ths of a dot. |
+| `ball_at` | 210 | a round thing. kind: SKIN is plain and round, LINE is flat. |
+| `thread` | 225 | a thin line through the places, in one brightness. |
+| `sheet_show` | 229 | put the sheet into the picture, in pure black and pure white. On white paper his light parts stay white, and he isn't turned into a negative: there every dot of the picture means the opposite (set_shades, lantern/look/pixels.c). |
 
 ## `lantern/avatar/fish.c`
 
@@ -91,35 +91,55 @@ Matsya as a koi: a carp of ink, seen from above, as you see one in a pond
 
 His words, 1 Jan 2027: "For golem6, lets have from this nothuman.be, fish", and: "This is for matsya". On that page koi of ink swim under the words. This is only the idea of it: the fish, his way and his spots are our own.
 
-HOW HE SWIMS. He goes round and round, on a circle that is never quite the same. His body isn't bent by hand: his nose is on the way, and every place behind it points where the nose pointed a moment ago. So he follows himself round each bend, as a real fish does. On top of that a wave runs through him, small at the head and big at the tail.
+HIS BODY is twelve places in a row. The first is his nose. Each of the others is pulled along by the one before it (fish_follows, lantern/avatar/pond.c), so he bends by himself when he turns, as a real fish does. On top of that a wave runs through him, small at the head and big at the tail.
 
-HE IS INK IN WATER (his words: "Have that water ink feel"). Three things make it:
+HE IS INK IN WATER (his words: "Have that water ink feel"):
 
 ```
   the spots   aren't round stamps: near each other they run together, and their edges bleed into the white
-  the fins    are veils: towards their ends more and more dots are missing
-  the water   around him is a small sheet of its own. His fins leave ink in it, and then the ink does what it does in real
-              water: it's carried along in slow whirls, spreads, gets thinner, and is gone
+  the fins    are veils: towards their ends more and more dots are missing, and ink gets into the water there
+              (lantern/avatar/water.c)
 ```
 
+His friends are painted by the same lines. Only their size and their spots are others.
+
 - **In:** Lantern
-- **It uses:** `lantern/avatar/brush.c` (`ball_at`, `blot`, `from_here`, `knot_fine` and 4 more); `lantern/look/sums.c` (`down`, `part`, `root_of`, `size_` and 1 more); `lantern/look/ground.c` (`cosine`, `own_number`, `sine`); `golem/tools.c` (`give`, `take`)
-- **Used by:** `lantern/avatar/matsya.c` (`koi`, `koi_rings`, `koi_way`, `water_start`); `lantern/avatar/brush.c` (`koi_skin`); `lantern/start/close.c` (`koi_end`)
-- **It keeps:** `koi_wide`; `koi_x`, `koi_y` (his spine, in 16ths of a dot); `koi_u`, `koi_v` (which way he points there: 16384 long, towards the nose); `koi_clock` (how far round he is. It runs faster when he's excited); `spot_along`; `spot_side` ((0 = his left edge, 256 = the middle, 512 = his right edge)); `spot_big`; `water_ink`, `water_next` (how much ink is in each square (INK_FULL = black), now and next); `water_since` (when the water moved last (on his own clock)); `ring_since`, `ring_at_x`, `ring_at_y` (the ring he left on the water: since when, and where)
+- **It uses:** `lantern/avatar/brush.c` (`ball_at`, `blot`, `brush_at`, `from_here` and 6 more); `lantern/look/sums.c` (`down`, `part`, `root_of`, `size_` and 1 more); `lantern/look/ground.c` (`cosine`, `own_number`, `sine`); `lantern/avatar/water.c` (`water_drop`)
+- **Used by:** `lantern/avatar/pond.c` (`koi`, `koi_takes`, `skin_make`); `lantern/avatar/matsya.c` (`koi`, `koi_takes`); `lantern/avatar/brush.c` (`koi_skin`)
+- **It keeps:** `koi_wide`; `koi_x`, `koi_y` (his spine, in 16ths of a dot); `koi_u`, `koi_v` (which way he points there: 16384 long, towards the nose); `koi_beat` (the clock of the tail of the one that is painted now); `koi_has`, `koi_over`, `koi_more` (which of the eight spots he has, mirrored or not, and how much darker); `spot_along`; `spot_side` ((0 = his left edge, 256 = the middle, 512 = his right edge)); `spot_big`; `skins`, `skin_now` (all maps, one behind the other; and the one of this fish)
 
 | Piece | Line | What it does |
 |---|---|---|
-| `koi_skin` | 31 | how bright his skin is at this place: white, with a faint net of scales, and the spots. (The brush asks, for KOI.) |
-| `koi_way` | 55 | where his spine runs now. |
-| `water_start` | 78 | the memory for it, once. 0 = there isn't enough: then he swims in clear water. |
-| `koi_end` | 86 | Lantern closes: give the water back. (The two halves change places: the one in front is what was taken.) |
-| `water_drop` | 93 | a drop of ink falls into the water, at this place of the sheet (in 16ths). It's soft: three by three squares. |
-| `water_moves` | 104 | the water goes "ms" further. Each square asks: where was the water a moment ago that is here now? It takes the ink from there, a little mixed with its neighbours' (so it spreads), and a little less of it (so it's gone after some seconds). |
-| `water_show` | 130 | the ink in the water, onto the sheet, wherever nothing is painted yet. It's made of single dots, like everything. |
-| `koi_fin` | 146 | a veil. It grows at place i of his spine, "side" from the middle (in 16ths), turned by "turn_" from where he points. half: how far it opens to each side. bend: its end hangs behind by so much. ink: how much of it gets into the water. |
-| `koi_ring` | 169 | a ring on the water, "r" wide. left: how much of it is still there, of 256. |
-| `koi_rings` | 179 | where his nose touched the water, rings go outwards. Every five seconds, or so often as "often" says. |
-| `koi` | 188 | all of him, from the water up: the fins, the body, the fin on his back, the eyes. |
+| `koi_wet` | 31 | how much ink is in his skin here? 256 = all. In between it bleeds into the white. Every spot darkens what's near it, and all that adds up: so two that are close run together, as ink does. |
+| `skin_make` | 51 | the map of fish f, with the spots that koi_has, koi_over and koi_more say. |
+| `koi_skin` | 60 | how bright his skin is at this place: white, with a faint net of scales, and the spots. (The brush asks, for KOI.) |
+| `koi_takes` | 76 | take this fish to be painted: his spine (256ths of a dot on the screen, x and y), his size, and the clock of his tail. |
+| `koi_fin` | 92 | a veil. It grows at place i of his spine, "side" from the middle (in 16ths), turned by "turn_" from where he points. half: how far it opens to each side. bend: its end hangs behind by so much. ink: how much of it gets into the water. |
+| `koi` | 123 | all of him, from the water up: the fins, the body, the fin on his back, the eyes. loses: how much ink he leaves. |
+
+## `lantern/avatar/leaves.c`
+
+the leaves of the pond: lotus leaves of ink at its edges
+
+(What the pond is, stands in lantern/avatar/pond.c.)
+
+Four leaves are painted once, at the start, each on a small sheet of its own: for every dot how much ink it has. All leaves of the pond are these four, turned over in different ways. They lie on the water, over the fish. Each hangs on its place as on a spring: a fish or a ring pushes it away, and it comes back.
+
+- **In:** Lantern
+- **It uses:** `lantern/avatar/brush.c` (`brush_at`, `from_here`, `knot_fine`, `thread`); `lantern/look/sums.c` (`down`, `part`, `root_of`, `size_`); `lantern/look/ground.c` (`cosine`, `sine`); `golem/tools.c` (`take`)
+- **Used by:** `lantern/avatar/pond.c` (`leaf_at_x`, `leaf_at_y`, `leaves_move`, `leaves_push` and 1 more); `lantern/avatar/matsya.c` (`leaves`, `stems`)
+- **It keeps:** `leaf_big` (half as wide as the leaf, in dots); `leaf_ink`, `leaf_from` (their sheets, one behind the other, and where each begins); `leaf_x`; `leaf_y`; `leaf_kind`; `leaf_many` (so many are there (a setting)); `leaf_dx`, `leaf_dy`, `leaf_vx`, `leaf_vy` (how far each is from its place now (256ths), and how quick (a second))
+
+| Piece | Line | What it does |
+|---|---|---|
+| `leaf_paint` | 23 | one leaf: round, with a cut up to its middle, veins that run outwards, and blots where the ink stood longer. |
+| `leaves_start` | 47 | paint the four, once. 0 = there isn't enough memory. |
+| `leaf_at_x` | 56 | the middle of this leaf now, in dots: its place, how far it was pushed, and a slow sway. |
+| `leaf_at_y` | 62 | the same from top to bottom. |
+| `leaves_move` | 68 | each is pulled back to its place, and slows down. |
+| `leaves_push` | 77 | what is near this dot gets a push: so much to the right and down (256ths of a dot in a second). |
+| `stems` | 87 | under the water each small leaf has a stem, down to the edge of the pond that is nearest. |
+| `leaves` | 102 | all of them, onto the sheet, over everything that swims there. Each line of a leaf sways a little by itself, as if the water under it moved. |
 
 ## `lantern/avatar/man.c`
 
@@ -175,6 +195,9 @@ HIS SCRIPTS, each uses only what stands before it:
   fish.c     the little fish
   horned.c   the horned fish
   koi.c      the koi: a carp of ink, seen from above
+  water.c    the water he swims in, and the ink in it
+  leaves.c   the lotus leaves at its edges
+  pond.c     the pond: where he and his friends swim, and the rings when you press a key
   things.c   water, bubbles, Manu's hands, the pot, the boat, the snake, the books
   matsya.c   this one: the scene for each feeling, going from one to the next, and showing him
 ```
@@ -182,27 +205,27 @@ HIS SCRIPTS, each uses only what stands before it:
 WHAT IT COSTS: he's painted anew in every picture, only with whole numbers. A slow laptop can't do that thirty times a second. So he looks how long it took, and then takes a rest as long as that before he's painted again: the words and the sand stay quick.
 
 - **In:** Lantern
-- **It uses:** `lantern/avatar/things.c` (`after`, `boat`, `book`, `bubble` and 13 more); `lantern/avatar/brush.c` (`brush_at`, `brush_start`, `out_x`, `out_y` and 1 more); `lantern/look/sums.c` (`down`, `mix_up`, `part`, `size_` and 1 more); `lantern/avatar/koi.c` (`koi`, `koi_rings`, `koi_way`, `water_start`); `lantern/avatar/moods.c` (`feel_go`, `feel_long`, `feel_wants`); `lantern/avatar/fish.c` (`little_fish`); `lantern/avatar/horned.c` (`horned_fish`); `lantern/avatar/man.c` (`man`); `lantern/look/ground.c` (`sine`)
+- **It uses:** `lantern/avatar/things.c` (`after`, `boat`, `book`, `bubble` and 13 more); `lantern/avatar/pond.c` (`fish_size`, `pond_friends`, `pond_moves`, `pond_start` and 2 more); `lantern/avatar/brush.c` (`brush_at`, `brush_start`, `out_x`, `out_y` and 1 more); `lantern/look/sums.c` (`down`, `mix_up`, `part`, `size_` and 1 more); `lantern/avatar/moods.c` (`feel_go`, `feel_long`, `feel_wants`); `lantern/avatar/koi.c` (`koi`, `koi_takes`); `lantern/avatar/leaves.c` (`leaves`, `stems`); `lantern/avatar/fish.c` (`little_fish`); `lantern/avatar/horned.c` (`horned_fish`); and 3 other scripts
 - **Used by:** `lantern/eye/gaze.c` (`matsya_away`, `matsya_start`, `matsya_time`, `scene`); `lantern/start/act.c` (`matsya_feel`, `matsya_when`); `lantern/box/answer.c` (`matsya_when`); `lantern/start/close.c` (`matsya_work`); `lantern/start/draw.c` (`matsya_sees`); `lantern/start/news.c` (`matsya_when`); `lantern/start/start.c` (`matsya_when`)
-- **It keeps:** `next_feeling` (the one that comes when the sand has taken him apart (plus 1; 0 = none)); `apart` (how much of him is there: 256 = all, 0 = only sand); `paint_wait`, `paint_cost` (how long until he's painted again; and how long it took); `painted` (0 = not yet; else what the sheet shows, so "still" paints only once); `him_working` (how long Golem works already (0 = it doesn't)); `him_ms` (how much time passed since he was painted last); `him_waits` (1 = this feeling waits until you come to him); `him_mid` (the middle of his ring, on the sheet (in dots)); `him_online`, `him_alone` (how it was the last time (2 = he doesn't know yet))
+- **It keeps:** `next_feeling` (the one that comes when the sand has taken him apart (plus 1; 0 = none)); `apart` (how much of him is there: 256 = all, 0 = only sand); `paint_wait`, `paint_cost` (how long until he's painted again; and how long it took); `painted` (0 = not yet; else what the sheet shows, so "still" paints only once); `him_working` (how long Golem works already (0 = it doesn't)); `him_ms` (how much time passed since he was painted last); `him_waits` (1 = this feeling waits until you come to him); `him_mid` (the middle of his ring, on the sheet (in dots)); `him_home` (where he usually stands, in dots from the left of the pond); `him_online`, `him_alone` (how it was the last time (2 = he doesn't know yet))
 
 | Piece | Line | What it does |
 |---|---|---|
-| `form_for` | 38 | which form fits this feeling, if SETTINGS doesn't say another one. |
-| `matsya_feel` | 47 | from now on he feels this. If he needs another form for it, he falls into sand first, and comes together anew. |
-| `matsya_when` | 58 | something happened. If SETTINGS has a feeling for it, he feels that. |
-| `put_him` | 62 | the brush's middle: x and y in 16ths from the middle of the sheet, and how big (256 = usual). |
-| `scene_man` | 68 | half man, half fish, and what stands around him. |
-| `scene_little` | 94 | the small fish in Manu's hands. |
-| `scene_growing` | 107 | small, in a pot that gets too small. The pot bursts, and he fills the whole place. |
-| `scene_fish` | 126 | the horned fish. |
-| `scene_koi` | 168 | the koi goes his rounds. What he feels, you see in how he swims, and in the water. |
-| `scene` | 185 | paint him, with everything around him, onto a clean sheet. |
-| `matsya_time` | 197 | his clocks go on. (to_x, to_y): what he looks at, seen from his head, in dots. |
-| `matsya_work` | 226 | Golem works, or has finished. Only when it takes longer is that worth a feeling. |
-| `matsya_sees` | 233 | is there internet, and is anybody here? What changed since the last time is something that happened. |
-| `matsya_away` | 244 | another face stands there. His feelings pass by meanwhile, so he doesn't show you an old one when you come. Only one that was meant for you waits. |
-| `matsya_start` | 254 | 1 = he can be shown. (mx, my): the middle of his ring on the screen. |
+| `form_for` | 41 | which form fits this feeling, if SETTINGS doesn't say another one. |
+| `matsya_feel` | 50 | from now on he feels this. If he needs another form for it, he falls into sand first, and comes together anew. |
+| `matsya_when` | 61 | something happened. If SETTINGS has a feeling for it, he feels that. |
+| `put_him` | 65 | the brush's middle: x and y in 16ths from the middle of the sheet, and how big (256 = usual). |
+| `scene_man` | 71 | half man, half fish, and what stands around him. |
+| `scene_little` | 97 | the small fish in Manu's hands. |
+| `scene_growing` | 110 | small, in a pot that gets too small. The pot bursts, and he fills the whole place. |
+| `scene_fish` | 129 | the horned fish. |
+| `scene_koi` | 172 | the pond, from its ground up: rings and stems, his friends, he himself, the leaves, and the ink between all of it. |
+| `scene` | 193 | paint him, with everything around him, onto a clean sheet. |
+| `matsya_time` | 205 | his clocks go on. (to_x, to_y): what he looks at, seen from his head, in dots. |
+| `matsya_work` | 234 | Golem works, or has finished. Only when it takes longer is that worth a feeling. |
+| `matsya_sees` | 241 | is there internet, and is anybody here? What changed since the last time is something that happened. |
+| `matsya_away` | 252 | another face stands there. His feelings pass by meanwhile, so he doesn't show you an old one when you come. Only one that was meant for you waits. |
+| `matsya_start` | 263 | 1 = he can be shown. (mx, my): the middle of his ring on the screen. |
 
 ## `lantern/avatar/moods.c`
 
@@ -261,6 +284,49 @@ The first picture begins with an empty place, and so does the dance, each time i
 | `pig_half` | 72 | how far it reaches to each side, in dots. |
 | `pig_show` | 75 | put it into the picture, its middle at x, y. Behind each letter it's black, so the lit wall doesn't shine through. "grown" (to 256): how much of it is there: it comes out of the sand, and goes back into it. |
 
+## `lantern/avatar/pond.c`
+
+the pond: the whole screen is the koi's water, and he isn't alone in it
+
+(Who Matsya is, stands in lantern/avatar/matsya.c; how a koi is painted, in lantern/avatar/koi.c.)
+
+His words, 1 Jan 2027, about the first koi, which went round and round in a corner: "Feels incomplete". And to this plan: "U have all my yeses". SETTINGS, LOOK, KOI says how much of it there is.
+
+WHO SWIMS. Number 0 is Matsya: the biggest, and the only one who feels. The others are his friends: they come after him, scatter when a ring runs over them, and find him again.
+
+HOW THEY FIND THEIR WAY. Each fish has a place where it wants to go. It can't turn on the spot: in every picture it turns a little towards that place, and swims on where its nose points. So all its ways are round. When it's there, it wants to go somewhere else. That is all: nobody has drawn their ways.
+
+THE RINGS. Press a key, and a ring runs out from where you are. It pushes the ink and the leaves, frightens the friends, and Matsya turns round and comes to look.
+
+IT GOES ON. Lantern closes for a moment now and then. So where everybody is lies in the memory that stays (at POND_AT, behind the ring of the eye), and the ink is put there too.
+
+Numbers: places are in 256ths of a dot. A way is an angle: 4096 * 256 is once round.
+
+- **In:** Lantern
+- **It uses:** `lantern/avatar/water.c` (`water_calms`, `water_easier`, `water_moves`, `water_pull` and 3 more); `lantern/avatar/leaves.c` (`leaf_at_x`, `leaf_at_y`, `leaves_move`, `leaves_push` and 1 more); `lantern/look/sums.c` (`chance`, `down`, `part`, `root_of`); `golem/tools.c` (`fill`, `give`, `take`); `lantern/avatar/koi.c` (`koi`, `koi_takes`, `skin_make`); `lantern/look/ground.c` (`cosine`, `own_number`, `sine`); `lantern/avatar/brush.c` (`blot`)
+- **Used by:** `lantern/avatar/matsya.c` (`fish_size`, `pond_friends`, `pond_moves`, `pond_start` and 2 more); `lantern/eye/gaze.c` (`pond_took`); `lantern/start/close.c` (`koi_end`)
+- **It keeps:** `pond` (the memory that stays. At its start: the mark, and the pond's size); `fish_x`, `fish_y` (12 places for each fish); `fish_way`, `fish_goes` (which way its nose points; how quick it is (256ths in a second)); `fish_to_x`, `fish_to_y`, `fish_until` (where it wants to go (in dots), and when it thinks of something else); `fish_beat`, `fish_fear` (the clock of its tail; how long it's still frightened); `ripple_x`, `ripple_y`, `ripple_age`, `ripple_big`; `pond_clock` (when everything moved last, on his own clock); `pond_touched`, `pond_last` (1 = you pressed a key; and when the last ring for that began); `pond_x`, `pond_y` (where you are: the lantern, or the end of what you type (in dots)); `friend_size`; `friend_has` (which spots each friend has); `friend_dark` ((the third is nearly all ink)); `pond_slow`
+
+| Piece | Line | What it does |
+|---|---|---|
+| `fish_size` | 39 | how big this one is (256 = Matsya as he came). |
+| `fish_put` | 46 | a fish is here now, and points this way: its body lies straight behind it. |
+| `fish_skin` | 56 | from now on the spots of this fish count. (Matsya has all eight.) |
+| `skins_start` | 62 | the skin of every fish, painted once. 0 = there isn't enough memory. |
+| `pond_start` | 70 | the water, the leaves and the fish, once. 0 = there isn't enough memory. (mx, my): where he usually stands. |
+| `koi_end` | 104 | Lantern closes: keep the ink and his clock, and give the memory back. |
+| `pond_took` | 117 | painting took so long (thousandths of a second). Is it too much, again and again? Then the ink gets coarser: that takes the most work, and there you see it least. Only if SETTINGS leaves it to us. |
+| `ripple_new` | 124 | a ring begins here (in dots). big: how long it lives, in thousandths of a second. The oldest one makes room. |
+| `ripple_wide` | 132 | how wide this ring is now, in dots. The one of a key is quick and goes far, the one of a nose is small. |
+| `rings_move` | 138 | they grow, and the big ones push whatever they reach in this moment. |
+| `rings_show` | 171 | each is made of single dots, and gets thinner the further it has come. Two lines: a strong one, a weak one inside. |
+| `fish_round` | 188 | this fish wants to swim round a place: the next point on the circle, a bit ahead of where it is now. |
+| `fish_wishes` | 195 | where does it want to go now? (mx, my): where he usually stands. |
+| `fish_follows` | 225 | the body comes after the nose: every place is pulled along by the one before it, and keeps its distance. |
+| `fish_swims` | 234 | one fish, "ms" further. |
+| `pond_moves` | 263 | everything goes on, up to now. (mx, my): where he usually stands. |
+| `pond_friends` | 274 | paint his friends, and how much ink they leave. |
+
 ## `lantern/avatar/things.c`
 
 what belongs to his feelings: water, bubbles, hands, a pot, the boat, the books
@@ -293,3 +359,32 @@ All these are painted with the same brush (lantern/avatar/brush.c). Here the mid
 | `book` | 213 | a book of palm leaves between two boards, bound with two strings. |
 | `scripture` | 224 | an open book that hovers beside him, with its letters and its light. |
 | `sleepy` | 241 | small bubbles that grow and rise, one after another, slowly. |
+
+## `lantern/avatar/water.c`
+
+the water of the pond: the ink in it, and how it flows
+
+(What the pond is, stands in lantern/avatar/pond.c.)
+
+THE INK. The screen is divided into small squares (4 dots wide, or 8 when this laptop needs it easier). Each holds a number: how much ink is in it. The fish leave ink, and then it does what ink does in real water: it's carried along, spreads, gets thinner, and is gone.
+
+THE FLOW. Which way the water goes is kept in much bigger squares, 32 dots wide. Three things make it flow: slow whirls, which are always there; the fish, who pull it along; and the rings that run over it when you press a key.
+
+- **In:** Lantern
+- **It uses:** `golem/tools.c` (`give`, `take`); `lantern/look/sums.c` (`down`, `part`); `lantern/look/ground.c` (`sine`)
+- **Used by:** `lantern/avatar/pond.c` (`water_calms`, `water_easier`, `water_moves`, `water_pull` and 3 more); `lantern/avatar/koi.c` (`water_drop`); `lantern/avatar/matsya.c` (`water_show`)
+- **It keeps:** `water_ink`, `water_next` (the ink in each square (INK_FULL = black), now and next); `water_bits`, `water_wide`, `water_high` (a square is 4 dots wide: 2 bits. 8 dots: 3. And how many there are); `water_end` (below this dot is no water any more); `flow_x`, `flow_y`, `flow_wide`, `flow_high` (256ths of a dot in a second, and FLOW_MID = it stands still)
+
+| Piece | Line | What it does |
+|---|---|---|
+| `water_squares` | 18 | how many squares are there, if each has so many bits? |
+| `water_start` | 20 | the memory for all of it, once. 0 = there isn't enough. |
+| `water_stop` | 32 | give the memory back. (The two halves change places: the one in front is what was taken.) |
+| `water_easier` | 39 | from now on with squares twice as wide: a quarter of the work. Each takes the ink of the four it covers. |
+| `water_drop` | 49 | a drop of ink falls into the water, here (in 16ths of a dot). It's soft: three by three squares. |
+| `water_pull` | 60 | at this dot the water is pulled along: so quickly to the right and down (256ths of a dot in a second). |
+| `water_calms` | 69 | what was pulled slows down, and is still after about two seconds. |
+| `whirl_x` | 77 | the slow whirls at this big square: how it flows to the side changes from above to below, and round again. |
+| `whirl_y` | 79 | the same for up and down. |
+| `water_moves` | 82 | the ink goes "ms" further. Each square asks: where was the water a moment ago that is here now? It takes the ink from there, a little mixed with its neighbours' (so it spreads), and a little less of it (so it's gone after some seconds). |
+| `water_show` | 113 | the ink in the water, onto the sheet, wherever nothing is painted yet. It's made of single dots, like everything. |

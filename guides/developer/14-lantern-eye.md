@@ -40,6 +40,8 @@ The eye is sand. The other two are painted: `face_draw` (`gaze.c`) shows the one
 **While another face stands there** his feelings pass by (`matsya_away`). `him_waits` keeps one until he's seen: the greeting at the start, and one from the word `feel`.
 **What it costs.** About 8 thousandths of a second for a picture on the building computer. On the Dell it hasn't been measured. `him_draw` measures it, and then waits as long as it took, so he never takes more than half of the time.
 
+**The koi has a whole pond.** Then the sheet is as big as the picture (`sheet_wide`, `pond_on`), and `sheet_show` leaves out every dot of a word (`solid`): so he swims under them. Nobody has drawn the ways of the fish: each turns a little towards the place where it wants to go (`fish_swims`), and its body follows its nose (`fish_follows`). Matsya's place to go comes from his feeling (`fish_wishes`). What takes the time: painting the fish, about a thousandth of a second for each on the building computer; the ink takes less.
+
 **Traps.** Dividing a number that may be below zero needs `part` (a brow with `/ 2` made an endless line). At most 24 places for a line (KNOTS). What the timer draws while Golem works may take no memory: `brush_start` takes the sheet before.
 
 | Script | What breaks if you change it | How to try it |
@@ -49,7 +51,10 @@ The eye is sand. The other two are painted: `face_draw` (`gaze.c`) shows the one
 | `lantern/avatar/man.c` | The half man. The order is from the back to the front | `feel greeting` |
 | `lantern/avatar/fish.c` | The little fish. Bubbles come out at `nose_x` | `feel plea` |
 | `lantern/avatar/horned.c` | The horned fish. The rope hangs on `horn_x`, bubbles come out at `nose_x` | `feel determined`, `feel sleep` |
-| `lantern/avatar/koi.c` | The koi, and the water he leaves his ink in (`water_moves`, a sheet of 184 by 160 squares). Its memory is taken in `matsya_start` and given back by `koi_end` | SETTINGS, LOOK, MATSYA, "Form": koi; then `feel happy`, on white and on black |
+| `lantern/avatar/koi.c` | How a koi is painted. Each skin is painted once into a map (`skin_make`): after a change to the spots, `skins_start` has to run again | "Form": koi; `feel happy`, on white and on black |
+| `lantern/avatar/water.c` | The ink and the flow. `water_moves` runs over every square in each picture: keep it quick | swim for a minute: the ink must thin out, and never stand still |
+| `lantern/avatar/leaves.c` | The leaves: where they lie is a table (`leaf_x`, `leaf_y`, `leaf_kind`) | SETTINGS, LOOK, KOI, "Leaves": many |
+| `lantern/avatar/pond.c` | Who swims where, and the rings. What lies at `POND_AT` in the memory that stays: another order there needs another `POND_MARK` | Leave Lantern and come back: everybody is where he was |
 | `lantern/avatar/things.c` | Water, pot, boat, books | `feel growing`, `feel victory` |
 | `lantern/avatar/pig.c` | The pig, and how its file is read. A new way of packing needs `pig.py` changed too | MANTLE OF LIES for a minute: it begins again after 25 seconds |
 | `lantern/avatar/matsya.c` | The scenes, and what comes when | SETTINGS, LOOK, MATSYA |

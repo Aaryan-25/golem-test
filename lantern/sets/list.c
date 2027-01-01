@@ -103,6 +103,16 @@ void sets_him()
     row((u8 *)"Before switching off | him-off | l | nothing greeting plea happy growing warning determined angry victory teaching sad sleep farewell | farewell | You chose SHUT DOWN or RESTART, and it asks whether you're sure. |");
     row((u8 *)"Left alone | him-alone | l | nothing greeting plea happy growing warning determined angry victory teaching sad sleep farewell | sleep | Nobody touched the laptop for as long as REST says. |");
 }
+// sets_koi: the page KOI: the pond he swims in when his form is koi (lantern/avatar/pond.c).
+void sets_koi()
+{
+    page((u8 *)"1 KOI");
+    row((u8 *)"Where he swims | koi-where | l | everywhere corner | everywhere | Everywhere: the whole screen is his water, and he swims under your words. All of this page counts when MATSYA, Form is koi. |");
+    row((u8 *)"Friends | koi-friends | l | # 0 6 1 | 3 | So many smaller koi swim with him. Fewer are less work for the laptop. |");
+    row((u8 *)"Leaves | koi-leaves | l | none few many | few | Lotus leaves of ink, at the edges of the pond. The fish swim under them. |");
+    row((u8 *)"Ink in the water | koi-ink | l | automatic fine coarse off | automatic | What their fins leave behind. Coarse is a quarter of the work. Automatic: fine, as long as this laptop is quick enough. |");
+    row((u8 *)"Rings | koi-rings | l | off on | on | Press a key, and a ring runs over the water: ink and leaves move, his friends scatter, and he comes to look. |");
+}
 // sets_look: the tab LOOK: how Lantern looks and moves.
 void sets_look()
 {
@@ -136,6 +146,7 @@ void sets_look()
     row((u8 *)"Names around it | eye-names | l | off on | on | Who is who on the ring. |");
     row((u8 *)"Fine lines | fine-lines | l | off on | off | Brackets, hairlines and a ruler. Only over the moon, or your own picture. |");
     sets_him();
+    sets_koi();
     page((u8 *)"1 CRT");
     row((u8 *)"The CRT | crt | g | off on | on | A flat old screen over everything. Nothing is bent, and every letter can still be read. | | crt look");
     row((u8 *)"Where | crt-where | g | needle all-but-rooms everywhere | all-but-rooms | Only where you type and write, everywhere but in rooms, or everywhere. | | crt look");

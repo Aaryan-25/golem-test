@@ -49,7 +49,7 @@ the eye beside the menu, the pig or Matsya: what the rest of Lantern asks for
 *It belongs to lantern/eye/dial.c, which says what all of it is about.*
 
 - **In:** Lantern
-- **It uses:** `lantern/eye/ring.c` (`dial_draw`, `flight_line`, `piece_full`, `ray` and 2 more); `lantern/eye/dial.c` (`dial_listen`, `dial_mid`, `dial_name`, `dial_places` and 1 more); `lantern/avatar/matsya.c` (`matsya_away`, `matsya_start`, `matsya_time`, `scene`); `golem/tools.c` (`fill`, `same`, `take`); `lantern/avatar/pig.c` (`pig_dance`, `pig_half`, `pig_show`); `lantern/avatar/brush.c` (`light_from`, `sheet_show`); `lantern/eye/look.c` (`eye_dots`, `eye_moves`); `lantern/box/box.c` (`bar_left`); `lantern/look/blow.c` (`blow_on`); and 6 other scripts
+- **It uses:** `lantern/eye/ring.c` (`dial_draw`, `flight_line`, `piece_full`, `ray` and 2 more); `lantern/eye/dial.c` (`dial_listen`, `dial_mid`, `dial_name`, `dial_places` and 1 more); `lantern/avatar/matsya.c` (`matsya_away`, `matsya_start`, `matsya_time`, `scene`); `golem/tools.c` (`fill`, `same`, `take`); `lantern/avatar/pig.c` (`pig_dance`, `pig_half`, `pig_show`); `lantern/avatar/brush.c` (`light_from`, `sheet_show`); `lantern/eye/look.c` (`eye_dots`, `eye_moves`); `lantern/avatar/pond.c` (`pond_took`); `lantern/box/box.c` (`bar_left`); and 7 other scripts
 - **Used by:** `lantern/look/picture.c` (`gaze_dots`); `lantern/menu/place.c` (`gaze_place`); `lantern/start/draw.c` (`gaze_draw`); `lantern/start/pages.c` (`face_leaves`); `lantern/start/wake.c` (`face_leaves`)
 - **It keeps:** `spider` (what the spider does now, 0 = it isn't there (lantern/pages/spider.c)); `face_went`, `face_fades`, `face_x` (who is going, how much of it is still there (of 256), and where it was); `pig_there` (how much of the pig is there); `dial_where` (the word that dial_on was worked out for); `dial_step` (thousandths of a second that the lights haven't used yet)
 
@@ -60,10 +60,10 @@ the eye beside the menu, the pig or Matsya: what the rest of Lantern asks for
 | `dial_mine` | 41 | who on the ring belongs to the word you're on? (plus 1; 0 = nobody) |
 | `between` | 53 | this number, but not further from 0 than "most". |
 | `him_draw` | 63 | Matsya, one picture further: he looks at x, y. (lantern/avatar/matsya.c) |
-| `face_leaves` | 92 | the menu changes: remember who stood there. (Called before menu_place, which works out who comes.) |
-| `face_fade` | 101 | the one that goes, one picture further. The same one comes back at once: then there's nothing to do. |
-| `face_draw` | 109 | the one that is painted, one picture further. It looks at x, y (the pig doesn't care: it dances). |
-| `gaze_draw` | 121 | one picture further. |
+| `face_leaves` | 95 | the menu changes: remember who stood there. (Called before menu_place, which works out who comes.) |
+| `face_fade` | 104 | the one that goes, one picture further. The same one comes back at once: then there's nothing to do. |
+| `face_draw` | 112 | the one that is painted, one picture further. It looks at x, y (the pig doesn't care: it dances). |
+| `gaze_draw` | 124 | one picture further. |
 
 ## `lantern/eye/look.c`
 

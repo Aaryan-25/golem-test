@@ -18,6 +18,9 @@ u64 look_online, look_eye_words, look_eye_names, look_eye_photos;      // white 
 // Matsya: his form, how big, where, how quickly, with the ring or without; does he feel by himself; and what comes when
 // (the order of feel_when is the one of WHEN_OPEN ..., lantern/avatar/matsya.c)
 u64 look_form, look_him_size, look_him_place, look_him_speed, look_him_ring, look_him_feels; u64 feel_when[10];
+// the koi's pond: everywhere or in his corner; how many friends; 0 none, 1 few, 2 many leaves; the ink: 0 automatic, 1 fine,
+// 2 coarse, 3 off; and do rings come
+u64 look_koi_where, look_koi_friends, look_koi_leaves, look_koi_ink, look_koi_rings;
 u64 look_pig_speed, look_pig_ring;                          // the pig: how quickly it dances, and with the ring or without
 u64 tell_updates, tell_internet, tell_failures, tell_battery;          // what the spider comes for
 u64 spider_long, leg_may, leg_talks;                       // how long it stays (thousandths of a second); the one leg, its words

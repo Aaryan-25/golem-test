@@ -82,7 +82,7 @@ The spider's scripts (spider/) are the same ones as in the program Spider. There
 
 - **In:** Lantern
 - **It uses:** `lantern/look/sums.c` (`part`, `size_`); `lantern/look/pixels.c` (`dot`)
-- **Used by:** `lantern/eye/ring.c` (`cosine`, `dust`, `line`, `own_number` and 1 more); `lantern/avatar/koi.c` (`cosine`, `own_number`, `sine`); `lantern/avatar/things.c` (`cosine`, `own_number`, `sine`); `spider/marks.c` (`box_dust`, `dust`, `line`); `lantern/avatar/brush.c` (`cosine`, `sine`); `lantern/avatar/horned.c` (`cosine`, `sine`); `lantern/avatar/man.c` (`cosine`, `sine`); `lantern/avatar/fish.c` (`sine`); `lantern/avatar/matsya.c` (`sine`); and 4 other scripts
+- **Used by:** `lantern/eye/ring.c` (`cosine`, `dust`, `line`, `own_number` and 1 more); `lantern/avatar/koi.c` (`cosine`, `own_number`, `sine`); `lantern/avatar/pond.c` (`cosine`, `own_number`, `sine`); `lantern/avatar/things.c` (`cosine`, `own_number`, `sine`); `spider/marks.c` (`box_dust`, `dust`, `line`); `lantern/avatar/brush.c` (`cosine`, `sine`); `lantern/avatar/horned.c` (`cosine`, `sine`); `lantern/avatar/leaves.c` (`cosine`, `sine`); `lantern/avatar/man.c` (`cosine`, `sine`); and 7 other scripts
 - **It keeps:** `quarter`
 
 | Piece | Line | What it does |
@@ -305,7 +305,7 @@ the small sums behind the sand and the light
 Needle has them too: its menu lies in the same light (needle/menu/lamp.c).
 
 - **In:** Lantern, Needle
-- **Used by:** `lantern/avatar/brush.c` (`down`, `mix_up`, `part`, `root_of` and 2 more); `lantern/avatar/koi.c` (`down`, `part`, `root_of`, `size_` and 1 more); `lantern/avatar/man.c` (`down`, `less`, `part`, `root_of` and 1 more); `lantern/avatar/matsya.c` (`down`, `mix_up`, `part`, `size_` and 1 more); `lantern/avatar/things.c` (`down`, `mix_up`, `part`, `size_` and 1 more); `lantern/look/drift.c` (`less`, `mix_up`, `root_of`, `smooth` and 1 more); `lantern/avatar/fish.c` (`down`, `part`, `root_of`, `size_`); `lantern/avatar/horned.c` (`down`, `part`, `root_of`, `size_`); `lantern/look/blow.c` (`less`, `root_of`, `smooth`, `wave`); and 21 other scripts
+- **Used by:** `lantern/avatar/brush.c` (`down`, `mix_up`, `part`, `root_of` and 2 more); `lantern/avatar/koi.c` (`down`, `part`, `root_of`, `size_` and 1 more); `lantern/avatar/man.c` (`down`, `less`, `part`, `root_of` and 1 more); `lantern/avatar/matsya.c` (`down`, `mix_up`, `part`, `size_` and 1 more); `lantern/avatar/things.c` (`down`, `mix_up`, `part`, `size_` and 1 more); `lantern/look/drift.c` (`less`, `mix_up`, `root_of`, `smooth` and 1 more); `lantern/avatar/fish.c` (`down`, `part`, `root_of`, `size_`); `lantern/avatar/horned.c` (`down`, `part`, `root_of`, `size_`); `lantern/avatar/leaves.c` (`down`, `part`, `root_of`, `size_`); and 24 other scripts
 - **It keeps:** `waves` ((kept 256 too high, so it's never below 0)); `eases`; `seed`
 
 | Piece | Line | What it does |

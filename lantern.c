@@ -64,7 +64,10 @@ enum { VERSION = 65 };
 #include "lantern/avatar/man.c"           // ... half a man, half a fish
 #include "lantern/avatar/fish.c"          // ... the little fish
 #include "lantern/avatar/horned.c"        // ... the horned fish
+#include "lantern/avatar/water.c"         // ... the water of the pond, and the ink in it
+#include "lantern/avatar/leaves.c"        // ... the lotus leaves at its edges
 #include "lantern/avatar/koi.c"           // ... the koi, a carp of ink
+#include "lantern/avatar/pond.c"          // ... where he and his friends swim, and the rings
 #include "lantern/avatar/things.c"        // ... water, bubbles, the pot, the boat, the books
 #include "lantern/avatar/matsya.c"        // ... what he does, and when
 #include "lantern/avatar/pig.c"           // the dancing pig, the face of MANTLE OF LIES

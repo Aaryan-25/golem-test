@@ -62,7 +62,7 @@ u64 engine_start()
     engine_on = 0; ran = 0; engine = page_new(); notebook = page_new(); my_list = page_new();
     my_task = page_new(); my_big = page_new(); free_numbers = page_new();
     if (no_memory) return 0;
-    u64 kind = inside(N_ROOMS); row_told = kind >> 54 & 1; kind = kind & 0x7fffffff; put32(engine, kind); put32(notebook, kind);
+    u64 kind = inside(N_ROOMS); row_told = 0; kind = kind & 0x7fffffff; put32(engine, kind); put32(notebook, kind);
     // our copy of the list, with the task behind it
     order(DO_LISTS, (u64)lists_were, 0, 0); u64 n = get16((u64)lists_were) + 1; if (n > 2048) return 0;
     copy((u8 *)my_list, (u8 *)get64((u64)lists_were + 2), n); task_line = (n + 7) / 8 * 8;

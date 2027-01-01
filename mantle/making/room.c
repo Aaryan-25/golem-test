@@ -83,7 +83,7 @@ u64 many_bytes(u64 port, u64 bytes, u64 more)
     if (!row_read(bytes, more)) { ended = E_UNKNOWN; return 1; }
     u64 mask = row_mask; u64 n = get64(boxes + 8); if (again && !(n & mask)) { step_over(); return 1; }
     if (!row_place(bytes, in_)) return 1;
-    if (row_told && !(noted(0x4814 + row_seg * 2) >> 16 & 1)) { u64 is = noted(0x640a); row_same++; if (is != row_from && row_other < 9) { row_other++; show((u8 *)"ROW DIFFERS: "); show_hex(is, 16); show((u8 *)" ours "); show_hex(row_from, 16); show((u8 *)"\n"); } }
+    if (inside(N_ROOMS) >> 54 & 1 && !(noted(0x4814 + row_seg * 2) >> 16 & 1)) { u64 is = noted(0x640a); row_same++; if (is != row_from && row_other < 9) { row_other++; show((u8 *)"ROW DIFFERS: "); show_hex(is, 16); show((u8 *)" ours "); show_hex(row_from, 16); show((u8 *)"\n"); } }
     u64 v = 0; u64 where[8];
     // May the program touch this place at all? The processor stops the room before it asks that itself. So it's asked here: or an
     // ordinary program could let the disk write into its own system's pages. If not, the system hears of it, as on a real PC, and

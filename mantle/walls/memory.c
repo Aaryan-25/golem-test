@@ -89,9 +89,9 @@ u64 ram_look()
         u64 all = get64(piece_note(ram_many)); u64 n = get64(piece_note(ram_many) + 8); if (!all) { ram_none(); return 0; }
         u64 at = (all + PAGE_BIG - 1) / PAGE_BIG * PAGE_BIG; u64 fits = n * PAGE - (at - all);
         u64 size = fits / PAGE_BIG * PAGE_BIG;
-        // (the last piece: the odd rest goes in too, if there's really room for it. Before 1 Jan 2027 this only looked whether less
-        // than 2 MB were missing. But a room of 65 MB may have its last MB in a piece of its own, and then the first piece was
-        // believed to be longer than it is: up to 2 MB behind it, which belong to somebody else, were the room's)
+        // (the last piece: the odd rest goes in too, if there's really room for it. Before 1 Jan 2027 this only looked whether
+        // less than 2 MB were missing. But a room of 65 MB may have its last MB in a piece of its own, and then the first piece
+        // was believed to be longer than it is: up to 2 MB behind it, which belong to somebody else, were the room's)
         if (fits >= room_size - from) size = room_size - from;
         ram_at[ram_many] = at; ram_from[ram_many] = from; if (!ram_many) { room_at = at; room_first = size; }
         from = from + size; ram_many++;

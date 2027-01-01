@@ -1,8 +1,8 @@
 # A note for GitHub's computers: are the mends of 1 January 2027 good, and does everything else still work? It publishes nothing. Only for this branch, which goes again afterwards.
 name: Try the mends of 1 January
-on: { push: { branches: [mantle-job-5e] } }
+on: { push: { branches: [mantle-job-8] } }
 permissions: { contents: read }
-concurrency: { group: mantle-job-5e, cancel-in-progress: true }
+concurrency: { group: mantle-job-8, cancel-in-progress: true }
 jobs:
   try:
     runs-on: ubuntu-24.04
@@ -18,18 +18,14 @@ jobs:
           - { name: "real Intel 3", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
           - { name: "real Intel 4", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
           - { name: "real Intel 5", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "both faults, rooms and walls", good: "OK: rooms", run: "FAULTS=1 bash test/rooms/run.sh 900" }
+          - { name: "the Dell, rooms and walls", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
+          - { name: "both faults, Linux", good: "OK: Linux in a room", run: "FAULTS=5 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
+          - { name: "both faults, go on, save", good: "OK: attack", run: "FAULTS=1 WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
           - { name: "own compiler", good: "", run: "python3 test/compiler.py" }
-          - { name: "each mend by itself", good: "SENIORS1 1|SENIORS2 1|SENIORS3 1|SENIORS4 1|SENIORS5 1|ROW 1|PIECES 1|MEMORY 1", run: "for t in saves-seniors disks-seniors walls-seniors net-seniors chips-seniors row-seniors pieces memory-seniors; do bash test/rooms/$t.sh; done" }
-          - { name: "orders like the real processor", good: "", run: "bash test/rooms/decode.sh" }
+          - { name: "each mend by itself", good: "SENIORS1 1|SENIORS2 1|SENIORS3 1|SENIORS4 1|SENIORS5 1|ROW 1|PIECES 1|MEMORY 1|FAULTS 1", run: "for t in saves-seniors disks-seniors walls-seniors net-seniors chips-seniors row-seniors pieces memory-seniors fault-seniors; do bash test/rooms/$t.sh; done" }
           - { name: "dice, memory in one piece", good: "NATIVE 1", run: "bash test/rooms/native.sh 720000 2000" }
           - { name: "dice, memory in pieces", good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 730000 2000" }
-          - { name: "rooms and walls", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
-          - { name: "damaged saves", good: "OK: attack", run: "WHAT=2 ATTACK=5 ROOMS=100 bash test/rooms/run.sh 2000" }
-          - { name: "go on, save, pulled out", good: "OK: attack", run: "WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
-          - { name: "Linux, internet, shared folder", good: "OK: net", run: "NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
-          - { name: "Ubuntu, newer network card", good: "OK: net", run: "bash test/rooms/e1000.sh /tmp/u" }
-          - { name: "Golem in a room, UEFI", good: "", run: "sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
-          - { name: "Ubuntu on a big disk", good: "OK: disks", run: "bash test/rooms/debian.sh /tmp/u && DISK=ubuntu-keys.img DISKS=big bash test/rooms/run.sh 2000 /tmp/u/ubuntu-keys.img" }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

@@ -40,6 +40,7 @@ set -e
 L=$(realpath "${2:-/dev/null}"); export L; here=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cp "$here/boot.asm" "$here/fake.c" "$here/heavy.c" "$here/drives.c" "$here/world.c" "$here/realkeys.c" /usr/share/seabios/bios.bin "$W"; PIC=${PIC:+$(realpath -m "$PIC")}; cd "$W"; echo c > go.rc
 python3 "$here/../../builder/pack.py" "$here/../.." mantle.c mantle_all.c tree
 [ -n "$EARLY" ] && sed -i "s/said\[said_size\] = (u8)letter;/& { static u64 early; if (said_size == 800 \&\& !early) { early = 1; for (u64 i = 0; i < $EARLY; i++) far_key(72); } }/; s/^void serial_say(u64 letter)$/void far_key(u64 n);\n&/" mantle_all.c
+sed -i "s/^u64 fresh_as;/u64 fresh_as = ${FAULTS:-2};/" mantle_all.c      # FAULTS=1, 5: as a processor with the two faults of mantle/keeping/fresh.c (5: without its own order for it). Otherwise as the Dell
 [ -n "$LIVE" ] && sed -i 's/said\[said_size\] = (u8)letter;/& live(letter);/' mantle_all.c
 [ -n "$PORTS" ] && sed -i 's/^u64 port_in(u64 port, u64 bytes)$/u64 port_many[65536]; u64 port_in(u64 port, u64 bytes) { port_many[port \& 65535]++; u64 port_in_(u64 port, u64 bytes); return port_in_(port, bytes); }\nu64 port_in_(u64 port, u64 bytes)/; s/^    how_it_ended(); show((u8 \*)"        after ");/    for (u64 k = 0; k < 12; k++) { u64 m = 0; for (u64 i = 0; i < 65536; i++) if (port_many[i] > port_many[m]) m = i; show((u8 *)" port "); show_hex(m, 4); show((u8 *)" x "); show_number(port_many[m]); port_many[m] = 0; } show((u8 *)"\\n");\n&/' mantle_all.c
 [ -n "$WHO" ] && python3 - <<'P'

@@ -22,6 +22,8 @@ u64 nap_(u64 rests)
     }
     return (t >> timer_step) + 1;
 }
+// go_in: into the room, until it stops. Each way in goes through here (fresh_read: mantle/keeping/fresh.c). 0 = it ran.
+u64 go_in() { fresh_read(); return order(DO_GO, boxes, ran, kinds_big); }
 // rest_inside: the room rests. Let the processor rest too, inside the room: it wakes when the timer runs out, or when the PC
 // itself is interrupted. 0 = it can't be done now.
 u64 rest_ticks;                                            // how long it rested, for mantle/trials/measure.c
@@ -29,7 +31,7 @@ u64 rest_inside()
 {
     if (!can_rest || noted(0x4818) >> 5 & 3 || noted(NOT_NOW) & 3 || noted(PUT_IN) >> 31 & 1) return 0;
     note_(0x4826, 1); note_(TIMER_, nap_(1)); u64 t = ticks();
-    u64 r = order(DO_GO, boxes, ran, kinds_big); note_(0x4826, 0);
+    u64 r = go_in(); note_(0x4826, 0);
     if (r) return 0;
     rest_ticks = rest_ticks + ticks() - t;
     ran = 1; stops_for[69] = stops_for[69] + 1;
@@ -53,7 +55,7 @@ void room_run(u64 most)
     while (!ended) {
         if (tell_room()) {
             if (has_timer) note_(TIMER_, nap_(0));
-            lie_goes(); u64 no = order(DO_GO, boxes, ran, kinds_big); lie_comes();
+            lie_goes(); u64 no = go_in(); lie_comes();
             if (no) { ended = E_REFUSED; ended_why = noted(WHY_FAILED); break; }
             ran = 1; rounds++; u64 on = answer_room();
             if ((ended == E_AGAIN || ended == E_CRASHED) && bios_again()) {

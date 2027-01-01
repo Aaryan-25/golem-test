@@ -117,7 +117,7 @@ static void disks_(void)
 }
 static int one_room(u64 s,u64 r)                          // a room from nothing to its end. 1 = something is wrong
 {
-  dice=(s+r)*0x9e3779b97f4a7c15|1;for(int i=0;i<8;i++)roll(2);srand(s+r);row_tells=(s+r)&1;todo_n=todo_at=0;memset(nb,0,sizeof nb);memset(num,0,sizeof num);speaker_last=0;
+  dice=(s+r)*0x9e3779b97f4a7c15|1;for(int i=0;i<8;i++)roll(2);srand(s+r);row_tells=(s+r)&1;fresh_as=(u64[]){2,2,1,5}[(s+r)>>1&3];todo_n=todo_at=0;memset(nb,0,sizeof nb);memset(num,0,sizeof num);speaker_last=0;
   if(getenv("SAY")){fprintf(stderr,"room %llu\n",s+r);} may_default();if(roll(3))may_read((u8*)"r");u64 kind=roll(5),made; if(kind==1)PLAIN(made=attack_bios_make());else PLAIN(made=attack_make(roll(2))); may_default(); if(!made){printf("not made\n");return 1;}
   if(kind>1){u64 w=roll(5);if(w<2)made=disk_put((u8*)"small.img");if(w==2)made=disk_put((u8*)"floppy.img");if(w==4){big_from=0x100000;big_many=16;made=disk_put((u8*)"big.img");big_from=0x4000000;}if(w==3){made=disk_put((u8*)"small.img")&&disk_put((u8*)"cd.iso");}if(!made){printf("no disk\n");return 1;}if(BOX&&may_shared())shared_put((u8*)"box",0);if(roll(3))put64(room_note+NOTE_KIND,KIND_PC);plugs_start();if(roll(2))picture_mode((u64[]){18,18,16,19,6,4}[roll(6)],1);}
   with_screen=roll(2); bad_pen=roll(4)?0:3+roll(40); u64 steps=1+roll(4);

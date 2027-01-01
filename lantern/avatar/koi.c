@@ -94,7 +94,7 @@ void water_drop(u64 x, u64 y, u64 much)
 {
     x = x >> 6; y = y >> 6; if (!water_ink || x - 2 >= WATER_WIDE - 4 || y - 2 >= WATER_HIGH - 4) return;
     for (u64 b = 0; b < 3; b++) for (u64 a = 0; a < 3; a++) {
-        u64 i = (y + b - 1) * WATER_WIDE + x + a - 1; u64 v = water_ink[i] + (much >> (a != 1) + (b != 1));
+        u64 i = (y + b - 1) * WATER_WIDE + x + a - 1; u64 v = water_ink[i] + (much >> ((a != 1) + (b != 1)));
         if (v > INK_FULL) v = INK_FULL;
         water_ink[i] = v;
     }
@@ -119,9 +119,9 @@ void water_moves(u64 ms)
                 water_next[i] = 0; continue;
             }
             u64 a = p[0] * (256 - fx) + p[1] * fx; u64 b = p[WATER_WIDE] * (256 - fx) + p[WATER_WIDE + 1] * fx;
-            u64 here = a * (256 - fy) + b * fy >> 16;
-            u64 near_ = water_ink[i - 1] + water_ink[i + 1] + water_ink[i - WATER_WIDE] + water_ink[i + WATER_WIDE] >> 2;
-            water_next[i] = (here * 15 + near_ >> 4) * stays >> 16;
+            u64 here = (a * (256 - fy) + b * fy) >> 16;
+            u64 near_ = (water_ink[i - 1] + water_ink[i + 1] + water_ink[i - WATER_WIDE] + water_ink[i + WATER_WIDE]) >> 2;
+            water_next[i] = ((here * 15 + near_) >> 4) * stays >> 16;
         }
     }
     u64 *was = water_ink; water_ink = water_next; water_next = was;
@@ -134,7 +134,7 @@ void water_show()
         u64 *p = water_ink + y * WATER_WIDE + x; u64 a = p[0]; u64 b = p[1]; u64 c = p[WATER_WIDE]; u64 d = p[WATER_WIDE + 1];
         if (a + b + c + d < 2400) continue;                // (clear water)
         for (u64 j = 0; j < 4; j++) for (u64 i = 0; i < 4; i++) {
-            u64 v = (a * (4 - i) + b * i) * (4 - j) + (c * (4 - i) + d * i) * j >> 12;
+            u64 v = ((a * (4 - i) + b * i) * (4 - j) + (c * (4 - i) + d * i) * j) >> 12;
             u64 sx = x * 4 + i; u64 sy = y * 4 + j; u8 *to = sheet + sy * SHEET_WIDE + sx;
             if (!*to && v > noise[(sy + 31 & 63) * 64 + (sx & 63)]) *to = INK;
         }

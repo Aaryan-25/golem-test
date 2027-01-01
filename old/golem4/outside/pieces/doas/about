@@ -1,3 +1,0 @@
-what: F30 run a command as admin
-needs: glue
-built-with: musl gcc

@@ -129,6 +129,8 @@ u64 clock_digits(u64 n, u64 v)
     u64 b = clk(K_B); u64 late = 0; if (n == 4 && !(b & 2)) { if (v > 11) late = 128; v = v % 12; if (!v) v = 12; }
     if (!(b & 4)) v = two_digits(v); return (v | late) & 255;
 }
+// (ALARM_ANY: "at any second", or minute, or hour. No number out of two digits gets that big)
+enum { ALARM_ANY = 1000 };
 // clock_passed: so many seconds went by, and now it's this time. Did the alarm's time lie in between? (At most a day is looked
 // through: in one day every alarm rings.)
 void clock_passed(u64 many)
@@ -137,13 +139,14 @@ void clock_passed(u64 many)
     u64 what = 16; u64 a[3];
     for (u64 i = 0; i < 3; i++) {
         a[i] = clock_byte(i * 2 + 1);
-        if (a[i] >= 0xc0) a[i] = 99; else a[i] = clock_plain(i * 2 + 1, a[i]);
+        if (a[i] >= 0xc0) a[i] = ALARM_ANY; else a[i] = clock_plain(i * 2 + 1, a[i]);
     }
     if (many > DAY_SECONDS) many = DAY_SECONDS;
     u64 t = (clk(K_SECONDS) + clk(K_SHIFT)) % ((u64)CLOCK_DAYS * DAY_SECONDS) % DAY_SECONDS + DAY_SECONDS;
     for (u64 i = 0; i < many; i++) {
         u64 s = (t - i) % DAY_SECONDS;
-        if ((a[0] == 99 || a[0] == s % 60) && (a[1] == 99 || a[1] == s / 60 % 60) && (a[2] == 99 || a[2] == s / 3600)) {
+        if ((a[0] == ALARM_ANY || a[0] == s % 60) && (a[1] == ALARM_ANY || a[1] == s / 60 % 60)
+            && (a[2] == ALARM_ANY || a[2] == s / 3600)) {
             what = 48; break;
         }
     }

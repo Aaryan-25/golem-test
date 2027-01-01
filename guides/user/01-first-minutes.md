@@ -2,8 +2,8 @@
 
 ## Switch it on
 
-1. Press the power button. For about a second the screen is empty: that's when you could choose an older Golem (chapter 15).
-2. **Lantern** appears: a menu made of sand, with the eye beside it. Each of its three words has a face of its own (chapter 2).
+1. Press the power button. First the PC shows its maker's picture: that comes from the PC itself, before Golem. Then the screen is black for a moment: that's when you could choose an older Golem (chapter 15).
+2. **The eye wakes up:** it gathers out of the sand, alone, and opens. Three seconds later the words come, and that's **Lantern**: a menu made of sand. Any key: the words come at once. Each of the three words has a face of its own (chapter 2). Who wakes up first, and how long alone: SETTINGS, LOOK, START.
 3. A few seconds later the laptop joins the Wi-Fi it remembers. When it's online, black and white change places: a white screen means internet.
 
 If text comes instead of the menu, something went wrong at the start. It says what. Any key goes on.

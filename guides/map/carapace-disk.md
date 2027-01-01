@@ -1,6 +1,6 @@
 # The map: `carapace/disk/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 11 scripts, 71 pieces.
@@ -133,7 +133,7 @@ install: Golem onto the disk inside
 *It belongs to carapace/disk/inside.c, which says what all of it is about.*
 
 - **In:** Golem
-- **It uses:** `golem/tools.c` (`alarm_clock`, `ask`, `get16`, `get32` and 5 more); `golem/files.c` (`close`, `exists`, `make_folder`, `open_in` and 4 more); `golem/screen.c` (`key`, `page_drop`, `read_line`, `show` and 2 more); `carapace/disk/inside.c` (`in_fat`, `in_find`, `in_lists`, `in_read` and 1 more); `carapace/disk/files.c` (`in_all`, `in_file`, `in_memory`, `in_part`); `drivers/power/battery.c` (`battery_look`, `battery_seen`); `golem/code/programs.c` (`running_file`, `whole`); `carapace/disk/firmware.c` (`in_entry`); `carapace/disk/parts.c` (`part_name`); and 6 other scripts
+- **It uses:** `golem/files.c` (`close`, `exists`, `make_folder`, `on_disk` and 5 more); `golem/tools.c` (`alarm_clock`, `ask`, `get16`, `get32` and 5 more); `golem/screen.c` (`key`, `page_drop`, `read_line`, `show` and 2 more); `carapace/disk/inside.c` (`in_fat`, `in_find`, `in_lists`, `in_read` and 1 more); `carapace/disk/files.c` (`in_all`, `in_file`, `in_memory`, `in_part`); `drivers/power/battery.c` (`battery_look`, `battery_seen`); `golem/code/programs.c` (`running_file`, `whole`); `carapace/disk/firmware.c` (`in_entry`); `carapace/disk/parts.c` (`part_name`); and 6 other scripts
 - **Used by:** `carapace/disk/stick.c` (`in_golem`, `in_yes`); `carapace/disk/backup.c` (`in_yes`); `golem/commands/run.c` (`install`)
 - **On the pendrive:** `EFI\BOOT`, `EFI\BOOT\BOOTX64.EFI`, `golem\newest.efi`, `golem\old-disk-end.bin`, `golem\old-disk-front.bin`
 - **It keeps:** `in_task` (1 = a task does it: the questions are answered with yes, as he was told); `in_two_root` (the pendrive's second part, if there is one)
@@ -146,9 +146,9 @@ install: Golem onto the disk inside
 | `in_yes` | 45 | ask a question with y or n. In a task nobody can answer, so there it counts as asked and answered already. |
 | `in_golem` | 67 | can the Golem that runs now be put there? The newest one if it's whole, or else the one that was started. |
 | `in_look` | 76 | look at the disk and say what the install would do to it. Nothing is written. |
-| `in_fill` | 89 | steps 3 and 4: the files, and the line in the firmware's list. |
-| `in_start` | 131 | the install itself. First every reason to refuse (a task, no power, the wrong disk), then the question, then: lists, the empty part, all files, each one compared, and only then it's called good. |
-| `install` | 190 | the command: look (also with no word), start, pendrive, and copy, which brings only the files again. |
+| `in_fill` | 94 | steps 3 and 4: the files, and the line in the firmware's list. |
+| `in_start` | 136 | the install itself. First every reason to refuse (a task, no power, the wrong disk), then the question, then: lists, the empty part, all files, each one compared, and only then it's called good. |
+| `install` | 195 | the command: look (also with no word), start, pendrive, and copy, which brings only the files again. |
 
 ## `carapace/disk/look.c`
 
@@ -283,7 +283,7 @@ install pendrive: Golem onto a pendrive of its own
 *It belongs to carapace/disk/inside.c, which says what all of it is about.*
 
 - **In:** Golem
-- **It uses:** `golem/tools.c` (`add`, `alarm_clock`, `ask`, `copy` and 11 more); `golem/files.c` (`close`, `exists`, `next_in`, `open_in` and 7 more); `golem/screen.c` (`key`, `page_drop`, `read_line`, `show` and 2 more); `carapace/disk/inside.c` (`in_fat`, `in_lists`, `in_places`, `in_read` and 1 more); `carapace/disk/files.c` (`in_all`, `in_file`, `in_memory`, `in_part`); `carapace/disk/install.c` (`in_golem`, `in_yes`); `carapace/github/github.c` (`need_token`, `token_forget`); `carapace/github/key.c` (`token_file`, `token_locked`); `carapace/disk/sectors.c` (`part_size`); and 6 other scripts
+- **It uses:** `golem/tools.c` (`add`, `alarm_clock`, `ask`, `copy` and 11 more); `golem/files.c` (`close`, `exists`, `next_in`, `open_in` and 7 more); `golem/screen.c` (`key`, `page_drop`, `read_line`, `show` and 2 more); `carapace/disk/inside.c` (`in_fat`, `in_lists`, `in_places`, `in_read` and 1 more); `carapace/disk/files.c` (`in_all`, `in_file`, `in_memory`, `in_part`); `carapace/disk/install.c` (`in_golem`, `in_yes`); `carapace/github/github.c` (`need_token`, `token_forget`); `carapace/github/key.c` (`token_file`, `token_locked`); `carapace/disk/sectors.c` (`part_size`); and 7 other scripts
 - **Used by:** `carapace/disk/files.c` (`stick_goes`); `carapace/disk/install.c` (`stick_start`)
 - **On the pendrive:** `EFI\BOOT`, `EFI\BOOT\BOOTX64.EFI`, `golem\mainframe`, `token.txt`, `update\`
 - **It keeps:** `stick_at`, `sticks` (the firmware's names for the pendrives that are there)
@@ -297,5 +297,5 @@ install pendrive: Golem onto a pendrive of its own
 | `stick_take` | 91 | this pendrive is the one: put it where the pieces of the install look for their disk (carapace/disk/inside.c). 0 = fine, or else what isn't. |
 | `stick_goes` | 109 | does this file or folder belong onto such a pendrive? ("in_stick" makes in_skip ask it, carapace/disk/files.c.) The programs before these ones stay behind: they may be so old that they know nothing of two places, and would write on the pendrive. |
 | `stick_put` | 117 | write a small file there, and compare it. 1 = it's there. |
-| `stick_fill` | 129 | steps 3 and 4. "key_": the locked token, key_long bytes (0 = none). "air_": the Wi-Fi networks too? |
-| `stick_start` | 158 | the command: choose, ask, erase, fill. |
+| `stick_fill` | 130 | steps 3 and 4. "key_": the locked token, key_long bytes (0 = none). "air_": the Wi-Fi networks too? "ear_": the headphones' keys? |
+| `stick_start` | 160 | the command: choose, ask, erase, fill. |

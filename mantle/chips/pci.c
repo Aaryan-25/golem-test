@@ -128,6 +128,9 @@ void pci_out(u64 port, u64 value, u64 bytes)
         u64 may_ = p[256 + at + i];
         p[at + i] = (u8)((p[at + i] & (may_ ^ 255)) | ((value >> i * 8) & may_));
     }
+    // (and at the new place: the room may have read there before, when nothing was there, and got the page of ones. It would
+    // stay, in front of the part)
+    if (moves) pci_hide(which);
     if (which == PCI_POWER) power_moved();
 }
 // pci_outside: no place outside the room's memory belongs to this script.

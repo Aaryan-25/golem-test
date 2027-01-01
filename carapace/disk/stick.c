@@ -125,8 +125,9 @@ u64 stick_put(u64 top, u8 *name, u8 *t, u64 n)
     if (b) fill(b, 0, n);
     give(b); return good;
 }
-// stick_fill: steps 3 and 4. "key_": the locked token, key_long bytes (0 = none). "air_": the Wi-Fi networks too?
-void stick_fill(u8 *key_, u64 key_long, u64 air_)
+// stick_fill: steps 3 and 4. "key_": the locked token, key_long bytes (0 = none). "air_": the Wi-Fi networks too? "ear_": the
+// headphones' keys?
+void stick_fill(u8 *key_, u64 key_long, u64 air_, u64 ear_)
 {
     u64 step = 0; u64 h = in_part(1, &step); u64 to = 0; if (h) to = part_top(h);
     if (!to || !in_memory()) {
@@ -140,6 +141,7 @@ void stick_fill(u8 *key_, u64 key_long, u64 air_)
     f = open_in(to, (u8 *)"EFI\\BOOT", 3, 1, 1); if (f) close(f);
     if (key_long && !stick_put(to, token_file(), key_, key_long)) { in_bad++; show_line((u8 *)"  NOT copied: the token"); }
     if (air_ && !in_file(root, to, kept_file(), kept_file())) { in_bad++; show_line((u8 *)"  NOT copied: the Wi-Fi networks"); }
+    if (ear_ && !in_file(root, to, hd_file(), hd_file())) { in_bad++; show_line((u8 *)"  NOT copied: the headphones"); }
     u64 good = !in_bad && stick_put(to, home_mark(), (u8 *)"Only Golem lives on this pendrive. Your files are on the PC.\n", 61);
     if (good) good = in_file(root, to, in_golem(), (u8 *)"EFI\\BOOT\\BOOTX64.EFI");
     ask(to, 16, to, 0, 0, 0, 0, 0); if (!in_settled()) good = 0;
@@ -192,6 +194,7 @@ void stick_start()
         if (!key_long) show_line((u8 *)"Then without the token. You can type it in later: token new");
     }
     u64 air_ = exists(kept_file()) && in_yes((u8 *)"The Wi-Fi networks and their passwords too? (Not locked: whoever has the pendrive can read them)");
+    u64 ear_ = exists(hd_file()) && in_yes((u8 *)"The headphones you paired too? Then you needn't pair them again there");
     // 2. The sentence, and a last look: is it still the same one?
     show((u8 *)"\nEVERYTHING ON THIS PENDRIVE GOES, and that can't be undone:  "); show(name);
     show((u8 *)", "); part_size(last + 1);
@@ -218,6 +221,6 @@ void stick_start()
         return;
     }
     show_line((u8 *)"done.");
-    ask(boot, 272, in_handle, 0, 0, 0, 0, 0); ask(boot, 264, in_handle, 0, 0, 1, 0, 0); stick_fill(key_, key_long, air_);
+    ask(boot, 272, in_handle, 0, 0, 0, 0, 0); ask(boot, 264, in_handle, 0, 0, 1, 0, 0); stick_fill(key_, key_long, air_, ear_);
     fill(key_, 0, key_long);
 }

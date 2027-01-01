@@ -25,6 +25,7 @@ How each one works, what it uses and who uses it, stands in the map: `../map/`.
 | `lantern/look/letters.c, glyph.c` | Every big word, also in Eye, Needle and the file manager | One page with each letter: type a menu word in `lantern.txt` |
 | `lantern/look/picture.c, marks.c, ground.c` | The moon or his own picture; the fine lines; what the spider walks on | SETTINGS, LOOK, Eye: picture own; `alert hello` |
 | `lantern/start/clock.c` | How evenly it moves, and how well the laptop rests | `lantern\speed.txt`, the heat in `health` |
+| `lantern/start/wake.c` | The first seconds after switching on: the eye alone, then the words (MUST-STAY A1). `words_move` takes the words out of the spare sand, so `wake_begin` must leave enough of it | `test/film.py IMAGE OUT.png 9`: the start as a row of pictures; also with `set start-with pig` and `set start-alone 0` |
 | `lantern/start/draw.c` | The order of drawing: text places must come last | Any page with text over sand |
 | `lantern/pages/words.c` | Text in the middle of the sand (C8): letters eaten by sand | Long explanations, a narrow screen |
 | `lantern/pages/spider.c` | Alerts (D1, D2) | `alert hello world`, once awake and once at rest |

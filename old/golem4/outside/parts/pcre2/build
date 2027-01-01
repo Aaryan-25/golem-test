@@ -1,2 +1,0 @@
-# pcre2 (part): text patterns, for GLib (inside QEMU). Static.
-CFLAGS="-O2 -fPIC" ./configure -q --prefix="$SYS" --disable-shared --enable-static && make -s -j"$(nproc)" install

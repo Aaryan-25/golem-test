@@ -75,6 +75,11 @@ u8 *in_golem()
 // in_look: look at the disk and say what the install would do to it. Nothing is written.
 void in_look()
 {
+    // (Golem lives in this PC already: then whoever types this most likely wants a pendrive)
+    if (on_disk()) {
+        show_line((u8 *)"install: Golem lives on this PC's disk already. For a pendrive of Golem's own, type: install pendrive");
+        return;
+    }
     if (!in_find()) { show((u8 *)"install: "); show_line(in_why); return; }
     disk();
     show_line((u8 *)"\nWHAT \"install start\" WOULD DO WITH THIS DISK: EVERYTHING ON IT GOES, Windows and all files. Golem gets all of it:");

@@ -1,0 +1,39 @@
+# A try of job 8 on GitHub's computers, only for this branch. It publishes nothing.
+name: Job 8
+on: { push: { branches: [job-8] } }
+permissions: { contents: read }
+concurrency: { group: job-8, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: careful 0, careful: 1, run: real-each }
+          - { name: careful 1, careful: 1, run: real-each }
+          - { name: careful 2, careful: 1, run: real-each }
+          - { name: careful 3, careful: 1, run: real-each }
+          - { name: careful own compiler 0, careful: 1, run: real }
+          - { name: careful own compiler 1, careful: 1, run: real }
+          - { name: careful own compiler 2, careful: 1, run: real }
+          - { name: as it is 0, careful: 0, run: real-each }
+          - { name: as it is 1, careful: 0, run: real-each }
+          - { name: as it is 2, careful: 0, run: real-each }
+          - { name: bochs rooms, careful: 1, run: "bash test/rooms/run.sh 900", good: "OK: rooms" }
+          - { name: bochs linux, careful: 1, run: "LONG=400 bash test/rooms/run.sh 1500 mantle/linux/linux.bin", good: "OK: Linux in a room" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc bochs bochsbios bochs-term seabios vgabios mtools dosfstools fdisk qemu-system-x86 qemu-system-modules-spice ovmf python3-cryptography python3-pil >/dev/null; sudo chmod 666 /dev/kvm || true
+      - shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}", CAREFUL: "${{ matrix.careful }}" }
+        run: |
+          grep -m1 "model name" /proc/cpuinfo; grep -m1 -i itlb /sys/devices/system/cpu/vulnerabilities/* ; cat /sys/devices/system/cpu/vulnerabilities/l1tf
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh; sed -i /guidepack/d builder/build.sh
+          # (these Intels have neither of the two: so Mantle is told that they have both)
+          if [ "$CAREFUL" = 1 ]; then sed -i 's/^u64 big_runs() {.*/u64 big_runs() { return 0; }/' mantle/keeping/fresh.c; sed -i 's/if (!fine_kind() \&\& !says_fine(9)) fresh_can = 32;/fresh_can = 32;/' mantle/keeping/fresh.c; grep -c "return 0; }$\|^    fresh_can = 0; fresh_can = 32;" mantle/keeping/fresh.c; fi
+          set -o pipefail
+          if [[ $RUN = real* ]]; then grep -q vmx /proc/cpuinfo || { echo "SKIP: not an Intel"; exit 0; }; sh builder/build.sh new >/dev/null; if [ $RUN = real ]; then python3 test/rooms/real.py new/golem6.img mantle/linux/linux.bin 1000001 10; else python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin X; fi
+          else bash -c "$RUN" 2>&1 | tail -c 20000 | tee said; grep -aqF "$GOOD" said; fi

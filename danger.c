@@ -9,7 +9,7 @@
 typedef unsigned long long u64;
 typedef unsigned char u8;
 
-enum { VERSION = 5 };
+enum { VERSION = 7 };
 enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room has internet, sound or a shared folder)
 
 #include "golem/tools.c"           // the small tools
@@ -71,6 +71,7 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/chips/plugs.c"           // the sockets where those six are plugged in
 #include "mantle/making/room.c"           // a room: why it stopped, and what it wanted
 #include "mantle/making/run.c"            // a room: running it, opening it, and closing it
+#include "mantle/view/page.c"             // a room with letters: painted, over the whole screen
 #include "mantle/view/screen.c"           // the room's screen on ours, and your keys into the room
 #include "mantle/making/first.c"          // the first rooms: hello, the wall, the freeze guard
 #include "mantle/view/typing.c"           // a room to type in: screen, keys, clock, Esc, saves

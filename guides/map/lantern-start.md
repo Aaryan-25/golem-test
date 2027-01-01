@@ -1,9 +1,9 @@
 # The map: `lantern/start/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-10 scripts, 69 pieces.
+11 scripts, 73 pieces.
 
 ## `lantern/start/act.c`
 
@@ -33,7 +33,7 @@ the stopwatch, and waiting for the next picture or a key
 
 - **In:** Lantern
 - **It uses:** `golem/screen.c` (`key_now`, `pause`, `rest_now`, `ticker_each`); `golem/tools.c` (`ask`, `copy`); `drivers/pointer/arrow.c` (`pointer_hide`); `drivers/pointer/moves.c` (`pointer_look`); `lantern/sets/use.c` (`rest_after`)
-- **Used by:** `lantern/start/start.c` (`picture_key`, `ticks`, `watch_start`); `lantern/start/act.c` (`picture_key`, `ticks`); `lantern/start/draw.c` (`mark_now`, `ticks`); `lantern/eye/gaze.c` (`ticks`); `lantern/look/shadow.c` (`ticks`); `lantern/start/close.c` (`ticks`); `lantern/start/pages.c` (`mark_now`)
+- **Used by:** `lantern/start/start.c` (`picture_key`, `ticks`, `watch_start`); `lantern/start/act.c` (`picture_key`, `ticks`); `lantern/start/draw.c` (`mark_now`, `ticks`); `lantern/start/wake.c` (`mark_now`, `ticks`); `lantern/eye/gaze.c` (`ticks`); `lantern/look/shadow.c` (`ticks`); `lantern/start/close.c` (`ticks`); `lantern/start/pages.c` (`mark_now`)
 - **It keeps:** `order_ticks`; `tick_long`; `rests` (1 = the firmware's clock is fine enough to rest between two pictures (drivers/power/clock.c)); `watch`, `next_picture`; `pointer_at` (when we last looked at the pointer); `lamp_held` (1 = the lantern is in your hand (it's the pointer), so it doesn't stand beside the word)
 
 | Piece | Line | What it does |
@@ -75,12 +75,13 @@ one picture further
 *It belongs to lantern/start/words.c, which says what all of it is about.*
 
 - **In:** Lantern
-- **It uses:** `lantern/box/answer.c` (`answer_off`, `side_draw`, `side_lines`); `lantern/box/box.c` (`bar_draw`, `bar_left`, `bar_text`); `lantern/look/drift.c` (`dust_draw`, `flight_part`, `sand_step`); `drivers/pointer/arrow.c` (`pointer_hide`, `pointer_show`); `lantern/look/pixels.c` (`set_face`, `show_cells`); `lantern/pages/spider.c` (`alert`, `spider_draw`); `lantern/pages/words.c` (`keep_black`, `keep_part`); `lantern/start/clock.c` (`mark_now`, `ticks`); `lantern/start/pages.c` (`lamp_to_x`, `lamp_to_y`); and 12 other scripts
+- **It uses:** `lantern/box/answer.c` (`answer_off`, `side_draw`, `side_lines`); `lantern/box/box.c` (`bar_draw`, `bar_left`, `bar_text`); `lantern/look/drift.c` (`dust_draw`, `flight_part`, `sand_step`); `drivers/pointer/arrow.c` (`pointer_hide`, `pointer_show`); `lantern/look/pixels.c` (`set_face`, `show_cells`); `lantern/pages/spider.c` (`alert`, `spider_draw`); `lantern/pages/words.c` (`keep_black`, `keep_part`); `lantern/start/clock.c` (`mark_now`, `ticks`); `lantern/start/pages.c` (`lamp_to_x`, `lamp_to_y`); and 13 other scripts
 - **Used by:** `lantern/start/act.c` (`draw`); `lantern/start/close.c` (`draw`); `lantern/start/start.c` (`draw`)
+- **It keeps:** `wakes` (when the words come, in ticks. 0 = they're there (lantern/start/wake.c))
 
 | Piece | Line | What it does |
 |---|---|---|
-| `draw` | 5 | one picture further. The lamp breathes slowly when everything may move. The answer: how much moved. |
+| `draw` | 7 | one picture further. The lamp breathes slowly when everything may move. The answer: how much moved. |
 
 ## `lantern/start/news.c`
 
@@ -110,7 +111,7 @@ going from one menu or page to another
 
 - **In:** Lantern
 - **It uses:** `lantern/sets/taken.c` (`place_rows`, `place_tab`, `set_find`, `sets_build` and 2 more); `lantern/menu/place.c` (`menu_dots`, `menu_place`, `word_x`, `word_y` and 1 more); `lantern/pages/page.c` (`page_count`, `page_go`, `page_last`); `golem/tools.c` (`add`, `same`); `lantern/eye/look.c` (`eye_dots`, `eye_place`); `lantern/look/fly.c` (`form`, `form_start`); `lantern/look/pixels.c` (`fill_grid`, `wipe`); `lantern/pages/words.c` (`keep_none`, `say`); `lantern/sets/board.c` (`board_look`, `board_rows`); and 13 other scripts
-- **Used by:** `lantern/start/start.c` (`board_go`, `board_step`, `close_page`, `go_to` and 6 more); `lantern/start/act.c` (`open_board`, `open_eye`, `open_menu`, `open_page` and 1 more); `lantern/pages/air.c` (`open_home`, `open_panel`, `open_setting`); `lantern/start/point.c` (`board_go`, `go_to`, `open_board`); `lantern/pages/blue.c` (`open_home`, `open_panel`); `lantern/start/draw.c` (`lamp_to_x`, `lamp_to_y`); `lantern/start/type.c` (`open_board`, `open_page`)
+- **Used by:** `lantern/start/start.c` (`board_go`, `board_step`, `close_page`, `go_to` and 6 more); `lantern/start/act.c` (`open_board`, `open_eye`, `open_menu`, `open_page` and 1 more); `lantern/pages/air.c` (`open_home`, `open_panel`, `open_setting`); `lantern/start/point.c` (`board_go`, `go_to`, `open_board`); `lantern/pages/blue.c` (`open_home`, `open_panel`); `lantern/start/draw.c` (`lamp_to_x`, `lamp_to_y`); `lantern/start/type.c` (`open_board`, `open_page`); `lantern/start/wake.c` (`lamp_to_x`, `lamp_to_y`)
 
 | Piece | Line | What it does |
 |---|---|---|
@@ -157,7 +158,7 @@ the start of Lantern, and the keys
 *It belongs to lantern/start/words.c, which says what all of it is about.*
 
 - **In:** Lantern
-- **It uses:** `golem/tools.c` (`add`, `alarm_clock`, `ask`, `copy` and 6 more); `lantern/start/pages.c` (`board_go`, `board_step`, `close_page`, `go_to` and 6 more); `lantern/look/pixels.c` (`behind_look`, `hand_over_`, `ink_plain`, `lamp_start` and 4 more); `lantern/start/close.c` (`busy_draw`, `golem_look`, `lantern_says`, `leave` and 2 more); `lantern/pages/page.c` (`page_count`, `page_go`, `page_high`, `page_load`); `lantern/sets/taken.c` (`set_kind`, `set_piece`, `set_wears`, `tab_pages`); `golem/files.c` (`delete`, `exists`, `files_start`); `lantern/box/answer.c` (`answer_key`, `answer_off`, `answer_take`); `lantern/look/fly.c` (`form`, `form_start`, `let_words_go`); and 30 other scripts
+- **It uses:** `golem/tools.c` (`add`, `alarm_clock`, `ask`, `copy` and 6 more); `lantern/start/pages.c` (`board_go`, `board_step`, `close_page`, `go_to` and 6 more); `lantern/look/pixels.c` (`behind_look`, `hand_over_`, `ink_plain`, `lamp_start` and 4 more); `lantern/start/close.c` (`busy_draw`, `golem_look`, `lantern_says`, `leave` and 2 more); `lantern/pages/page.c` (`page_count`, `page_go`, `page_high`, `page_load`); `lantern/sets/taken.c` (`set_kind`, `set_piece`, `set_wears`, `tab_pages`); `golem/files.c` (`delete`, `exists`, `files_start`); `lantern/box/answer.c` (`answer_key`, `answer_off`, `answer_take`); `lantern/look/fly.c` (`form`, `form_start`, `let_words_go`); and 31 other scripts
 - **On the pendrive:** `lantern\speed.txt`, `lantern\trying`
 
 | Piece | Line | What it does |
@@ -185,6 +186,30 @@ typing in the text box
 | `find_enter` | 33 | do it. 1 = Lantern has to close. A line whose first word is a command is run as it stands; else the marked row of the list is taken. If it isn't sure what you mean, the first Enter only writes the whole thing into the box, and the next one does it. |
 | `find_key` | 78 | a key, while you type. 1 = Lantern has to close. |
 
+## `lantern/start/wake.c`
+
+the PC was switched on: first somebody wakes up, then the words come
+
+*It belongs to lantern/start/words.c, which says what all of it is about.*
+
+His words, 27 Dec 2026: "the start screen must have only the right side lantern animation to come up first like the eye, and then the options of the left, like waking up from an idle screen".
+
+HOW: Lantern begins as if it were asleep: no words, no lamp, only who stands at the right. The eye gathers out of the sand with its lids shut, and opens them. A moment later the words grow out of the sand that the eye didn't need, and the lamp goes on. The eye itself isn't touched: it doesn't fall apart and come together again. Any key, or the touchpad: the words come at once.
+
+WHO: a setting (start-with). Each of the three has its word on the first screen, so Lantern simply begins on that word. Only at the first opening after the PC was switched on (or when a new Lantern has come), not each time you come back. (start_alone and start_with, the settings, are declared in lantern/sets/use.c; wakes, when the words come, in lantern/start/draw.c. Both need them before this script.) Golem waits a few seconds before it joins the Wi-Fi. That work takes the whole PC, so it's put off until the words are there.
+
+- **In:** Lantern
+- **It uses:** `lantern/look/fly.c` (`form`, `form_start`, `let_words_go`); `lantern/menu/place.c` (`menu_dots`, `menu_place`, `words_move`); `lantern/start/clock.c` (`mark_now`, `ticks`); `lantern/start/pages.c` (`lamp_to_x`, `lamp_to_y`); `lantern/eye/gaze.c` (`face_leaves`); `lantern/look/light.c` (`shadow_none`); `lantern/look/picture.c` (`picture_dots`); `lantern/menu/face.c` (`face_word`); `lantern/menu/menu.c` (`menu_count`); and 1 other scripts
+- **Used by:** `lantern/start/start.c` (`wake_begin`, `wake_up`); `lantern/start/draw.c` (`wake_grown`)
+- **It keeps:** `wake_light` (when they came: the light on the wall grows from then on)
+
+| Piece | Line | What it does |
+|---|---|---|
+| `wake_word` | 18 | on which word of the first screen does this one stand? Nobody has him: the first word. |
+| `wake_begin` | 26 | only the one at the right. 0 = not this time: it's switched off, nothing may fly, or there's no room for a picture. |
+| `wake_up` | 40 | the words come, out of the spare sand. Slowly, this once. |
+| `wake_grown` | 47 | how much of the light on the wall is there (to 256)? It takes a second. |
+
 ## `lantern/start/words.c`
 
 every text on the screen, and when it's written
@@ -197,7 +222,7 @@ Lantern draws about 30 pictures a second while something moves. After a while wi
 
 - **In:** Lantern
 - **It uses:** `lantern/pages/words.c` (`keep_none`, `keep_set`, `keep_text`, `lines_of` and 3 more); `lantern/box/find.c` (`cmd_find`, `first_word`, `tip`, `tip_rows` and 1 more); `lantern/sets/board.c` (`board_draw`, `board_help`, `board_rows`, `board_set`); `lantern/sets/taken.c` (`place_name`, `set_piece`, `tab_pages`, `tab_place`); `golem/tools.c` (`add`, `length`, `starts`); `lantern/menu/place.c` (`col_of`, `word_x`, `word_y`); `lantern/pages/page.c` (`page_draw`, `page_last`, `page_where`); `lantern/box/answer.c` (`side_draw`, `side_size`); `lantern/box/box.c` (`bar_text`, `bar_x`); and 8 other scripts
-- **Used by:** `lantern/start/point.c` (`page_of`, `say_all`, `set_page`); `lantern/menu/place.c` (`page_of`, `pages_`); `lantern/start/news.c` (`news_words`, `say_all`); `lantern/pages/air.c` (`say_all`); `lantern/pages/blue.c` (`say_all`); `lantern/start/act.c` (`say_all`); `lantern/start/close.c` (`say_all`); `lantern/start/draw.c` (`say_all`); `lantern/start/pages.c` (`say_all`); and 2 other scripts
+- **Used by:** `lantern/start/point.c` (`page_of`, `say_all`, `set_page`); `lantern/menu/place.c` (`page_of`, `pages_`); `lantern/start/news.c` (`news_words`, `say_all`); `lantern/pages/air.c` (`say_all`); `lantern/pages/blue.c` (`say_all`); `lantern/start/act.c` (`say_all`); `lantern/start/close.c` (`say_all`); `lantern/start/draw.c` (`say_all`); `lantern/start/pages.c` (`say_all`); and 3 other scripts
 - **It keeps:** `still` (pictures since the last key); `place_word`; `from_panel`, `from_menu`, `from_on`, `from_line` (where you were when a page came, so Esc brings you back there); `set_cut`; `says_cut`; `sure`, `sure_does` (you chose to switch off, restart, or delete a room's settings: are you sure?); `keys_seen`; `spider_why` (the whole reason why the spider came: at rest it stands in the lowest line, until a key)
 
 | Piece | Line | What it does |

@@ -122,6 +122,7 @@ void command_screen(u64 files)
 {
     alarm_clock(0); desk = take(DESK_SIZE); copy(desk, (u8 *)"NEEDLE-1", 8); history = desk + DESK_HISTORY;
     if (!files) {
+        ask(screen, 64, screen, 1, 0, 0, 0, 0);            // (the cursor, that golem/start.c put out)
         color(BRIGHT); show_line((u8 *)"\nGolem 6"); color(NORMAL);
         show_line((u8 *)"The pendrive can't be opened, so there are no files.");
         show_line((u8 *)"Type help.\n");

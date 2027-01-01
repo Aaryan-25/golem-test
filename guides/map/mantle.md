@@ -1,6 +1,6 @@
 # The map: `mantle/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 2 scripts, 10 pieces.
@@ -10,7 +10,7 @@ Made by `builder/guides.py` out of the code. Don't change it here.
 small things that both starts need: Mantle's own (mantle/start.c) and danger mode's (mantle/making/danger.c)
 
 - **In:** Mantle, Danger
-- **It uses:** `golem/tools.c` (`add`, `ask`, `give`, `is_number` and 1 more); `mantle/view/screen.c` (`key_into`, `screen_letters`); `golem/files.c` (`write_file`); `mantle/chips/look.c` (`look`); `mantle/making/run.c` (`room_run`)
+- **It uses:** `golem/tools.c` (`add`, `ask`, `give`, `is_number` and 1 more); `golem/files.c` (`write_file`); `mantle/chips/look.c` (`look`); `mantle/making/run.c` (`room_run`); `mantle/view/page.c` (`screen_letters`); `mantle/view/screen.c` (`key_into`)
 - **Used by:** `mantle/start.c` (`all_back`, `note_trying`, `number_in`, `on_screen` and 2 more); `mantle/making/danger.c` (`all_back`, `note_trying`, `number_in`, `quiet_look`); `mantle/bios/bios.c` (`on_screen`, `type_in`); `mantle/drives/back.c` (`note_trying`, `number_in`); `mantle/making/linux.c` (`on_screen`, `type_in`); `mantle/walls/proof.c` (`on_screen`, `type_in`); `mantle/trials/link.c` (`type_in`); `mantle/trials/measure.c` (`number_in`); `mantle/trials/nasty.c` (`number_in`); and 1 other scripts
 - **On the pendrive:** `mantle\trying`
 

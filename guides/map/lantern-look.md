@@ -1,6 +1,6 @@
 # The map: `lantern/look/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 13 scripts, 87 pieces.
@@ -46,7 +46,7 @@ another screen: the grains fly to new places
 
 - **In:** Lantern
 - **It uses:** `lantern/look/sums.c` (`chance`, `less`, `root_of`); `golem/tools.c` (`take`); `lantern/look/sand.c` (`even`)
-- **Used by:** `lantern/menu/place.c` (`fly_start`, `form_dot`, `form_grain`, `form_start` and 1 more); `lantern/start/start.c` (`form`, `form_start`, `let_words_go`); `lantern/start/pages.c` (`form`, `form_start`); `lantern/eye/look.c` (`form_grain`); `lantern/look/glyph.c` (`form_grain`); `lantern/look/picture.c` (`form_grain`); `lantern/pages/spider.c` (`form_start`); `lantern/start/close.c` (`let_words_go`)
+- **Used by:** `lantern/menu/place.c` (`fly_start`, `form_dot`, `form_grain`, `form_start` and 1 more); `lantern/start/start.c` (`form`, `form_start`, `let_words_go`); `lantern/start/wake.c` (`form`, `form_start`, `let_words_go`); `lantern/start/pages.c` (`form`, `form_start`); `lantern/eye/look.c` (`form_grain`); `lantern/look/glyph.c` (`form_grain`); `lantern/look/picture.c` (`form_grain`); `lantern/pages/spider.c` (`form_start`); `lantern/start/close.c` (`let_words_go`)
 - **It keeps:** `flight_soft` (1 = the next flight is short, and without a hit); `new_x`, `new_y`, `new_word`, `new_deep`, `new_count`
 
 | Piece | Line | What it does |
@@ -143,7 +143,7 @@ WHAT IT COSTS. The wall is kept, and only made anew while the lantern moves; and
 
 - **In:** Lantern, Needle
 - **It uses:** `golem/tools.c` (`take`); `lantern/look/pixels.c` (`fill_grid`)
-- **Used by:** `needle/menu/board.c` (`is_edge`, `shadow_start`, `shadow_words`); `lantern/start/start.c` (`shadow_none`, `shadow_start`); `lantern/look/drift.c` (`is_edge`); `lantern/menu/place.c` (`shadow_words`); `lantern/sets/use.c` (`light_reaches`); `lantern/start/pages.c` (`shadow_words`)
+- **Used by:** `needle/menu/board.c` (`is_edge`, `shadow_start`, `shadow_words`); `lantern/start/start.c` (`shadow_none`, `shadow_start`); `lantern/look/drift.c` (`is_edge`); `lantern/menu/place.c` (`shadow_words`); `lantern/sets/use.c` (`light_reaches`); `lantern/start/pages.c` (`shadow_words`); `lantern/start/wake.c` (`shadow_none`)
 - **It keeps:** `grain_table`; `light_far`, `look_shadows`, `shadow_part`, `look_floor`; `wall` (the lit wall: a byte for each dot, 255 = white); `solid` (1 = here is a dot of a word); `darkness` (for each cell: how dark the shadow on it is, 0 to 255); `word_cell`, `word_cells` (the cells that the words cover: x, and y * 65536); `light_at` (how bright the light is, for each distance (its square / 64)); `wall_phase`, `wall_left`, `wall_x`, `wall_y`, `wall_grown`
 
 | Piece | Line | What it does |
@@ -184,7 +184,7 @@ A picture is a brightness for every dot, and how near that place is to you (so i
 
 - **In:** Lantern
 - **It uses:** `golem/tools.c` (`get16`, `get32`, `give`, `take`); `lantern/look/sums.c` (`less`, `mix_up`, `root_of`); `golem/files.c` (`read_file`); `lantern/eye/gaze.c` (`gaze_dots`); `lantern/look/fly.c` (`form_grain`)
-- **Used by:** `lantern/start/pages.c` (`picture_dots`); `lantern/start/start.c` (`picture_dots`)
+- **Used by:** `lantern/start/pages.c` (`picture_dots`); `lantern/start/start.c` (`picture_dots`); `lantern/start/wake.c` (`picture_dots`)
 - **On the pendrive:** `lantern\picture.bmp`
 - **It keeps:** `moon_near` (how far this place of the moon stands out towards you: 128 = not, 255 = most); `bmp`, `bmp_wide`, `bmp_high`, `bmp_dots`, `bmp_each`, `bmp_line`, `bmp_down`; `picture_missing` (you want your own, but it isn't there (or not a plain BMP))
 

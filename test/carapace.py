@@ -130,10 +130,10 @@ def count(w): return sum(w in v for v in reports.values())
 def until(w):
     e = time.time() + 500
     while not count(w): p.pump(.2); assert time.time() < e, "no report with %r" % w
-reports.clear(); extra["c_auto.txt"] = b"info\nrestart\n"; now["efi"] = "three"; p.buf = b""; p.send("auto on\r"); p.wait("auto is on"); p.wait("a new task: c_auto.txt", 60); p.wait("when the report is sent"); p.wait("Golem 6  (any key", 500); p.wait("golem> ", 60); assert count(b"c_auto.txt") == 1; print("auto: a task ran without a yes, and its restart came after the report")
+reports.clear(); extra["c_auto.txt"] = b"info\nrestart\n"; now["efi"] = "three"; p.buf = b""; p.send("auto on\r"); p.wait("auto is on"); p.wait("a new task: c_auto.txt", 60); p.wait("when the report is sent"); p.wait("BdsDxe: starting", 500); p.wait("golem> ", 60); assert count(b"c_auto.txt") == 1; print("auto: a task ran without a yes, and its restart came after the report")
 p.hand("screendump black.ppm"); p.wait(": a new Golem", 500); p.hand("screendump white.ppm"); p.wait("updated. checking", 500); until(b"check, version 72"); assert count(b"check, version 72") == 1 and count(b"c_auto.txt") == 1; assert count(b"Everything is fine") == 1, list(reports.values())
 print("auto: updated, restarted, and reported by itself"); print([v for v in reports.values() if b"Golem 6 check" in v][-1].decode())
-now["efi"] = "four"; p.buf = b""; p.wait(": a new Golem", 500); p.wait("Golem 6  (any key", 500); t0 = time.time(); p.wait("didn't finish starting", 120); print("auto: a new one froze; %d seconds later the PC restarted by itself" % (time.time() - t0)); until(b"didn't finish starting"); 
+now["efi"] = "four"; p.buf = b""; p.wait(": a new Golem", 500); p.wait("BdsDxe: starting", 500); t0 = time.time(); p.wait("didn't finish starting", 120); print("auto: a new one froze; %d seconds later the PC restarted by itself" % (time.time() - t0)); until(b"didn't finish starting"); 
 last = [v for v in reports.values() if b"Golem 6 check" in v][-1]; assert b"version 72" in last and b"the newest Golem didn't finish starting" in last; print("and the one before it said so on GitHub")
 # the check stands in Lantern now, as a page. Lantern looks every half minute, also while a page is open, and says nothing when there is nothing new. So: does GitHub hear from it?
 p.buf = b""; seen.clear(); e = time.time() + 100

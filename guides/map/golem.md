@@ -1,6 +1,6 @@
 # The map: `golem/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 7 scripts, 147 pieces.
@@ -57,7 +57,7 @@ Open, read, write, rename, delete. Writing never leaves half a file behind.
 
 - **In:** Golem, Lantern, Needle, Eye, Spider, Mantle, Danger
 - **It uses:** `golem/tools.c` (`add`, `ask`, `copy`, `get16` and 12 more); `golem/ears.c` (`ear_file`, `ear_text`, `ears_find`)
-- **Used by:** `golem/start.c` (`close`, `data_folder`, `delete`, `exists` and 8 more); `carapace/disk/stick.c` (`close`, `exists`, `next_in`, `open_in` and 7 more); `golem/filing/copy.c` (`close`, `delete`, `exists`, `make_folder` and 7 more); `golem/keeps/diary.c` (`close`, `delete`, `exists`, `get_info` and 6 more); `carapace/github/get.c` (`close`, `delete`, `exists`, `get_info` and 5 more); `carapace/disk/files.c` (`close`, `get_info`, `next_in`, `open_in` and 4 more); `carapace/disk/install.c` (`close`, `exists`, `make_folder`, `open_in` and 4 more); `carapace/github/report.c` (`close`, `delete`, `exists`, `get_info` and 4 more); `carapace/updates/guides.c` (`close`, `delete`, `exists`, `get_info` and 4 more); and 139 other scripts
+- **Used by:** `golem/start.c` (`close`, `data_folder`, `delete`, `exists` and 8 more); `carapace/disk/stick.c` (`close`, `exists`, `next_in`, `open_in` and 7 more); `golem/filing/copy.c` (`close`, `delete`, `exists`, `make_folder` and 7 more); `golem/keeps/diary.c` (`close`, `delete`, `exists`, `get_info` and 6 more); `carapace/disk/install.c` (`close`, `exists`, `make_folder`, `on_disk` and 5 more); `carapace/github/get.c` (`close`, `delete`, `exists`, `get_info` and 5 more); `carapace/disk/files.c` (`close`, `get_info`, `next_in`, `open_in` and 4 more); `carapace/github/report.c` (`close`, `delete`, `exists`, `get_info` and 4 more); `carapace/updates/guides.c` (`close`, `delete`, `exists`, `get_info` and 4 more); and 139 other scripts
 - **On the pendrive:** `2:\mantle\disks`, `extensions\`, `golem\settings.txt`, `golem\token`
 - **It keeps:** `root` (the top folder of what Golem lives on); `root_pc` (the top folder of the place on the PC. 0 = there's only one place (golem/keeps/home.c finds it)); `file_size` (how big the last file read was); `name_loaded_image`; `name_file_system`; `name_file_info`; `me` (the firmware's note about this running program (which disk it came from, its message)); `route_plain` (the name as route saw it: plain, and in small letters); `name_way`; `root_two`, `two_looked` (the second part's top folder (0 = there is none), and whether we looked for it); `wide_name`; `pair_one`, `pair_other`, `pair_second` (the two halves; 1 = we are in the second one now); `pair_names` (which folder it is); `info`; and more
 
@@ -141,7 +141,7 @@ Shows text, reads keys, and reads a whole line you type.
 
 - **In:** Golem, Lantern, Needle, Eye, Spider, Mantle, Danger
 - **It uses:** `golem/tools.c` (`add_number`, `ask`, `copy`, `fill` and 10 more); `golem/play.c` (`play_key`, `play_over`, `play_stopped`)
-- **Used by:** `needle/commands.c` (`clear`, `color`, `key`, `page_begin` and 7 more); `carapace/updates/auto.c` (`cursor`, `cursor_row`, `key_within`, `page_begin` and 5 more); `golem/open/round.c` (`clear`, `color`, `page_begin`, `page_tell` and 5 more); `mantle/making/danger.c` (`color`, `key`, `page_begin`, `pause` and 5 more); `mantle/view/screen.c` (`clear`, `color`, `cursor`, `key_now` and 5 more); `drivers/keys/try.c` (`cursor`, `cursor_row`, `page_drop`, `pause` and 4 more); `drivers/power/nap.c` (`key_now`, `page_drop`, `pause`, `rest_now` and 4 more); `eye/start.c` (`call_other`, `color`, `key`, `key_now` and 4 more); `golem/open/lantern.c` (`clear`, `color`, `key_within`, `page_begin` and 4 more); and 142 other scripts
+- **Used by:** `needle/commands.c` (`clear`, `color`, `key`, `page_begin` and 7 more); `carapace/updates/auto.c` (`cursor`, `cursor_row`, `key_within`, `page_begin` and 5 more); `golem/open/round.c` (`clear`, `color`, `page_begin`, `page_tell` and 5 more); `mantle/making/danger.c` (`color`, `key`, `page_begin`, `pause` and 5 more); `mantle/view/screen.c` (`clear`, `color`, `cursor`, `key_now` and 5 more); `drivers/keys/try.c` (`cursor`, `cursor_row`, `page_drop`, `pause` and 4 more); `drivers/power/nap.c` (`key_now`, `page_drop`, `pause`, `rest_now` and 4 more); `eye/start.c` (`call_other`, `color`, `key`, `key_now` and 4 more); `golem/open/lantern.c` (`clear`, `color`, `key_within`, `page_begin` and 4 more); and 143 other scripts
 - **It keeps:** `screen`, `keys` (the firmware's lists for them); `columns`, `rows` (how many letters fit); `record` (when a task runs, everything shown is written here too); `record_length`; `lines_free`; `all_rows` (the lines the screen really has; "rows" is without the empty ones); `page_text`, `page_length`; `page_on` (1 = a page was begun and not ended yet (it can be gone already: see page_drop)); `page_silent` (1 = Eye is open underneath, and draws the whole screen: nobody may write on it); `page_stop` (where Lantern begins, while it is open underneath a command (0 = it isn't)); `page_face` (is Lantern black on white now? Then the one line of page_tell is too); `wide` (the firmware wants two bytes per letter); `quiet` (1 = show nothing (while "auto" only looks if there's something new)); `quiet_note` (the last line that wasn't shown: if something is wrong, it says what); and more
 
 | Piece | Line | What it does |
@@ -225,19 +225,19 @@ The PC always starts EFI\BOOT\BOOTX64.EFI: the first Golem, which update never t
      If there is none before it, the first Golem goes on by itself.
 ```
 
-If a new one freezes, the PC's own alarm clock restarts it after a minute, so you needn't even switch it off. You can also choose yourself: press any key in the first second.
+If a new one freezes, the PC's own alarm clock restarts it after a minute, so you needn't even switch it off. You can also choose yourself: press any key in the first second. Nothing is written about that, and no cursor blinks: between the PC's own picture and Lantern the screen is only black (his words, 27 Dec 2026: "No terminal at the start").
 
 - **In:** Golem
-- **It uses:** `golem/files.c` (`close`, `data_folder`, `delete`, `exists` and 8 more); `golem/tools.c` (`add`, `alarm_clock`, `ask`, `copy` and 7 more); `golem/screen.c` (`key`, `key_now`, `pause`, `screen_start` and 2 more); `golem/code/programs.c` (`program`, `settle_code`, `start_program`, `whole`); `drivers/keys/keys.c` (`keys_start`, `keys_stroke`); `drivers/screen/crt.c` (`glass_tick`, `glass_wish`); `drivers/wifi/stay.c` (`stay_begin`, `stay_tick`); `golem/keeps/beat.c` (`beat`, `beat_begin`); `carapace/updates/auto.c` (`auto_begin`); and 15 other scripts
+- **It uses:** `golem/files.c` (`close`, `data_folder`, `delete`, `exists` and 8 more); `golem/tools.c` (`add`, `alarm_clock`, `ask`, `copy` and 7 more); `golem/screen.c` (`key`, `key_now`, `pause`, `screen_start` and 2 more); `golem/code/programs.c` (`program`, `settle_code`, `start_program`, `whole`); `drivers/keys/keys.c` (`keys_start`, `keys_stroke`); `drivers/screen/crt.c` (`glass_tick`, `glass_wish`); `drivers/wifi/stay.c` (`stay_begin`, `stay_tick`); `golem/keeps/beat.c` (`beat`, `beat_begin`); `carapace/updates/auto.c` (`auto_begin`); and 16 other scripts
 - **On the pendrive:** `golem\before.efi`, `golem\failed`, `golem\newest.efi`, `golem\trying`
 
 | Piece | Line | What it does |
 |---|---|---|
-| `hand_over` | 13 | start another Golem from its file. It only comes back if that one couldn't start. |
-| `choose` | 22 | you pressed a key at the start, so ask which Golem. |
-| `mend_files` | 34 | was the power cut in the middle of saving? Then a file NAME.was was left behind (see write_safe in golem/files.c). If NAME is gone, bring it back: the new text if it's there (it was checked before the old one moved), or else the old one. |
-| `mend_scripts` | 52 | the same for a folder with scripts, and for the folders in it. |
-| `efi_main` | 68 | here everything begins. The firmware calls it with two things: its name for us, and its list of everything it can do. The steps: alarm clock on, screen, pendrive. Then: are we the first Golem? Then decide which one to start, and hand over. If not: |
+| `hand_over` | 14 | start another Golem from its file. It only comes back if that one couldn't start. |
+| `choose` | 23 | you pressed a key at the start, so ask which Golem. |
+| `mend_files` | 35 | was the power cut in the middle of saving? Then a file NAME.was was left behind (see write_safe in golem/files.c). If NAME is gone, bring it back: the new text if it's there (it was checked before the old one moved), or else the old one. |
+| `mend_scripts` | 53 | the same for a folder with scripts, and for the folders in it. |
+| `efi_main` | 69 | here everything begins. The firmware calls it with two things: its name for us, and its list of everything it can do. The steps: alarm clock on, screen, pendrive. Then: are we the first Golem? Then decide which one to start, and hand over. If not: |
 
 ## `golem/tools.c`
 
@@ -246,7 +246,7 @@ the small tools
 Text, numbers, memory, the clock. Everything else is made with these. They ask the firmware through one function: ask.
 
 - **In:** Golem, Lantern, Needle, Eye, Spider, Mantle, Danger
-- **Used by:** `eye/start.c` (`add`, `add_number`, `alarm_clock`, `ask` and 12 more); `golem/files.c` (`add`, `ask`, `copy`, `get16` and 12 more); `carapace/disk/stick.c` (`add`, `alarm_clock`, `ask`, `copy` and 11 more); `golem/code/programs.c` (`add`, `add_date`, `add_number`, `ask` and 11 more); `golem/speed.c` (`add`, `add_number`, `ask`, `copy` and 11 more); `mantle/bios/bios.c` (`add`, `add_number`, `alarm_clock`, `copy` and 11 more); `mantle/drives/back.c` (`add`, `add_number`, `alarm_clock`, `ask` and 11 more); `carapace/disk/files.c` (`alarm_clock`, `ask`, `copy`, `get16` and 10 more); `carapace/disk/part.c` (`add`, `add_date`, `ask`, `copy` and 10 more); and 322 other scripts
+- **Used by:** `eye/start.c` (`add`, `add_number`, `alarm_clock`, `ask` and 12 more); `golem/files.c` (`add`, `ask`, `copy`, `get16` and 12 more); `carapace/disk/stick.c` (`add`, `alarm_clock`, `ask`, `copy` and 11 more); `golem/code/programs.c` (`add`, `add_date`, `add_number`, `ask` and 11 more); `golem/speed.c` (`add`, `add_number`, `ask`, `copy` and 11 more); `mantle/bios/bios.c` (`add`, `add_number`, `alarm_clock`, `copy` and 11 more); `mantle/drives/back.c` (`add`, `add_number`, `alarm_clock`, `ask` and 11 more); `carapace/disk/files.c` (`alarm_clock`, `ask`, `copy`, `get16` and 10 more); `carapace/disk/part.c` (`add`, `add_date`, `ask`, `copy` and 10 more); and 323 other scripts
 - **It keeps:** `system_table` (the firmware's list of everything it offers, given to us at the start); `boot` (its "boot services": memory, starting programs, finding devices); `runtime` (its "runtime services": the clock, restart, power off); `self` (our own handle (the firmware's name for this running program)); `place`; `alarm_under`; `play` (keys are being pressed by a task (golem/play.c). 0 = no)
 
 | Piece | Line | What it does |

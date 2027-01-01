@@ -23,7 +23,7 @@ Nothing else has a copy of your files. Do this now and then.
 
 ## Look at the disk
 
-`disk` shows its parts, and how much is free. `install` shows how Golem lies on it. Both only look.
+`disk` shows its parts, and how much is free. `install`, started from a pendrive, says what putting Golem on this disk would do. Both only look.
 
 ## Put Golem on a disk
 
@@ -47,11 +47,17 @@ Then the pendrive holds only Golem, and can be locked by its switch. Everything 
 2. `install pendrive`. It shows each pendrive with its name, its size, and what lies on it. Press its number.
 3. It asks: your GitHub token too? y, then choose a password (chapter 16).
 4. It asks: the Wi-Fi networks too? y: the PC joins by itself, but whoever has the pendrive can read them. n: you type the Wi-Fi password once when you start from it.
+   Headphones you paired: y, and you needn't pair them again there.
 5. Type the whole sentence that it shows. Anything else stops it, and nothing is written.
 6. When it's done, you can lock the pendrive.
 
 **Start from it:** `off`, leave it in, switch on, press F12, choose the pendrive.
 Golem on the disk stays as it is, and both use the same files.
+**Is it the right one?** Type `token`. On the pendrive it says "Locked"; on the disk it says that the token is in `token.txt`.
+**The Dell starts its own Golem all the same?** Then the pendrive needs a line of its own in the Dell's BIOS (seen on 27 December 2026; a pendrive that was made new needs a new line):
+1. Switch on, press F2 again and again. Boot Sequence, Add Boot Option.
+2. A name, for example `golem baby`. Then the file: choose the file system that has no `token.txt` in it, there EFI, BOOT, BOOTX64.EFI.
+3. OK, OK, Apply, Exit. From now on that name stands in the F12 menu. Leave the line called Golem: that's the disk's.
 
 | With this pendrive | How it is |
 |---|---|

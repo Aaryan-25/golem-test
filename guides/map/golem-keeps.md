@@ -1,6 +1,6 @@
 # The map: `golem/keeps/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 5 scripts, 35 pieces.
@@ -69,7 +69,7 @@ The place's name goes into the ears (golem/ears.c), where every program finds it
 
 - **In:** Golem
 - **It uses:** `golem/tools.c` (`add`, `ask`, `copy`, `fill` and 7 more); `golem/files.c` (`close`, `get_info`, `on_disk`, `open_in` and 3 more); `golem/screen.c` (`show`, `show_line`); `golem/code/programs.c` (`program`)
-- **Used by:** `carapace/github/key.c` (`stick_locked`, `stick_says`); `carapace/updates/update.c` (`stick_locked`, `stick_says`); `carapace/disk/install.c` (`home_in_memory`); `carapace/disk/stick.c` (`home_mark`); `carapace/updates/auto.c` (`stick_locked`); `golem/commands/look.c` (`home_info`); `golem/open/round.c` (`home_tell`); `golem/start.c` (`home_begin`)
+- **Used by:** `carapace/github/key.c` (`stick_locked`, `stick_says`); `carapace/updates/update.c` (`stick_locked`, `stick_says`); `carapace/disk/install.c` (`home_in_memory`); `carapace/disk/stick.c` (`home_mark`); `carapace/updates/auto.c` (`stick_locked`); `drivers/blue/headset.c` (`stick_locked`); `golem/commands/look.c` (`home_info`); `golem/open/round.c` (`home_tell`); `golem/start.c` (`home_begin`)
 - **On the pendrive:** `golem\mainframe`, `update\lock-try`
 - **It keeps:** `o_ram_read`; `o_ram_write`; `o_ram_fine` ("nothing to do": say 0)
 

@@ -3,6 +3,7 @@
 1. The firmware starts `EFI\BOOT\BOOTX64.EFI`. That's the first Golem. No update ever changes it.
 2. It writes the note `golem\trying`, sets the PC's alarm clock to a minute, and hands over to `golem\newest.efi`.
 3. The newest one takes the note away as soon as its screen works and its scripts are whole. If the note is still there at the next start, that Golem never got so far: the note is renamed `failed`, and `before.efi` starts.
+   Nothing is written meanwhile, and no cursor blinks (his words, 27 December 2026). But the first Golem is never changed by an update: a disk or a pendrive from before Golem 78 still shows its line for a second. On a pendrive, `install pendrive` once more makes it new.
 4. `golem/start.c` then wakes everything in order: screen, files, ears, the faster mode, brightness, touchpad.
 5. `golem/open/round.c` opens Lantern. From there on, `round_()` runs again and again: look what the open program wants, do it, open the next one.
 

@@ -1,4 +1,0 @@
-#!/bin/sh
-# shadow-lock: the lock screen. Plain black (or paper white); your password opens it. Programs keep running.
-c=000000; [ "$(fate-look face)" = negative ] && c=f4f4f1
-exec i3lock -n -c "$c"

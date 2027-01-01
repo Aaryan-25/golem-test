@@ -1,8 +1,0 @@
-name: certificates
-version: alpine
-what: the list of trusted websites, so secure downloads (https) can be checked (Mozilla's list, as Alpine ships it)
-licence: MPL-2.0
-source: none
-needs:
-build:
-install -Dm644 /etc/ssl/certs/ca-certificates.crt "$DEST/etc/ssl/certs/ca-certificates.crt"

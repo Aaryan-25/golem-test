@@ -1,6 +1,6 @@
 # The map: `mantle/web/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 10 scripts, 143 pieces.
@@ -54,7 +54,7 @@ NOTHING THE ROOM SAYS IS BELIEVED. Every place in the room's memory goes through
 
 - **In:** Mantle, Danger
 - **It uses:** `golem/tools.c` (`copy`, `fill`, `get16`, `get32` and 3 more); `mantle/web/nodoor.c` (`door_hears`, `door_sum`, `door_sum_end`, `net_four` and 3 more); `mantle/web/log.c` (`door_sum`, `door_sum_end`, `net_four`, `net_four_put` and 2 more); `mantle/chips/pci.c` (`pci_byte`, `pci_page`, `pci_pulls`); `mantle/walls/memory.c` (`ram`, `ram_fits`, `ram_run`); `mantle/web/net.c` (`net_is`, `net_on`, `net_put`); `mantle/chips/extra.c` (`extra`); `mantle/web/door.c` (`door_hears`); `mantle/web/e1000in.c` (`card_gives`)
-- **Used by:** `mantle/web/e1000in.c` (`card_asks_phy`, `card_counts`, `card_is`, `card_line` and 10 more); `mantle/trials/nasty.c` (`card_is`, `card_on`, `card_put`)
+- **Used by:** `mantle/web/e1000in.c` (`card_asks_phy`, `card_counts`, `card_is`, `card_line` and 10 more); `mantle/trials/nasty.c` (`card_is`, `card_on`, `card_put`); `mantle/chips/plugs.c` (`card_on`)
 - **It keeps:** `card_cuts` (how often a big piece was cut, for the tests); `ring_many`, `ring_head`, `ring_tail`
 
 | Piece | Line | What it does |

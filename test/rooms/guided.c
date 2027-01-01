@@ -40,6 +40,8 @@ static u64 guided_go(void);
 #define PLAIN(x) (plain++,x,plain--)
 #define NOISE_ON plain++;
 #define NOISE_OFF plain--;
+#define S_WIDE 640
+#define S_HIGH 400
 // (all of Mantle's own numbers, and the pretend firmware's, lie together under these two names, to be put back at once)
 #pragma clang section bss=".gbss" data=".gdata"
 #include "native.c"

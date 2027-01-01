@@ -1,9 +1,0 @@
-name: golem-init
-version: 1
-what: the first program that stays running (ours, from Golem 4): starts everything in /etc/inittab
-licence: ours
-source: local mask/simple-trick/start-up
-needs:
-build:
-mkdir -p "$DEST/bin"
-gcc -static -O2 -o "$DEST/bin/golem-init" golem-init.c

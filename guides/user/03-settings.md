@@ -139,6 +139,13 @@ All three rows only show something.
 
 **Example, always black:** switch "White when online" off, and leave Face at shadow. Then you no longer see by the colour whether you're online.
 
+### START
+
+| Setting | Can be | As it came | What it means |
+|---|---|---|---|
+| Who wakes up first | eye, pig, matsya | eye | When the PC is switched on, only this one comes, and then the words. Lantern begins on its word. If one face stands beside all words (EYE, Picture), it's that one. |
+| How long alone | 0 to 10 s | 3 | So long until the words come. Any key: at once. 0: everything comes together. Golem joins the Wi-Fi when the words are there. |
+
 ### LAMP
 
 | Row | It can be | As it came | What it means |

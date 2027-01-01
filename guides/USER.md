@@ -1,6 +1,6 @@
 # Golem 6: the guide for using it
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 This guide says what everything does, for the one who sits in front of it. How it's made inside stands in `DEVELOPER.md`.
 **(not tried)** means: it's built, but nobody has seen it work on the Dell yet.

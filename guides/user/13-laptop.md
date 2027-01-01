@@ -98,7 +98,11 @@ The faster mode is on. Above 85 degrees it goes back to the usual speed by itsel
 
 ## Bluetooth headphones
 
-**(not tried)** The headphones are written, but nobody has heard them yet.
+Pairing works on the Dell (27 December 2026). **(not tried)** Whether you hear the tone and the files well.
+
+**Pair them once.** Golem keeps their key, also over a restart: `blue tone` and `blue play` call them by themselves, as long as they're switched on and not joined to your phone. Nothing plays, then nobody is called.
+**On a pendrive of Golem's own** they're known too: `install pendrive` asks whether they shall come along. A pendrive without any gets them from the PC's disk at the next start, if it isn't locked.
+A room can't use them: it has no Bluetooth, and only an old loudspeaker.
 
 **The page BLUETOOTH** is made like the one for Wi-Fi: SIMPLE TRICK, BLUETOOTH, or type `blue`. Your paired headphones stand on top, then everything that answered.
 

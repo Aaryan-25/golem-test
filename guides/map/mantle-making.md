@@ -1,6 +1,6 @@
 # The map: `mantle/making/`
 
-True for: Golem 77, Lantern 64, Needle 48, Eye 29, Spider 22, Mantle 30
+True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
 9 scripts, 90 pieces.
@@ -219,23 +219,23 @@ a room: running it, opening it, and closing it
 *It belongs to mantle/making/room.c, which says what all of it is about.*
 
 - **In:** Mantle, Danger
-- **It uses:** `mantle/keeping/notebook.c` (`engine_start`, `engine_stop`, `note_`, `noted` and 5 more); `mantle/chips/chips.c` (`chip`, `chip_put`, `is_over`, `room_ticks` and 3 more); `golem/screen.c` (`key_now`, `pause`, `show`, `show_hex` and 2 more); `golem/tools.c` (`copy`, `get64`, `put16`, `put32` and 1 more); `mantle/chips/numbers.c` (`big_rule`, `fast_golem`, `fast_room`, `numbers_start`); `mantle/keeping/note.c` (`book_to_note`, `note_new`, `note_to_book`, `note_wipe`); `mantle/walls/memory.c` (`memory_take`, `memory_wipe`, `wall_start`, `wall_stop`); `mantle/making/room.c` (`answer_room`, `broken`, `tell_room`); `mantle/chips/apic.c` (`apic_next`, `beat_waits`); and 16 other scripts
+- **It uses:** `mantle/keeping/notebook.c` (`engine_start`, `engine_stop`, `note_`, `noted` and 5 more); `mantle/chips/chips.c` (`chip`, `chip_put`, `is_over`, `room_ticks` and 3 more); `golem/screen.c` (`key_now`, `pause`, `show`, `show_hex` and 2 more); `golem/tools.c` (`copy`, `get64`, `put16`, `put32` and 1 more); `mantle/chips/numbers.c` (`big_rule`, `fast_golem`, `fast_room`, `numbers_start`); `mantle/keeping/note.c` (`book_to_note`, `note_new`, `note_to_book`, `note_wipe`); `mantle/walls/memory.c` (`memory_take`, `memory_wipe`, `wall_start`, `wall_stop`); `mantle/making/room.c` (`answer_room`, `broken`, `tell_room`); `mantle/chips/apic.c` (`apic_next`, `beat_waits`); and 17 other scripts
 - **Used by:** `mantle/bios/bios.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/making/linux.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/view/typing.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/walls/proof.c` (`how_it_ended`, `room_end`, `room_make`, `room_pause` and 2 more); `mantle/start.c` (`how_it_ended`, `room_end`, `room_pause`, `room_run` and 1 more); `mantle/trials/tries.c` (`room_end`, `room_make`, `room_pause`, `room_run` and 1 more); `mantle/walls/wishes.c` (`room_end`, `room_make`, `room_pause`, `room_run` and 1 more); `mantle/making/first.c` (`how_it_ended`, `room_end`, `room_make`, `room_run`); `mantle/making/golem.c` (`how_it_ended`, `room_end`, `room_make`, `room_run`); and 9 other scripts
 - **It keeps:** `rest_ticks` (how long it rested, for mantle/trials/measure.c); `with_screen` (1 = the room has a screen and keys now); `room_key` (the key of Mantle's own that ended it: Esc, F5, F9 or F10); `watch_in`; `room_lives` (1 = a room began, and hasn't ended (for Eye: mantle/keeping/heard.c))
 
 | Piece | Line | What it does |
 |---|---|---|
 | `nap_` | 9 | how long until Mantle has to look again: a hundredth of a second, or until the next beat. But never no time at all: then the room would only be stopped, again and again, and get nothing done. |
-| `rest_inside` | 26 | the room rests. Let the processor rest too, inside the room: it wakes when the timer runs out, or when the PC itself is interrupted. 0 = it can't be done now. |
-| `room_run` | 46 | let it run, at most so many thousandths of a second (0 = no end). Esc stops it. |
-| `watch_golem` | 85 | the boxes that watch a place in memory (mantle/chips/orders.c): the room's away, and Golem's back in. |
-| `chips_go_on` | 93 | before the room runs (again): its time, and its own numbers, in. |
-| `chips_stop` | 106 | the room waits: remember what the processor holds of it, and stop its time. |
-| `room_make` | 115 | a new room: so much memory, and a small program at place 1000 (hex). |
-| `room_wake` | 126 | a room that stands still (its note is there) can go on. |
-| `room_pause` | 134 | the room waits. Everything of it stays in memory, and Golem goes on. |
-| `room_end` | 144 | throw it away. |
-| `how_it_ended` | 156 | why a room ended, in words. |
+| `rest_inside` | 28 | the room rests. Let the processor rest too, inside the room: it wakes when the timer runs out, or when the PC itself is interrupted. 0 = it can't be done now. |
+| `room_run` | 48 | let it run, at most so many thousandths of a second (0 = no end). Esc stops it. |
+| `watch_golem` | 87 | the boxes that watch a place in memory (mantle/chips/orders.c): the room's away, and Golem's back in. |
+| `chips_go_on` | 95 | before the room runs (again): its time, and its own numbers, in. |
+| `chips_stop` | 108 | the room waits: remember what the processor holds of it, and stop its time. |
+| `room_make` | 117 | a new room: so much memory, and a small program at place 1000 (hex). |
+| `room_wake` | 128 | a room that stands still (its note is there) can go on. |
+| `room_pause` | 136 | the room waits. Everything of it stays in memory, and Golem goes on. |
+| `room_end` | 146 | throw it away. |
+| `how_it_ended` | 158 | why a room ended, in words. |
 
 ## `mantle/making/uefi.c`
 
@@ -279,12 +279,12 @@ WHAT IT WANTS, that a room with a BIOS doesn't have:
 | `uefi_has` | 49 | is this port one that only a room with a UEFI has? |
 | `uefi_in` | 55 | the room reads the doors that only a UEFI room has. |
 | `uefi_out` | 72 | and writes to them. |
-| `step_put` | 110 | write one step of the list that tells the firmware how to put the tables together. |
-| `tables_all` | 121 | how long all tables are together. |
-| `uefi_tables` | 123 | our tables, written so that the room's own firmware can put them where it likes. |
-| `big_first` | 149 | byte number i of a number, big end first. |
-| `window_byte` | 151 | the firmware asks through a small window what this PC is like: how much memory, which files. |
-| `window_in` | 173 | the next byte of that answer. |
-| `window_out` | 180 | which answer it wants. |
-| `uefi_wake` | 183 | the wall is new: show the room its firmware again. |
-| `uefi_switch_on` | 194 | the processor as it is when a PC is switched on: 16 bits, and the first order at fffffff0. |
+| `step_put` | 113 | write one step of the list that tells the firmware how to put the tables together. |
+| `tables_all` | 124 | how long all tables are together. |
+| `uefi_tables` | 126 | our tables, written so that the room's own firmware can put them where it likes. |
+| `big_first` | 152 | byte number i of a number, big end first. |
+| `window_byte` | 154 | the firmware asks through a small window what this PC is like: how much memory, which files. |
+| `window_in` | 176 | the next byte of that answer. |
+| `window_out` | 183 | which answer it wants. |
+| `uefi_wake` | 186 | the wall is new: show the room its firmware again. |
+| `uefi_switch_on` | 197 | the processor as it is when a PC is switched on: 16 bits, and the first order at fffffff0. |

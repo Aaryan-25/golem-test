@@ -44,6 +44,9 @@ enum { I_FEATURE = 0, I_COUNT = 8, I_LOW = 16, I_MID = 24, I_HIGH = 32, I_DRIVE 
        I_MANY = 160, I_HEADS = 176, I_RING = 192, I_GO = 208, I_STANDS = 216, I_LIST = 224, I_QUICK = 232,
        // on the CD's cable: 1 = there's a drive, even when it's empty; 1 = the CD was changed, and the room hasn't heard of it
        I_THERE = 240, I_CHANGED = 248,
+       // the quick way, when it's too much for one go (mantle/drives/carry.c): 1 = it's in the middle of it; where the list goes
+       // on, how many of its lines are through, how much of the line it's at, and how many bytes in all
+       I_FLIES = 256, I_NEXT = 264, I_LINES = 272, I_PART = 280, I_MOVED = 288,
        I_BOX = 4096, I_BOX_SIZE = 8192, I_ANSWER = 16384, I_SIZE = 32768 };
 enum { DOES_NOTHING = 0, GIVES_BOX = 1, GIVES_DISK = 2, TAKES_DISK = 3, TAKES_PACKET = 4, GIVES_PACKET = 5, QUICK_READ = 6,
     QUICK_WRITE = 7 };

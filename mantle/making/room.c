@@ -188,6 +188,8 @@ u64 answer_room()
     }
     if (why == 37) { outside_over(); return 1; }
     if (why == 48) {
+        // (it wants to run something in its own memory: mantle/walls/memory.c, wall_runs)
+        if (more & 4 && !(more >> 5 & 1) && wall_runs(noted(WHY_PLACE))) return 1;
         if (plugs_outside(noted(WHY_PLACE), more) || outside(noted(WHY_PLACE), more)) return 1;
         ended = E_CRASHED;
         return 0;

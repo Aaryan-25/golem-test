@@ -1,3 +1,0 @@
-what: the first program: starts everything in /etc/inittab, restarts, switches off (Ascended Mask, Simple Trick): ours
-needs: busybox
-built-with: musl gcc

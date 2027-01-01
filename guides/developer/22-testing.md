@@ -24,6 +24,7 @@ On the building computer (clang, lld, QEMU, OVMF, mtools, python3-cryptography):
 A pretend PC says nothing about the Dell's chips, its speed or its screen. "Works on the Dell" is only true when a report or he says so.
 If you only changed notes and spaces, compare the programs: they have to be the same to the last byte.
 
+`python3 test/film.py IMAGE OUT.png SECONDS` films the start: only the pictures that differ, side by side, with their times. `FAST=1` with `test/look.py` runs real rooms, on a computer with an Intel processor (about half of GitHub's).
 `test/look.py` is the quickest way to see a page: `python3 test/look.py OUT/golem6.img w:48 "t:settings" k:ret w:3 p:a` types, waits and takes a picture; `test/sheet.py` puts several beside each other.
 Tests that ask for a script by the name it had before the tree get its pieces through `test/tree.py`.
 **Failing already before 25 December, and not mended:** `test/mend.py` stops in Needle's menu (seen 26 December, also without the pendrive's changes); `test/drivers/blue_mock.py`, and the second half of `test/drivers/keys.py`. They need pretend pieces for newer functions.

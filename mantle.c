@@ -10,7 +10,7 @@
 typedef unsigned long long u64;
 typedef unsigned char u8;
 
-enum { VERSION = 30 };
+enum { VERSION = 32 };
 enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of danger mode, which is made of the same scripts
 
 #include "golem/tools.c"           // the small tools
@@ -77,6 +77,7 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/chips/plugs.c"           // the sockets where those six are plugged in
 #include "mantle/making/room.c"           // a room: why it stopped, and what it wanted
 #include "mantle/making/run.c"            // a room: running it, opening it, and closing it
+#include "mantle/view/page.c"             // a room with letters: painted, over the whole screen
 #include "mantle/view/screen.c"           // the room's screen on ours, and your keys into the room
 #include "mantle/making/first.c"          // the first rooms: hello, the wall, the freeze guard
 #include "mantle/view/typing.c"           // a room to type in: screen, keys, clock, Esc, saves

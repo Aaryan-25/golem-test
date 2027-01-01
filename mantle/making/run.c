@@ -10,6 +10,8 @@ u64 nap_(u64 rests)
 {
     u64 t = ticks_ms * 10; u64 door_ = door_nap(); if (door_ == 1 && !rests) door_ = 2;
     if (door_) t = ticks_ms * door_;
+    // (the disk chip is in the middle of something long: it goes on a thousandth of a second later)
+    if (quick_flies()) t = ticks_ms;
     u64 now = room_ticks(); u64 least = ticks_ms / 50; u64 next = chip(C_BEATS + B_NEXT);
     if (beat_waits()) next = 0;
     u64 other = apic_next();
@@ -27,7 +29,7 @@ u64 rest_inside()
 {
     if (!can_rest || noted(0x4818) >> 5 & 3 || noted(NOT_NOW) & 3 || noted(PUT_IN) >> 31 & 1) return 0;
     note_(0x4826, 1); note_(TIMER_, nap_(1)); u64 t = ticks();
-    u64 r = order(DO_GO, boxes, ran, kinds_big); note_(0x4826, 0);
+    fresh_in(); u64 r = order(DO_GO, boxes, ran, kinds_big); note_(0x4826, 0);
     if (r) return 0;
     rest_ticks = rest_ticks + ticks() - t;
     ran = 1; stops_for[69] = stops_for[69] + 1;
@@ -51,7 +53,7 @@ void room_run(u64 most)
     while (!ended) {
         if (tell_room()) {
             if (has_timer) note_(TIMER_, nap_(0));
-            lie_goes(); u64 no = order(DO_GO, boxes, ran, kinds_big); lie_comes();
+            fresh_in(); lie_goes(); u64 no = order(DO_GO, boxes, ran, kinds_big); lie_comes();
             if (no) { ended = E_REFUSED; ended_why = noted(WHY_FAILED); break; }
             ran = 1; rounds++; u64 on = answer_room();
             if ((ended == E_AGAIN || ended == E_CRASHED) && bios_again()) {

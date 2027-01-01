@@ -1,3 +1,0 @@
-what: F27 disk health: smartctl -a /dev/sda (or /dev/nvme0)
-needs:
-built-with: musl gcc g++

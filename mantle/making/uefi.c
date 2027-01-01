@@ -83,7 +83,10 @@ void uefi_out(u64 port, u64 v, u64 bytes)
     if (n == 4 && !on) { card_big_put(V_BIG, 0); picture_wall(); picture_all = 1; return; }
     if (n == 4) {
         if ((bits != 8 && bits != 16 && bits != 32) || w < 64 || h < 64 || w > 1280 || h > 1024
-            || w * h * bits / 8 > PICTURE_MEMORY) return;
+            || w * h * bits / 8 > PICTURE_MEMORY) {
+            // (refused: what was there stays. "On" is only said if there is a big picture)
+            dots_put(4, (v & 0xfffe) | (card_big(V_BIG) != 0)); return;
+        }
         if (!(v & 128)) fill((u8 *)extra(X_PICTURE), 0, PICTURE_MEMORY);
         dots_put(6, w); dots_put(8, 0); dots_put(9, 0); card_big_put(V_WIDE, w);
         card_big_put(V_HIGH, h); card_big_put(V_BITS, bits); card_big_put(V_FROM, 0);

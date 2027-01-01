@@ -29,7 +29,7 @@ planted)
     TIGHT=1 must list bash "$here/native.sh" 1 50; must disk bash "$here/native.sh" 1 60; must memory bash "$here/native.sh" 1 20 net; BIG=1 must boxes bash "$here/native.sh" 1 20 big
     must disk bash "$here/guided.sh" /tmp/planted-row 600
     [ $blind = 0 ] || { echo "NIGHT FOUND: the attackers are blind"; exit 1; } ;;
-real) cd "$here/../.." && sed -i /guidepack/d builder/build.sh && sh builder/build.sh "$out/built" > "$out/log" 2>&1 || found "it wasn't built"; cd "$out" && python3 "$here/real.py" built/golem6.img "$here/../../mantle/linux/linux.bin" $((seed % 1000000 + ${NUMBER:-0} % 2 * 1000000)) ${2:-10} > "$out/log" 2>&1; r=$?; tail -40 "$out/log" | cut -c1-250; [ $r = 0 ] || { echo "NIGHT FOUND: real"; exit 1; } ;;
+real) cd "$here/../.." && sed -i /guidepack/d builder/build.sh && sh builder/build.sh "$out/built" > "$out/log" 2>&1 || found "it wasn't built"; cd "$out" && python3 "$here/real.py" built/golem6.img "$here/../../mantle/linux/linux.bin" $((seed % 1000000 + ${NUMBER:-0} % 2 * 1000000)) ${2:-10} > "$out/log" 2>&1; r=$?; tail -40 "$out/log" | cut -c1-250; [ $r = 0 ] || { echo "NIGHT FOUND: real"; exit 1; }; grep -aq "^SKIP" "$out/log" && { echo "NIGHT SKIPPED: real (this computer can't make rooms, so nothing was tried)"; exit 0; } ;;
 *) echo "night.sh: dice, pieces, big, net, learn, learn-pieces, learn-big, planted or real"; exit 2 ;;
 esac
 [ $rooms = 0 ] || echo "$rooms rooms, disks or packets, the last seed $seed"; echo "NIGHT good: $kind"

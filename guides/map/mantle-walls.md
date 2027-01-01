@@ -3,7 +3,7 @@
 True for: Golem 78, Lantern 65, Needle 48, Eye 29, Spider 22, Mantle 32
 
 Made by `builder/guides.py` out of the code. Don't change it here.
-8 scripts, 102 pieces.
+8 scripts, 104 pieces.
 
 ## `mantle/walls/attack.c`
 
@@ -145,23 +145,25 @@ WHEN THE ROOM REACHES OUTSIDE its memory, the processor stops it and wakes Mantl
 | `wall_down` | 35 | walk down the wall's tree to the line for this place in memory. 0 = there's none. |
 | `wall_line` | 50 | the line of the wall that belongs to this place. |
 | `room_most` | 66 | how big a room may be. |
-| `ram_look` | 70 | read the note, and work out where each piece begins and ends. |
-| `ram` | 84 | where in our memory is this place of the room? |
-| `ram_run` | 92 | how much of the room's memory lies in one piece from here on. |
-| `ram_fits` | 101 | do n bytes from this place on lie in the room's memory? |
-| `ram_out` | 103 | copy out of the room's memory. It may be cut into pieces. |
-| `ram_in` | 114 | copy into it. |
-| `ram_fill` | 125 | fill all of it. |
-| `piece_try` | 131 | ask the firmware for one piece of this size. |
-| `piece_give` | 133 | give one piece back to the firmware. |
-| `pieces_give` | 135 | give all back. |
-| `pieces_take` | 145 | take the memory for a room of this size, in as many pieces as it needs, without wiping it. |
-| `memory_take` | 171 | take memory for a room, and wipe it. |
-| `memory_sizes` | 175 | for "mantle check": how big a room could be now, tried for real, and in how many pieces it would lie. (Taken, and given back at once.) |
-| `wall_start` | 191 | write the list for the room's memory. |
-| `wall_stop` | 207 | the list isn't needed any more. The room's memory stays. (These pages are wiped too: the room may have written into the page of rubbish.) |
-| `memory_wipe` | 217 | wipe it, and give it back. |
-| `outside` | 224 | the room reached for a place that isn't its own. 1 = it got rubbish, and may go on. 0 = it tried to run rubbish, or there's no memory left. |
+| `ram_none` | 70 | the room has no memory that could be reached. |
+| `ram_right` | 74 | THE SECOND GUARD. The list is done: measure it once more, against what the firmware really gave. Each piece has to lie whole inside its own, and all together have to be the room, without a gap. Everything else believes this list: |
+| `ram_look` | 85 | read the note, and work out where each piece begins and ends. 0 = the list isn't right. Then nobody gets at it. |
+| `ram` | 104 | where in our memory is this place of the room? |
+| `ram_run` | 112 | how much of the room's memory lies in one piece from here on. |
+| `ram_fits` | 121 | do n bytes from this place on lie in the room's memory? |
+| `ram_out` | 123 | copy out of the room's memory. It may be cut into pieces. |
+| `ram_in` | 134 | copy into it. |
+| `ram_fill` | 145 | fill all of it. |
+| `piece_try` | 151 | ask the firmware for one piece of this size. |
+| `piece_give` | 153 | give one piece back to the firmware. |
+| `pieces_give` | 155 | give all back. |
+| `pieces_take` | 165 | take the memory for a room of this size, in as many pieces as it needs, without wiping it. |
+| `memory_take` | 192 | take memory for a room, and wipe it. |
+| `memory_sizes` | 196 | for "mantle check": how big a room could be now, tried for real, and in how many pieces it would lie. (Taken, and given back at once.) |
+| `wall_start` | 212 | write the list for the room's memory. |
+| `wall_stop` | 228 | the list isn't needed any more. The room's memory stays. (These pages are wiped too: the room may have written into the page of rubbish.) |
+| `memory_wipe` | 238 | wipe it, and give it back. |
+| `outside` | 245 | the room reached for a place that isn't its own. 1 = it got rubbish, and may go on. 0 = it tried to run rubbish, or there's no memory left. |
 
 ## `mantle/walls/proof.c`
 

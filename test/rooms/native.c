@@ -23,7 +23,9 @@
 #else
 #define LOCK_(a,n)
 #endif
-void ram_look(){ram_look_();for(u64 i=0;i<ram_many;i++){u64 all=get64(piece_note(i)),n=get64(piece_note(i)+8)*PAGE,end=ram_at[i]+ram_run(ram_from[i]);if(ram_at[i]>all)LOCK_(all,ram_at[i]-all);if(all+n>end)LOCK_(end,all+n-end);}}
+#ifdef EDGES      // (only native.sh makes the place for it; the seniors' tests put Mantle together themselves)
+u64 ram_look(){u64 r=ram_look_();for(u64 i=0;i<ram_many;i++){u64 all=get64(piece_note(i)),n=get64(piece_note(i)+8)*PAGE,end=ram_at[i]+ram_run(ram_from[i]);if(ram_at[i]>all)LOCK_(all,ram_at[i]-all);if(all+n>end)LOCK_(end,all+n-end);}return r;}
+#endif
 // (guided.c, where a searching program throws the dice, puts something else into these.)  GO: the room goes on, until it stops.  ROUNDS: how often, between two looks from outside.  BOX: with the shared folder?  PLAIN: here always the plain dice.  NOISE_ON to NOISE_OFF: only rubbish is thrown here
 #ifndef GO
 #define GO go_
@@ -33,8 +35,10 @@ void ram_look(){ram_look_();for(u64 i=0;i<ram_many;i++){u64 all=get64(piece_note
 #define NOISE_ON
 #define NOISE_OFF
 #endif
+#ifdef EDGES
 static void disk_end(u64 d,u64 at,u64 n){u64 size=drive_(d,D_SIZE);if(at>size||n>size-at){fprintf(stderr,"OUTSIDE THE DISK: drive %llu, place %llu, %llu bytes, its size %llu\n",d,at,n,size);abort();}}
 u64 drive_out(u64 d,u64 at,u8*to,u64 n){u64 r=drive_out_(d,at,to,n);if(r)disk_end(d,at,n);return r;} u64 drive_in(u64 d,u64 at,u8*from,u64 n){u64 r=drive_in_(d,at,from,n);if(r)disk_end(d,at,n);return r;}
+#endif
 #ifdef BIG
 #define BIG_MORE(w) ((w)?4:0)
 #else

@@ -473,10 +473,10 @@ In the extra memory: 1024 bytes for each part: its page, and behind that a page 
 | `pci_has` | 97 | does this port belong to the list of parts? (4d0 and 4d1 belong to the bridge too: there a system notes which interrupt lines are held, and which are only pulled. Here the parts themselves know.) |
 | `pci_in` | 99 | the room reads a card's description. |
 | `pci_out` | 112 | the room writes to it. |
-| `pci_outside` | 134 | no place outside the room's memory belongs to this script. |
-| `pci_start` | 136 | as the BIOS leaves everything after switching on. |
-| `pci_wake` | 163 | nothing to do. |
-| `pci_beat` | 165 | nothing to do. |
+| `pci_outside` | 137 | no place outside the room's memory belongs to this script. |
+| `pci_start` | 139 | as the BIOS leaves everything after switching on. |
+| `pci_wake` | 166 | nothing to do. |
+| `pci_beat` | 168 | nothing to do. |
 
 ## `mantle/chips/plugs.c`
 

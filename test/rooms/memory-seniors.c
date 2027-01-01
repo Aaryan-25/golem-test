@@ -1,4 +1,4 @@
-// memory-seniors.c: a room of 64 to 66 MB when memory is nearly full (1), and the picture's window where the room has read before (2). Built by memory-seniors.sh. (1 Jan 2027, notes/seniors/7-whole-files.md, file 23)
+// memory-seniors.c: a room of 64 to 66 MB when memory is nearly full (1), and the picture's window where the room has read before (2), the last line of a table at the room's end (3). Built by memory-seniors.sh. (1 Jan 2027, notes/seniors/7-whole-files.md, file 23)
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,7 +11,8 @@
 #define time g_time
 #include MANTLE
 #include "test/rooms/pen.c"
-u64 order(u64 w,u64 a,u64 b,u64 c){if(w==DO_TICKS){clock_+=700;return clock_;}return 0;}
+static u64 nb[65536];      // the notebook in which the processor reads how the room is
+u64 order(u64 w,u64 a,u64 b,u64 c){if(w==DO_TICKS){clock_+=700;return clock_;} if(w==DO_READ)return nb[a&65535]; if(w==DO_WRITE)nb[a&65535]=b; return 0;}
 // firmware with one hole of HOLE bytes that begins one page behind a round 2 MB; right behind it lies "Golem"
 static u8*hole; static u64 HOLE,used;
 static u64 pages2(A){u64 n=c*4096;if(a==2)return 14;if(n>(40<<20)){if(n<=HOLE&&!used){used=1;*(u64*)d=(u64)hole;return 0;}return 9;}return pages(a,b,c,d,e,f,g,h,i,j);}
@@ -43,4 +44,10 @@ int main(int n,char**v){
   int stays=(is&0xffffffffff000)==rubbish&&is&1; printf("the page of ones still lies there for reads: %d\n",stays);
   picture_outside(p,2); is=get64(wall_line(p)); printf("after one write the picture is there: %d\n",(is&0xffffffffff000)==extra(0));
   return stays; }
+ if(atoi(v[1])==3){ // the old tree of pages (32 bits), its last table in the room's very last page: what does the BIOS say about the place its last line leads to?
+  if(!note_new()||!extra_take()||!memory_take(16<<20)||!wall_start())return 2; plugs_start();
+  u64 table=room_size-4096; put32(ram(0x10000+5*4),table|7); put32(ram(table+1023*4),0x30007); put32(ram(table+1022*4),0x31007);
+  note_(R_CR0,0x80000011);note_(R_CR4,0);note_(R_CR3,0x10000); u64 last=page_says(5<<22|1023<<12,1)&7,before=page_says(5<<22|1022<<12,1)&7;
+  note_(R_CR3,room_size); u64 out=page_says(1<<22,0); // and a tree that lies outside
+  printf("the last line of the last page says %llu, the one before it %llu (7 = there); a line outside the room: %llu\n",last,before,out); return last!=7||before!=7||out; }
  return 9; }

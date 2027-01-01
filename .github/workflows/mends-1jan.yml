@@ -2,7 +2,7 @@
 name: Try the mends of 1 January
 on: { push: { branches: [mends-1jan-real] } }
 permissions: { contents: read }
-concurrency: { group: mends-real, cancel-in-progress: false }
+concurrency: { group: mends-alarm, cancel-in-progress: false }
 jobs:
   try:
     runs-on: ubuntu-24.04

@@ -48,6 +48,14 @@ static void write_script(void)
     else if(k==8&&is_uefi()){u64 big[]={0,8+roll(2000),8+roll(1500),8<<roll(3),1|roll(2)*64|roll(2)*128,roll(70),roll(3000),roll(3000),roll(3000),roll(2000)};for(int i=0;i<12;i++){u64 n=roll(10);do_(0x1ce,n,2,0,0);do_(0x1cf,roll(5)?big[n]:s_(),2,0,0);}do_(0x510,roll(40),2,0,0);do_(0x511,0,1,1,roll(1200));}
     else {for(int i=0;i<20;i++){do_(0x64,(u64[]){0xd4,0xd3,0x60,0xa8,0xa9,0xaa,0xd1,0xfe}[roll(8)],1,0,0);do_(0x60,(u64[]){0xf4,0xf5,0xf3,0xf2,0xff,0xe8,0xe9,0xeb,200,100,80}[roll(11)],1,0,0);do_(0x60,0,1,1,0);}for(int i=0;i<9;i++){u64 a=0x80000000|roll(8)<<11|roll(2)<<8|roll(64)*4;do_(0xcf8,a,4,0,0);do_(0xcfc+roll(4),roll(2)?s_():0xffffffff,1,roll(2),0);}}
 }
+// The bytes of an order that sends a row to a port, or fetches one, as the processor would have read them where the room stands (mantle/chips/row.c). Now and then they stay rubbish. row_tells: 1 = this pretend processor writes down which place was meant (440e; 640a is always rubbish)
+static u64 row_tells=1;
+static void row_order(u64 more)
+{
+    u64 in=more>>3&1,b=(more&7)+1,bits=nb[0x4816]>>14&1?32:16,n=0,seg=3; u8 c[16]; if(nb[0x4816]>>13&1&&nb[0x2806]>>10&1)bits=64; if(roll(40)==0)return; u64 kind=bits==16?0:bits==32?1:2;
+    if(more>>5&1)c[n++]=0xf2+roll(2); if(roll(6)==0){c[n++]=0x67;kind=kind==1?0:1;} if(b>1&&(b==2)!=(bits==16))c[n++]=0x66; if(roll(5)==0){static u8 q[]={0x26,0x2e,0x36,0x3e,0x64,0x65};u64 k=roll(6);c[n++]=q[k];if(!in&&(bits<64||k>3))seg=k;} c[n++]=0x6c+(in^1)*2+(b>1);
+    nb[R_RIP]=0x20000;nb[0x6808]=0;nb[ORDER_LENGTH]=n;nb[0x440e]=kind<<7|seg<<15|(roll(4)*(in*7))<<15; put64(boxes+48+in*8,nb[0x640a]); nb[0x640a]=s_(); for(u64 i=0;i<n;i++){u64 p=decode_find(0x20000+i,0);if(p<room_size)*(u8*)ram(p)=c[i];}
+}
 static u64 go_(void)                                       // the room ran for a moment, and stopped. Why?
 {
     goes++; NOISE_ON for(int i=0;i<16;i++)if(i!=4&&roll(3)==0)put64(boxes+i*8,s_()); u8*code=(u8*)room_at+0x20000;
@@ -77,13 +85,13 @@ static u64 go_(void)                                       // the room ran for a
         if(call==0x15&&roll(4)==0)put64(boxes,0xc200|roll(9)<<0);if(call==0x15&&roll(4)==0){u64 at=0x600+roll(8)*32;put64(boxes+48,at);nb[0x0800]=0;nb[0x6806]=0;put64(boxes,0x8700);put64(boxes+8,roll(0x8001));}}
     else if(k<88)why=12; else if(k<90){why=0;nb[0x4404]=0x80000300|(u64[]){1,17,18,2,6}[roll(12)?roll(2):roll(5)];more=s_();}
     else if(k<92){why=55;put64(boxes+8,roll(3)==0);put64(boxes,roll(16));} else if(k<98)why=(u64[]){1,7,52,43,37,54,13,11,36,39,15}[roll(11)]; else {why=roll(70);if(roll(20)==0)why=s_()&0xffffffff;more=s_();}
-    if(why==2&&roll(5))why=52; nb[WHY]=why;nb[WHY_MORE]=more;kinds_[why%70]++; if(roll(50)==0)clock_+=roll(400000000);return 0;
+    if(why==2&&roll(5))why=52; nb[WHY]=why;nb[WHY_MORE]=more;kinds_[why%70]++; if(roll(50)==0)clock_+=roll(400000000);if(why==30&&more>>4&1)row_order(more);return 0;
 }
 u64 order(u64 which,u64 a,u64 b,u64 c)
 {
     if(which==DO_TELL){u32_:;unsigned r[4];__asm__("cpuid":"=a"(r[0]),"=b"(r[1]),"=c"(r[2]),"=d"(r[3]):"a"((unsigned)a),"c"((unsigned)b));for(int i=0;i<4;i++)put32(c+i*4,r[i]);return 0;}
     if(which==DO_TICKS){clock_+=700+rand()%3000;return clock_;}
-    if(which==DO_INSIDE){if(a==N_ROOMS)return (u64)1<<55|0x1234;if(a==N_LOCK)return 5;if(a>=N_WAKE&&a<=N_ENTER||a>=N_TRUE&&a<=N_TRUE+3||a==N_STOPS2)return 0xffffffff00000000;if(a==N_WALL)return ~(u64)0;if(a==N_MORE)return 5|64;if(a==N_CR0_ON)return 0x80000021;if(a==N_CR0_MAY)return 0xffffffff;if(a==N_CR4_ON)return 0x2000;if(a==N_CR4_MAY)return 0x3727ff;return num[num_at(a)];}
+    if(which==DO_INSIDE){if(a==N_ROOMS)return (u64)1<<55|row_tells<<54|0x1234;if(a==N_LOCK)return 5;if(a>=N_WAKE&&a<=N_ENTER||a>=N_TRUE&&a<=N_TRUE+3||a==N_STOPS2)return 0xffffffff00000000;if(a==N_WALL)return ~(u64)0;if(a==N_MORE)return 5|64;if(a==N_CR0_ON)return 0x80000021;if(a==N_CR0_MAY)return 0xffffffff;if(a==N_CR4_ON)return 0x2000;if(a==N_CR4_MAY)return 0x3727ff;return num[num_at(a)];}
     if(which==DO_SET_INSIDE){num[num_at(a)]=b;return 0;} if(which==DO_READ)return nb[a&65535]; if(which==DO_WRITE){nb[a&65535]=b;return 0;}
     if(which==DO_GET_CR0)return 0x80000033;if(which==DO_GET_CR3)return 0x1000;if(which==DO_GET_CR4)return 0x668;if(which==DO_GET_X)return 7;
     if(which==DO_LISTS){memset((void*)a,0,44);put16(a,0x47);put64(a+2,(u64)gdt);return 0;} if(which==DO_GET_DEBUG){memset((void*)a,0,40);return 0;} if(which==DO_GO)return GO(); return 0;
@@ -109,7 +117,7 @@ static void disks_(void)
 }
 static int one_room(u64 s,u64 r)                          // a room from nothing to its end. 1 = something is wrong
 {
-  dice=(s+r)*0x9e3779b97f4a7c15|1;for(int i=0;i<8;i++)roll(2);srand(s+r);todo_n=todo_at=0;memset(nb,0,sizeof nb);memset(num,0,sizeof num);speaker_last=0;
+  dice=(s+r)*0x9e3779b97f4a7c15|1;for(int i=0;i<8;i++)roll(2);srand(s+r);row_tells=(s+r)&1;todo_n=todo_at=0;memset(nb,0,sizeof nb);memset(num,0,sizeof num);speaker_last=0;
   if(getenv("SAY")){fprintf(stderr,"room %llu\n",s+r);} may_default();if(roll(3))may_read((u8*)"r");u64 kind=roll(5),made; if(kind==1)PLAIN(made=attack_bios_make());else PLAIN(made=attack_make(roll(2))); may_default(); if(!made){printf("not made\n");return 1;}
   if(kind>1){u64 w=roll(5);if(w<2)made=disk_put((u8*)"small.img");if(w==2)made=disk_put((u8*)"floppy.img");if(w==4){big_from=0x100000;big_many=16;made=disk_put((u8*)"big.img");big_from=0x4000000;}if(w==3){made=disk_put((u8*)"small.img")&&disk_put((u8*)"cd.iso");}if(!made){printf("no disk\n");return 1;}if(BOX&&may_shared())shared_put((u8*)"box",0);if(roll(3))put64(room_note+NOTE_KIND,KIND_PC);plugs_start();if(roll(2))picture_mode((u64[]){18,18,16,19,6,4}[roll(6)],1);}
   with_screen=roll(2); bad_pen=roll(4)?0:3+roll(40); u64 steps=1+roll(4);

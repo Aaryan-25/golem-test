@@ -63,19 +63,18 @@ u64 ide_through(u64 c, u8 *p, u64 n, u64 giving)
 }
 // ide_many: "take all of this to door 0" (or fetch it), many bytes with one order. Going there one by one would stop the room 256
 // times for each sector. So a whole piece at once, up to the end of a page of the room's memory; for the rest the order comes
-// again by itself. 0 = nothing for me (then mantle/making/room.c does it the slow way).
+// again by itself. 0 = nothing for me (then mantle/making/room.c does it the slow way). Where the row lies was worked out before:
+// mantle/chips/row.c.
 u64 room_place(u64 x); void step_over();                   // further down: mantle/making/room.c
 u64 ide_many(u64 port, u64 bytes, u64 more)
 {
     if ((port != 0x1f0 && port != 0x170) || !(more >> 5 & 1) || noted(R_FLAGS) >> 10 & 1 || !ide_has(port)) return 0;
-    u64 c = ide_cable(port); u64 in_ = more >> 3 & 1; u64 mask = 0xffffffffffffffff;
-    u64 kind = noted(0x440e) >> 7 & 7;
-    if (kind == 0) mask = 0xffff;
-    if (kind == 1) mask = 0xffffffff;
-    u64 many = get64(boxes + 8) & mask; u64 x = noted(0x640a); u64 p = room_place(x);
+    u64 c = ide_cable(port); u64 in_ = more >> 3 & 1; u64 mask = row_mask;
+    u64 many = get64(boxes + 8) & mask; u64 p = room_place(row_from);
     u64 n = ide_ready(c, in_);
     if (!many || p >= room_size) return 0;
     if (n > PAGE - p % PAGE) n = PAGE - p % PAGE;
+    if (n > row_fits) n = row_fits;
     if (many < n / bytes) n = many * bytes;
     n = n / bytes * bytes; if (!n || p + n > room_size) return 0;
     u64 went = ide_through(c, (u8 *)ram(p), n, in_); if (went != n) return 0;

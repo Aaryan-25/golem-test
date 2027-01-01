@@ -52,6 +52,8 @@ u64 cr4_in;                                                // the third row of m
 // one of cpuid's four answers: 0 eax, 1 ebx, 2 ecx, 3 edx
 // what_says: ask the processor what it told us about itself before the room began.
 u64 what_says(u64 what, u64 more, u64 i) { u8 c[16]; order(DO_TELL, what, more, (u64)c); return get32((u64)c + i * 4); }
+// 1 = when a room sends a row of bytes to a port, the processor writes down which place it meant (mantle/chips/row.c)
+u64 row_told;
 u64 ran;  // the room ran before with this notebook. The first time has an order of its own
 
 // engine_start: switch the room maker on. 0 = it refused.
@@ -60,7 +62,7 @@ u64 engine_start()
     engine_on = 0; ran = 0; engine = page_new(); notebook = page_new(); my_list = page_new();
     my_task = page_new(); my_big = page_new(); free_numbers = page_new();
     if (no_memory) return 0;
-    u64 kind = inside(N_ROOMS) & 0x7fffffff; put32(engine, kind); put32(notebook, kind);
+    u64 kind = inside(N_ROOMS); row_told = kind >> 54 & 1; kind = kind & 0x7fffffff; put32(engine, kind); put32(notebook, kind);
     // our copy of the list, with the task behind it
     order(DO_LISTS, (u64)lists_were, 0, 0); u64 n = get16((u64)lists_were) + 1; if (n > 2048) return 0;
     copy((u8 *)my_list, (u8 *)get64((u64)lists_were + 2), n); task_line = (n + 7) / 8 * 8;

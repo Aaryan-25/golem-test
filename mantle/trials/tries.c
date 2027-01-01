@@ -165,6 +165,7 @@ u64 tries_test()
         try_says(try_ended() && m[0x30ffe] == 'g' && get32(room_at + 0x31000) == 0 && get16(room_at + 0x32000) == 0x656c
             && get16(room_at + 0x32002) == 0 && said_size == 4 && same_bytes(said, (u8 *)"gole", 4),
             (u8 *)"bytes from a port onto two pages, and back out: each one where it belongs");
+        show((u8 *)"              ROW: the processor tells "); show_number(row_told); show((u8 *)", compared "); show_number(row_same); show((u8 *)", other than ours "); show_number(row_other); show((u8 *)"\n");
         room_end(); try_same();
     }
     u64 far = try_wait(0); room_end();

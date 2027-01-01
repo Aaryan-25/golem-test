@@ -176,6 +176,7 @@ void how_it_ended()
         show((u8 *)"        (the PC itself called, so that nobody can cover it (NMI): ");
         show_number(calls_nmi); show((u8 *)" times. The room didn't hear of it)\n"); calls_nmi = 0;
     }
+    show((u8 *)"        ROW: the processor tells "); show_number(row_told); show((u8 *)", places compared "); show_number(row_same); show((u8 *)", other than ours "); show_number(row_other); show((u8 *)"\n");
     show((u8 *)"        (reasons: ");
     for (u64 i = 0; i < 70; i++) if (stops_for[i]) {
         show_number(i); show((u8 *)" x "); show_number(stops_for[i]); show((u8 *)"  ");

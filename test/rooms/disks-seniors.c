@@ -46,7 +46,7 @@ int main(int n,char**v){
  if(w==4){ // pages are on, and the tree is empty: nothing is anywhere. One byte from the disk to such a place may go nowhere, and it isn't lost
   disk_big("mantle\\disks\\small.img",65536); may_default(); if(!attack_make(0)||!disk_put((u8*)"small.img")){puts("not made");return 2;} plugs_start(); for(int i=0;i<512;i++)disk_sector(3)[i]=0xa0+i%16;
   room_size=(u64)2<<30; u8*big=mmap(0,room_size,3,MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE,-1,0); if(big==MAP_FAILED){puts("no memory");return 2;} ram_many=1;ram_at[0]=room_at=(u64)big;ram_from[0]=0;room_first=room_size;
-  u8*last=big+room_size-1; last[0]=0x11; nb[R_CR0]=0x80000031;nb[0x2806]=0;nb[R_CR3]=0x10000;nb[R_CR4]=0;nb[0x640a]=0x400000;nb[0x440e]=1<<7;nb[R_FLAGS]=2;put64(boxes+8,1);put64(boxes+56,0x400000);
+  u8*last=big+room_size-1; last[0]=0x11; nb[R_CR0]=0x80000031;nb[0x2806]=0;nb[R_CR3]=0x10000;nb[R_CR4]=0;nb[0x440e]=1<<7;nb[R_FLAGS]=2;nb[0x4816]=0xc09b;nb[0x4800]=0xffffffff;nb[0x4814]=0xc093;nb[0x6806]=0;put64(boxes+8,1);put64(boxes+56,0x400000);
   ide_out(0x1f6,0xe0,1);ide_out(0x1f2,1,1);ide_out(0x1f3,3,1);ide_out(0x1f4,0,1);ide_out(0x1f5,0,1);ide_out(0x1f7,0x20,1);
   u64 went=many_bytes(0x1f0,1,1<<3|1<<4); u64 next=ide_in(0x1f0,2)&255; printf("the order: %s; the room's last byte is %02x (it was 11); the disk's next byte is %02x (a0 is the first)\n",went?"over, or the room was told":"no such memory",last[0],(int)next);
   // the same with pages for the last piece: the decoder must find every byte there
@@ -56,7 +56,7 @@ int main(int n,char**v){
   disk_big("mantle\\disks\\small.img",65536); may_default(); if(!attack_make(0)||!disk_put((u8*)"small.img")){puts("not made");return 2;} plugs_start(); for(int i=0;i<1024;i++)disk_sector(3)[i]=0xa0;
   put32(room_at+0x10004,0x11007); put32(room_at+0x11000,0x30003); put32(room_at+0x11004,0x31005); put32(room_at+0x11008,0x32007); u64 bad=0;
   for(int many=0;many<2;many++)for(int k=0;k<8;k++){ u64 user=k<4; u64 page=0x400000+k%4*0x1000; u8*to=(u8*)room_at+0x30000+k%4*0x1000; to[0]=0x11;
-   nb[R_CR0]=0x80010031;nb[0x2806]=0;nb[R_CR3]=0x10000;nb[R_CR4]=0;nb[0x440e]=1<<7;nb[R_FLAGS]=2|3<<12;nb[0x4818]=user?0xc0f3:0xc093;nb[0x640a]=page;nb[PUT_IN]=0;put64(boxes+8,4);put64(boxes+56,page);put64(boxes+128,0);
+   nb[R_CR0]=0x80010031;nb[0x2806]=0;nb[R_CR3]=0x10000;nb[R_CR4]=0;nb[0x440e]=1<<7;nb[R_FLAGS]=2|3<<12;nb[0x4818]=user?0xc0f3:0xc093;nb[0x4816]=user?0xc0fb:0xc09b;nb[0x4800]=0xffffffff;nb[0x4814]=0xc093;nb[0x6806]=0;nb[PUT_IN]=0;put64(boxes+8,4);put64(boxes+56,page);put64(boxes+128,0);
    ide_out(0x1f6,0xe0,1);ide_out(0x1f2,1,1);ide_out(0x1f3,3,1);ide_out(0x1f4,0,1);ide_out(0x1f5,0,1);ide_out(0x1f7,0x20,1);
    u64 may=k==2||k==4||k==6; many_bytes(0x1f0,2,1|1<<3|1<<4|many<<5); u64 wrote=to[0]==0xa0; u64 told=(nb[PUT_IN]&0xffffffff)==0x80000b0e&&get64(boxes+128)==page&&nb[0x4018]==(k%4!=3)+2+user*4;
    if(wrote!=may||(!may&&!told)){bad=1;printf("%s, %s: %s\n",user?"an ordinary program":"the system",k%4==0?"the system's page":k%4==1?"a page only for reading":k%4==2?"an ordinary page":"a page that isn't there",wrote?"WRITTEN":told?"refused":"not told why");} }

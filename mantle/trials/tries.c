@@ -2,7 +2,8 @@
 // (It belongs to mantle/trials/parts.c, which says what all of it is about.)
 
 // try_run: let the room run for a while. How long did it take?
-u64 try_run(u64 most) { u64 t = ticks(); room_run(most); return (ticks() - t) / ticks_ms; }
+// (The PC's alarm clock is wound for each of them: all together take longer than its 60 seconds on a slow PC, and it restarted)
+u64 try_run(u64 most) { alarm_clock(60); u64 t = ticks(); room_run(most); return (ticks() - t) / ticks_ms; }
 // tried_: what the little program left behind.
 u64 tried_(u64 at) { return get32(room_at + at); }
 // try_ended: did this harmless program get to its end?

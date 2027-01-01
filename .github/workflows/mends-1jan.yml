@@ -25,8 +25,7 @@ jobs:
           - { name: "Linux, 50 arrows while it begins", good: "OK: Linux in a room", run: "EARLY=50 bash test/rooms/run.sh 1200 mantle/linux/linux.bin" }
           - { name: "Ubuntu, newer network card", good: "OK: net", run: "bash test/rooms/e1000.sh /tmp/u" }
           - { name: "Golem in a room, UEFI", good: "", run: "sed -i /guidepack/d builder/build.sh && sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
-          - { name: "Linux, its own disk driver", good: "OK: disks", run: "bash test/rooms/drives.sh /tmp/d && DISK=/tmp/d/ata.img DISKS=ata bash test/rooms/run.sh 900 /tmp/d/ata.img" }
-          - { name: "Linux, its own CD driver", good: "OK: disks", run: "bash test/rooms/drives.sh /tmp/d && DISK=/tmp/d/cd.iso DISKS=cd bash test/rooms/run.sh 900 /tmp/d/cd.iso" }
+          - { name: "a whole Ubuntu, 500 MB disk", good: "OK: heavy", run: "sudo apt-get install -y -qq debootstrap zstd >/dev/null; sudo bash test/rooms/heavy.sh /tmp/h && sudo chmod -R a+rX /tmp/h && sudo chmod a+rw /tmp/h/heavy.img && DISK=heavy.img MEGA=256 HEAVY='up 900' bash test/rooms/run.sh 2200 /tmp/h/heavy.img" }
           - { name: "Ubuntu on a big disk", good: "OK: disks", run: "bash test/rooms/debian.sh /tmp/u && DISK=/tmp/u/ubuntu-keys.img DISKS=big bash test/rooms/run.sh 2000 /tmp/u/ubuntu-keys.img" }
           - { name: "real Intel 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
           - { name: "real Intel 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }

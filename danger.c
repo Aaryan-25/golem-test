@@ -86,6 +86,7 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/bios/keys.c"             // the BIOS of a room: keys, the mouse, and the time
 #include "mantle/bios/bios.c"             // the BIOS of a room: switching on, and which call is which
 #include "mantle/making/uefi.c"           // rooms with a UEFI: its flash, its tables, its window
+#include "mantle/walls/second.c"           // the second wall: the small room in which Mantle sits while it answers
 #include "mantle/making/golem.c"          // rooms with a UEFI: Golem in a room, on a disk made for it
 #include "mantle/making/name.c"           // another name for a room
 #include "mantle/making/go.c"             // into a room by its name: go on, or start it; and a file for it

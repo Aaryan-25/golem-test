@@ -104,7 +104,7 @@ u64 rooms_disks(u8 *folder_, u64 n)
 // (Each number belongs to one right only: the menu, SETTINGS and the word @may all go by it. 13 and 14 were made on the same
 // night by two helpers, both as 13.)
 enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHT_BIG = 13, RIGHT_UEFI = 14,
-    RIGHTS_ALL = 15 };
+    RIGHT_SECOND = 15, RIGHTS_ALL = 16 };
 // right_name: what the file calls this right.   right_word: the word in the menu.   right_says: what stands under it.
 u8 *right_name(u64 i)
 {
@@ -118,6 +118,7 @@ u8 *right_name(u64 i)
     if (i == 8) return (u8 *)"hide the power saving";
     if (i == RIGHT_SHARED) return (u8 *)"shared";
     if (i == RIGHT_SHAPE) return (u8 *)"true shape";
+    if (i == RIGHT_SECOND) return (u8 *)"second wall";
     if (i == RIGHT_BIG) return (u8 *)"big picture";
     if (i == RIGHT_MEMORY) return (u8 *)"memory";
     if (i == RIGHT_SIZE) return (u8 *)"new disk";
@@ -137,6 +138,7 @@ u8 *right_word(u64 i)
     if (i == 8) return (u8 *)"PLAIN CPU";
     if (i == RIGHT_SHARED) return (u8 *)"SHARING";
     if (i == RIGHT_SHAPE) return (u8 *)"TRUE SHAPE";
+    if (i == RIGHT_SECOND) return (u8 *)"SECOND WALL";
     if (i == RIGHT_BIG) return (u8 *)"BIG PICTURE";
     if (i == RIGHT_MEMORY) return (u8 *)"MEMORY";
     if (i == RIGHT_SIZE) return (u8 *)"DISK";
@@ -180,6 +182,10 @@ u8 *right_says(u64 i, u64 is)
         if (is) return (u8 *)"its picture keeps its shape, with black at the sides";
         return (u8 *)"its picture fills the whole screen";
     }
+    if (i == RIGHT_SECOND) {
+        if (is) return (u8 *)"Mantle sits in a small room itself while it answers this one. Being tried: it isn't ready for a virus. From its next start on";
+        return (u8 *)"Mantle can reach everything in the PC while it answers this room, as always. Enter: put it in a small room too";
+    }
     if (i == RIGHT_BIG) {
         if (is) return (u8 *)"its picture card has 16 MB, for pictures up to 1920 by 1200. From its next start on";
         return (u8 *)"its picture card has 4 MB, for pictures up to 1024 by 768 in full colour. Enter: 16 MB, from its next start on";
@@ -204,6 +210,7 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
+    if (i == RIGHT_SECOND) return next_is(MA_SECOND) == 1;
     if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
     if (i == RIGHT_UEFI) return next_is(MA_UEFI) == 1;
     return next_is(MA_THROW) == 1;
@@ -242,7 +249,7 @@ u64 right_there(u64 i)
 }
 // right_at: which right stands at place k? They stand on two pages, or the words would be too small to read: PERMISSIONS has what
 // matters for every room (page 0), and MORE the rest (page 1). RIGHTS_ALL = there are no more.
-u8 right_row[15] = { 9, 12, 0, 10, 6, 4, 13, 11, 5, 3, 1, 2, 14, 7, 8 };
+u8 right_row[16] = { 9, 12, 0, 10, 6, 4, 13, 11, 5, 3, 1, 2, 14, 15, 7, 8 };
 enum { RIGHTS_FIRST = 6 };
 u64 right_at(u64 page_, u64 k)
 {

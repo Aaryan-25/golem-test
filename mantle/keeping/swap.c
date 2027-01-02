@@ -128,7 +128,7 @@ u64 keep_list(u8 *name, u64 from)
 // = it didn't work, and the moment before is still there.
 u64 keep_room(u64 may_stop)
 {
-    u8 name[60]; copy(name, may_name(), 48); if (!name[0] || may_throw() || !may_good_name(name)) return 0;
+    u8 name[60]; copy(name, may_name(), 48); if (!name[0] || may_throw() || spoiled || !may_good_name(name)) return 0;
     u64 from = ticks(); keep_wrote = 0; keep_said = 0; keep_says(0, 1);
     make_folder((u8 *)"mantle"); make_folder((u8 *)"mantle\\saves"); last_mend(name); shared_back();
     // No table: then nobody knows what lies in the files there are. All of it goes into the other one, and the old stays whole

@@ -67,8 +67,9 @@ u64 may_new_card() { return may_is(MA_NEW_CARD) == 1; }
 u64 may_old_chips() { return may_is(MA_OLD_CHIPS) == 1; }
 // may_no_power: do its tables keep quiet about the processor, and its ways to save power?
 u64 may_no_power() { return may_is(MA_NO_POWER) == 1; }
-// may_second: does Mantle sit in the small room while it answers this one (mantle/walls/second.c)?
-u64 may_second() { return may_is(MA_SECOND) != 0; }
+// may_second: does Mantle sit in the small room while it answers this one (mantle/walls/second.c)? 2 = and without the
+// processor's rights (mantle/walls/porter.c).
+u64 may_second() { u64 v = may_is(MA_SECOND); if (v > 1) return 2; return v; }
 // may_shape: does its picture keep its shape?
 u64 may_shape() { return may_is(MA_SHAPE) == 1; }
 // may_big_next: does the next room get the big picture card? (Asked once, when its memory is taken. After that the memory itself
@@ -129,7 +130,7 @@ void may_both(u8 *from, u64 word)
     if (get64(w + MA_NO_WRITE)) put64(n + MA_NO_WRITE, 1);
     if (get64(w + MA_NO_DRAW)) put64(n + MA_NO_DRAW, 1);
     if (get64(w + MA_NO_DATE)) put64(n + MA_NO_DATE, 1);
-    if (get64(w + MA_SECOND)) put64(n + MA_SECOND, 1);
+    if (get64(w + MA_SECOND) > get64(n + MA_SECOND)) put64(n + MA_SECOND, get64(w + MA_SECOND));
     // these three are no rights: the system in the save has read its tables long ago, and knows its picture card. So they stay as
     // they were
     put64(n + MA_BIG, get64(w + MA_BIG) == 1);

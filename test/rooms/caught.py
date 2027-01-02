@@ -14,3 +14,17 @@ put("mantle/trials/caught.c", "// plant_wild: a", "u64 plant_says() { return pla
 put("mantle/start.c", '            if (starts(words, (u8 *)"attack all"))', '            if (starts(words, (u8 *)"attack caught")) { if (many > 5000) many = 100; caught_test(seed, many); }\n            else if (starts(words, (u8 *)"attack circles")) circles_test();\n            else if (starts(words, (u8 *)"attack loud")) loud_test();\n            else if (starts(words, (u8 *)"attack all"))')
 put("test/rooms/fake.c", "#ifndef WHAT\n#define WHAT 0", "static u64 f12_(u64 a,u64 to,u64 c,u64 d,u64 e,u64 f,u64 g,u64 h,u64 i,u64 j){static u64 n;if(n)return 1;n=1;put16(to,22);put16(to+2,0);return 0;}\n#ifndef WHAT\n#define WHAT 0")
 put("test/rooms/fake.c", "if(WHAT==3)r=walls_test();", "if(WHAT==12)r=caught_test(ATTACK,ROOMS);else if(WHAT==13)r=circles_test();else if(WHAT==14)r=loud_test();else if(WHAT==15){K[1]=(u64)f12_;r=deaf_test();}else if(WHAT==3)r=walls_test();")
+# Foreign orders (test/rooms/foreign.c): mantle attack foreign 1 300. WHAT=16 ATTACK=1 ROOMS=300 run.sh.   WALL=2 with WHAT=12 to 15: the same faults with the full second wall (mantle/walls/porter.c).
+import subprocess
+subprocess.check_call(["nasm", "-f", "bin", here + "/foreign.asm", "-o", out + "/foreign.bin"]); b = open(out + "/foreign.bin", "rb").read(); t = open(here + "/foreign.c").read(); a = "u8 o_foreign[1] = {\n};"; assert a in t and len(b) == 44 * 64
+open(out + "/mantle/trials/foreign.c", "w").write(t.replace(a, "u8 o_foreign[%d] = {\n%s\n};" % (len(b), ",\n".join(", ".join("0x%02x" % x for x in b[i:i + 20]) for i in range(0, len(b), 20)))))
+put("mantle.c", '#include "mantle/trials/parts.c"', '#include "mantle/trials/foreign.c"\n#include "mantle/trials/parts.c"')
+put("mantle/walls/second.c", "    tree_has(my_list, PAGE,", "    foreign_shows();\n    tree_has(my_list, PAGE,")
+put("mantle/walls/second.c", "u64 second_lists()\n", "void foreign_shows();\nu64 second_lists()\n")
+put("mantle/trials/caught.c", "void plant(u64 v)\n{\n", "void foreign_runs(u64 v);\nvoid plant(u64 v)\n{\n    if (v >= 1000) { foreign_runs(v); return; }\n")
+put("mantle/start.c", '            if (starts(words, (u8 *)"attack caught"))', '            if (starts(words, (u8 *)"attack foreign")) { if (many > 5000) many = 100; foreign_test(seed, many); }\n            else if (starts(words, (u8 *)"attack caught"))')
+put("test/rooms/fake.c", "if(WHAT==12)r=caught_test(ATTACK,ROOMS);", "if(WHAT==16)r=foreign_test(ATTACK,ROOMS);else if(WHAT==12)r=caught_test(ATTACK,ROOMS);")
+put("test/rooms/fake.c", "static u64 f12_(", "static u64 fill_(u64 a,u64 n,u64 v,u64 d,u64 e,u64 f,u64 g,u64 h,u64 i,u64 j){fill((u8*)a,v,n);return 0;}\nstatic u64 f12_(")
+t = open(out + "/test/rooms/fake.c").read(); assert t.count("B[31]=(u64)stall;") == 1; open(out + "/test/rooms/fake.c", "w").write(t.replace("B[31]=(u64)stall;", "B[31]=(u64)stall; B[45]=(u64)fill_;").replace("if(WHAT==12||WHAT==13)B[32]", "if(WHAT==12||WHAT==13||WHAT==16)B[32]"))
+t = open(out + "/mantle/trials/caught.c").read(); n = "u64 plant_wall = %d;" % int(os.environ.get("WALL", "1"))
+t = t.replace("u64 plant_secret,", n + "\nu64 plant_secret,", 1).replace("second_always = wall_;", "second_always = wall_ * plant_wall;").replace("second_always = 1;", "second_always = plant_wall;"); open(out + "/mantle/trials/caught.c", "w").write(t)

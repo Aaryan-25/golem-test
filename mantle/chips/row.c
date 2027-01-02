@@ -4,17 +4,17 @@
 // port and the memory: from the place in rdi on, or the one in rsi. So disks and old network cards are read. The processor stops
 // the room and says which port. But which place?
 //
-// SOME PROCESSORS WRITE THAT DOWN, SOME DON'T. Whether they do says bit 54 of their number 480 (row_told, set in
-// mantle/keeping/notebook.c). Before 1 January 2027 Mantle never asked. Where the bit is 0, the two lines hold leftovers, and the
-// bytes went to a wrong place in the room (seen on GitHub's computers, where somebody else's room maker lies below ours).
+// SOME PROCESSORS WRITE THAT DOWN, SOME DON'T, AND SOME SAY THEY DO AND DON'T. Bit 54 of number 480 is there to tell. But on 2
+// January 2027, on GitHub's computers (where somebody else's room maker lies below ours), three said 1 there and left nothing but
+// zeros in the line. Then the disk's bytes went to a wrong place, and the firmware of a room didn't even find its disk.
 //
-// SO THE PLACE IS ALWAYS WORKED OUT HERE, the same way for both kinds: out of the box, and the memory part it counts from. Only
-// two small things come from the processor if it tells them, and from the order's own bytes if it doesn't: how wide a place is
-// (16, 32 or 64 bits), and which memory part is meant.
+// SO NOTHING OF IT IS BELIEVED, on no processor. The place is worked out here: out of the box, and the memory part it counts
+// from.
+// How wide a place is (16, 32 or 64 bits), and which memory part is meant, stands in the order's own bytes.
 //
 // AND THE QUESTIONS OF A REAL PROCESSOR ARE ASKED. The room is stopped before the processor asks whether the place is inside that
 // memory part, and whether the program may read or write there. (If the part isn't there at all, no place is written down either,
-// whatever bit 54 says.) So that's asked here. The pages are asked afterwards, in mantle/making/room.c.
+// whatever that bit says.) So that's asked here. The pages are asked afterwards, in mantle/making/room.c.
 //
 // Nothing is ever guessed: if the bytes don't fit to what the processor said about the stop, the room ends.
 
@@ -50,12 +50,7 @@ u64 row_bytes(u64 bytes, u64 more)
 // = it can't be known.
 u64 row_read(u64 bytes, u64 more)
 {
-    decode_way(); u64 wide = 0;
-    if (row_told) {
-        u64 says = noted(0x440e); u64 kind = says >> 7 & 7;
-        if (kind < 3) wide = 2 << kind;
-        row_seg = says >> 15 & 7;
-    } else wide = row_bytes(bytes, more);
+    decode_way(); u64 wide = row_bytes(bytes, more);
     if (more >> 3 & 1) row_seg = 0;                        // (what comes from a port always goes to es)
     if (!wide || row_seg > 5) return 0;
     row_mask = decode_mask(wide); return 1;

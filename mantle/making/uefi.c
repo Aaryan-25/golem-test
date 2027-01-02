@@ -61,11 +61,13 @@ u64 uefi_in(u64 port, u64 bytes)
         return v;
     }
     if (port < 0x1ce || port == 0x376) return 0; u64 n = get16(extra(X_DOTS)); (void)bytes; if (port == 0x1ce) return n;
-    // (3 MB: so the biggest picture is 1024 by 768. A bigger one wouldn't fit on the Dell's screen, 1366 by 768)
-    if (n == 0) return 0xb0c5; if (n == 10) return 48;
+    // (3 MB: so the biggest picture is 1024 by 768. With the big card 141 pieces, just enough for 1920 by 1200. Why not all 256:
+    // OVMF has a list of sizes, and offers every one for which there's memory, up to 2560 by 1600. Those would be refused here)
+    if (n == 0) return 0xb0c5;
+    if (n == 10) { if (extra_more()) return 141; return 48; }
     if (n > 10) return 0;
     // (2: "what is the most you can?")
-    if (dots_is(4) & 2) { if (n == 1) return 1280; if (n == 2) return 1024; if (n == 3) return 32; }
+    if (dots_is(4) & 2) { if (n == 1) return picture_widest(); if (n == 2) return picture_highest(); if (n == 3) return 32; }
     return dots_is(n);
 }
 // uefi_out: and writes to them.
@@ -82,23 +84,22 @@ void uefi_out(u64 port, u64 v, u64 bytes)
     u64 w = dots_is(1); u64 h = dots_is(2); u64 bits = dots_is(3); u64 on = dots_is(4) & 1;
     if (n == 4 && !on) { card_big_put(V_BIG, 0); picture_wall(); picture_all = 1; return; }
     if (n == 4) {
-        if ((bits != 8 && bits != 16 && bits != 32) || w < 64 || h < 64 || w > 1280 || h > 1024
-            || w * h * bits / 8 > PICTURE_MEMORY) {
+        if (!picture_fits(w, h, bits)) {
             // (refused: what was there stays. "On" is only said if there is a big picture)
             dots_put(4, (v & 0xfffe) | (card_big(V_BIG) != 0)); return;
         }
-        if (!(v & 128)) fill((u8 *)extra(X_PICTURE), 0, PICTURE_MEMORY);
+        if (!(v & 128)) picture_empty(w * h * bits / 8);
         dots_put(6, w); dots_put(8, 0); dots_put(9, 0); card_big_put(V_WIDE, w);
         card_big_put(V_HIGH, h); card_big_put(V_BITS, bits); card_big_put(V_FROM, 0);
         card_big_put(V_BANK, 0); card_big_put(V_BIG, 0x1ff); picture_all = 1;
     }
     if (!on) return;
-    if (n == 5 && v < 64) card_big_put(V_BANK, v);
+    if (n == 5 && v < picture_banks()) card_big_put(V_BANK, v);
     u64 line_ = dots_is(6);
-    if (line_ < card_big(V_WIDE) || line_ * card_big(V_HIGH) * card_big(V_BITS) / 8 > PICTURE_MEMORY) line_ = card_big(V_WIDE);
+    if (line_ < card_big(V_WIDE) || line_ * card_big(V_HIGH) * card_big(V_BITS) / 8 > picture_memory()) line_ = card_big(V_WIDE);
     line_ = line_ * card_big(V_BITS) / 8; card_big_put(V_LINE, line_);
     u64 from = dots_is(9) * line_ + dots_is(8) * card_big(V_BITS) / 8;
-    if (from + line_ * card_big(V_HIGH) <= PICTURE_MEMORY) card_big_put(V_FROM, from);
+    if (from + line_ * card_big(V_HIGH) <= picture_memory()) card_big_put(V_FROM, from);
     picture_wall();
 }
 // THE LITTLE WINDOW. What there is behind which number: 0 "QEMU", 1 "only the simple way", 5 and 15 how many processors, 25 the

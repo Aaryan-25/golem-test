@@ -113,7 +113,7 @@ u8 o_careful[246] = {
 // small room's orders: the careful ones, the two numbers they compare with, and the table of lines that may be written.
 enum { BRIDGE_OUT = 128, BRIDGE_NMI = 320, BRIDGE_MISHAPS = 336, BRIDGE_CARRY = 848, BRIDGE_CALLS = 1216, N_BIG_CR3 = 0,
     N_BIG_CR0 = 8, N_BIG_CR4 = 16, N_SMALL_CR3 = 32, N_SMALL_CR0 = 40, N_SMALL_CR4 = 48, N_SMALL_PILE = 56, N_BIG_LIST = 64,
-    N_SMALL_LIST = 80, N_WHY = 96, N_AT = 104, N_PLACE = 112, N_LIMIT = 128, N_CALLS = 136, BRIDGE_PAGES = 9, PILE_PAGES = 24,
+    N_SMALL_LIST = 80, N_WHY = 96, N_AT = 104, N_PLACE = 112, N_LIMIT = 128, N_CALLS = 136, 
     CAREFUL = 1024, CAREFUL_NUMBER = 1152, CAREFUL_FIXED = 1536, CAREFUL_TABLE = 2048, TABLES_MOST = 200, TREE_ROWS = 100,
     FELL_LONG = 255, FELL_KEY = 256, FELL_PORTER = 257, FELL_TREE = 300 };
 u64 second_always;                                         // 1 = every room gets the second wall (for tests)
@@ -174,7 +174,9 @@ u64 second_lists()
     tree_has(b + 2 * PAGE, PAGE, HOW_READ | HOW_PORTER); tree_has(b + 3 * PAGE, PAGE, HOW_WRITE | HOW_PORTER);
     tree_has(b + 4 * PAGE, PAGE, HOW_RUN); tree_has(b + 5 * PAGE, (1 + second_full * 2) * PAGE, HOW_WRITE);
     tree_has(b + BRIDGE_PAGES * PAGE, PILE_PAGES * PAGE, HOW_WRITE);
-    tree_has(my_list, PAGE, HOW_READ | HOW_PORTER); tree_has(my_task, PAGE, HOW_READ | HOW_PORTER);
+    u64 parts_ = my_list;
+    if (second_full) parts_ = porter_list();
+    tree_has(parts_, PAGE, HOW_READ | HOW_PORTER); tree_has(my_task, PAGE, HOW_READ | HOW_PORTER);
     tree_has(rubbish, PAGE, HOW_WRITE);
     for (u64 i = 0; i < ram_many; i++) tree_has(ram_at[i], ram_run(ram_from[i]), HOW_WRITE);
     u64 e = extra(0); tree_has(room_note, PAGE, HOW_WRITE);
@@ -378,7 +380,7 @@ void second_stop()
 {
     if (second_nx) { order(DO_SET_INSIDE, 0xc0000080, second_nx, 0); second_nx = 0; }
     if (second_at) hatch_box = 0;
-    pages_give(second_at, (BRIDGE_PAGES + PILE_PAGES) * PAGE); pages_give(second_copy, second_long);
+    pages_give(second_at, (BRIDGE_PAGES + PILE_PAGES + porter_pages()) * PAGE); pages_give(second_copy, second_long);
     pages_give(second_was, second_long);
     fill((u8 *)second_tables, 0, TABLES_MOST * 8); second_at = 0; second_copy = 0; second_was = 0; second_top = 0;
 }
@@ -392,7 +394,7 @@ u64 second_start()
         return second_cant((u8 *)"this processor (or its BIOS) has no pages that can't be run.");
     if (second_full && !porter_can()) return second_cant((u8 *)"this processor has no door for programs without rights.");
     if (!second_program(1)) return second_cant((u8 *)"Mantle's program isn't laid out for it.");
-    u64 n = BRIDGE_PAGES + PILE_PAGES; u64 p = 0;
+    u64 n = BRIDGE_PAGES + PILE_PAGES + porter_pages(); u64 p = 0;
     if (!ask(boot, 40, 0, 1, n, (u64)&p, 0, 0)) { fill((u8 *)p, 0, n * PAGE); second_at = p; }
     second_copy = pages_for(second_long); second_was = pages_for(second_long);
     if (!second_at || !second_copy || !second_was) { second_stop(); return second_cant((u8 *)"there isn't enough memory."); }

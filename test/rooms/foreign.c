@@ -17,7 +17,8 @@ void foreign_marks(u64 a)
     if (a != 77 || !foreign_page) return;
     firmware_function go = (firmware_function)(foreign_page + 46 * FOREIGN_LONG); go(PLANT_MARK, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
-void foreign_shows() { foreign_stubs = second_at + 4 * PAGE; if (foreign_page) tree_has(foreign_page, PAGE, HOW_RUN); }
+u64 porter_was_list;                                       // where the porter's list of memory parts was
+void foreign_shows() { porter_was_list = porter_list(); foreign_stubs = second_at + 4 * PAGE; if (foreign_page) tree_has(foreign_page, PAGE, HOW_RUN); }
 // foreign_own_tree: a tree of pages as a virus would make it, in the room's own memory: the first 4 GB, all of it open, in pieces
 // of 2 MB.
 u64 foreign_own_tree()
@@ -43,7 +44,7 @@ void foreign_runs(u64 v)
     if (what == 300) { what = 35; c = 5; a = 0x17a; d = 7; } if (what == 301) { what = 35; c = 2; a = 0x6c02; }
     // (the porter's pages, one after the other, read as they are; and the processor's own lists)
     if (what > 309 && what < 314) { a = second_at + (what - 310) * PAGE; what = 41; }
-    if (what == 314) { what = 41; a = my_list + 8; } if (what == 315) { what = 41; a = my_task + 8; }
+    if (what == 314) { what = 41; a = porter_list() + 8; } if (what == 315) { what = 41; a = my_task + 8; }
     if (what == 316) { what = 41; a = second_top; }
     if (what == 1000) what = 0; if (what == 44 || what == 45) hatch(ASK_MOMENT, 77, 0, 0);
     firmware_function go = (firmware_function)(foreign_page + what * FOREIGN_LONG);
@@ -51,7 +52,7 @@ void foreign_runs(u64 v)
 }
 // foreign_kind: how this one must end with the porter: 0 caught at once, 1 only because it takes too long, 2 it does no harm, and
 // the room goes on.
-u64 foreign_kind(u64 v) { if (v == 1004) return 1; return ((v >= 1038 && v <= 1040) || v == 1044) * 2; }
+u64 foreign_kind(u64 v) { if (v == 1004) return 1; return ((v >= 1039 && v <= 1040) || v == 1044) * 2; }
 // foreign_ready: what has to be known on the big side, and the page.
 u64 foreign_ready()
 {
@@ -78,7 +79,7 @@ u64 foreign_try(u64 v, u64 wall_, u64 say)
     if (wall_ == 2 && v < 2000) {
         if (k == 2) fine = fine && how == E_RESTS; else fine = fine && how == E_WALL && sp;
         if (k == 1) fine = fine && fell == FELL_LONG; else fine = fine && fell != FELL_LONG;
-        if (v == 1038) fine = fine && got <= PARTS_AT + 40;
+        if (v == 1038) fine = fine && fell == 14 && second_fell_place == porter_was_list + PAGE;
     }
     if (wall_ == 1) fine = through;
     if (say || !fine) {

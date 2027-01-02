@@ -40,7 +40,11 @@
 // mantle_work: look, and try the first rooms. "check" only looks.
 u64 mantle_work(u8 *words)
 {
-    said = take(SAID_ROOM + 8); if (!said || !orders_start()) { show_line((u8 *)"mantle: not enough memory"); return 0; }
+    said = (u8 *)pages_for(SAID_ROOM + 8);
+    if (!said || !orders_start()) {
+        show_line((u8 *)"mantle: not enough memory");
+        return 0;
+    }
     show_line((u8 *)"Mantle of Lies, step 1: the engine and the walls");
     if (same(words, (u8 *)"check")) {
         memory_look(); memory_sizes();
@@ -142,7 +146,7 @@ u64 efi_main(u64 handle, u64 table)
     u64 by_name = room_words && (room_words == words || same(room_words, (u8 *)"go") || starts(room_words, (u8 *)"go ")
         || starts(room_words, (u8 *)"throw ") || same(room_words, (u8 *)"keep") || starts(room_words, (u8 *)"give "));
     if (by_name) {
-        said = take(SAID_ROOM + 8);
+        said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start() && quiet_look()) {
             play = plays; u64 w = get64((u64)desk + DESK_WAITING);
             if (room_words == words) w = go_room(w, words + 6); else go_words(w, room_words, &w);
@@ -153,7 +157,10 @@ u64 efi_main(u64 handle, u64 table)
         }
     }
     if (by_name) { }
-    else if (same(words, (u8 *)"lie")) { said = take(SAID_ROOM + 8); if (said && orders_start() && quiet_look()) lie_test(); }
+    else if (same(words, (u8 *)"lie")) {
+        said = (u8 *)pages_for(SAID_ROOM + 8);
+        if (said && orders_start() && quiet_look()) lie_test();
+    }
     else if (same(words, (u8 *)"virus")) virus_points();
     else if (starts(words, (u8 *)"may")) may_command(words + 3);
     else if (starts(words, (u8 *)"keys")) {
@@ -165,7 +172,7 @@ u64 efi_main(u64 handle, u64 table)
         else { delete((u8 *)"mantle\\trying"); if (orders_start()) { watch_start(); keys_test(); } delete(keys_test_note()); }
     }
     else if (same(words, (u8 *)"net test") || same(words, (u8 *)"shared test")) {
-        said = take(SAID_ROOM + 8);
+        said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start() && quiet_look()) {
             if (net_other) net_test(); else shared_test();
         }
@@ -189,7 +196,7 @@ u64 efi_main(u64 handle, u64 table)
         while (name[i] && name[i] != ' ') i++;
         u64 k = i; u64 seconds = number_in(name, &k); name[i] = 0;
         if (!seconds) seconds = 60;
-        said = take(SAID_ROOM + 8); if (said && orders_start() && quiet_look()) disk_test(name, seconds);
+        said = (u8 *)pages_for(SAID_ROOM + 8); if (said && orders_start() && quiet_look()) disk_test(name, seconds);
     }
     // golem test, uefi test: the same for rooms with UEFI.
     else if (starts(words, (u8 *)"golem test") || starts(words, (u8 *)"uefi test ")) {
@@ -202,14 +209,14 @@ u64 efi_main(u64 handle, u64 table)
         u64 k = i; u64 seconds = number_in(w, &k);
         if (!seconds) seconds = 60;
         if (uefi_) w[i] = 0; else w = (u8 *)"golem";
-        said = take(SAID_ROOM + 8);
+        said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start() && quiet_look()) uefi_test(w, seconds);
     }
     // From here on real rooms start, that you see and type into.
     else if ((disk || linux_ || golem_ || uefi_ || starts(words, (u8 *)"room") || starts(words, (u8 *)"save load "))
         && !same(words, (u8 *)"room test") && !same(words, (u8 *)"linux test")) {
         // A room for you.
-        said = take(SAID_ROOM + 8);
+        said = (u8 *)pages_for(SAID_ROOM + 8);
         words = words + 4 + (linux_ || golem_);
         while (*words == ' ') words++;
         u64 kind = linux_;
@@ -224,21 +231,21 @@ u64 efi_main(u64 handle, u64 table)
     }
     // The tests that need only one line each.
     else if (same(words, (u8 *)"room test")) {
-        said = take(SAID_ROOM + 8);
+        said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start() && quiet_look()) room_test();
     }
-    else if (linux_) { said = take(SAID_ROOM + 8); if (said && orders_start() && quiet_look()) linux_test(); }
+    else if (linux_) { said = (u8 *)pages_for(SAID_ROOM + 8); if (said && orders_start() && quiet_look()) linux_test(); }
     else if (starts(words, (u8 *)"measure")) {
-        said = take(SAID_ROOM + 8);
+        said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start() && quiet_look()) measure_command(words + 7);
     }
     else if (same(words, (u8 *)"attack token")) {
-        said = take(SAID_ROOM + 8);
+        said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start()) seek_test(get64((u64)desk + DESK_PRINTS), 1);
     }
     // attack: which one, with what beginning number, and how many times. The same number always does the same.
     else if (starts(words, (u8 *)"attack")) {
-        said = take(SAID_ROOM + 8); u64 i = 6; u64 how = 0;
+        said = (u8 *)pages_for(SAID_ROOM + 8); u64 i = 6; u64 how = 0;
         if (starts(words, (u8 *)"attack bios")) how = 1;
         if (starts(words, (u8 *)"attack saves")) how = 2;
         if (starts(words, (u8 *)"attack tries")) how = 3;

@@ -20,8 +20,8 @@ u64 under_word()
 u64 under_line()
 {
     u64 y = pointer_row();
-    if (pointer_column() < right_col || y < 1 || y - 1 >= set_count(set_page())) return 99;
-    return y - 1;
+    if (pointer_column() < right_col || y < 1 || y > right_lines() || y - 1 + panel_top >= set_count(set_page())) return 99;
+    return y - 1 + panel_top;
 }
 // under_tip: on which line of the list above the bar the pointer stands. 99 = on none.
 u64 under_tip()
@@ -104,6 +104,7 @@ u64 point(u64 k)
         if (pressed) return tells_set();
         return 0;
     }
+    if (panel == PANEL_SAVES && (saved_asks || saved_types)) return 0;      // (nor what was asked there)
     if (panel) {
         u64 l = under_line();
         if (l == 99) return 0;
@@ -112,6 +113,7 @@ u64 point(u64 k)
         }
         if (opens) return 13;
         if (pressed && panel == PANEL_BLUE) return tells((u8 *)"word", (u8 *)"%blue");
+        if (pressed && panel == PANEL_SAVES) return tells((u8 *)"word", (u8 *)"%saves");
         if (pressed) return tells((u8 *)"word", (u8 *)"%wifi");
         return 0;
     }

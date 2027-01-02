@@ -14,6 +14,7 @@
 //     hide the date no            yes = its clock says 1 January 2020, and goes on from there
 //     true shape no               yes = its picture keeps its shape, with black at the sides. no = it fills the whole screen (mantle/view/stretch.c)
 //     big picture no              yes = its picture card has 16 MB instead of 4, for pictures up to 1920 by 1200 (mantle/chips/extra.c)
+//     uefi no                     yes = it has a UEFI instead of a BIOS, for new Windows and new Linux (mantle/making/uefi.c). It gets 128 MB at least
 //     new disk 8                  its own disk isn't there yet: 8 GB, made when it starts for the first time (1 to 64)
 //     minutes 30                  so long it may run each time you go in. Not said = as long as you like
 //     newer network card yes      Intel's 82540EM, for Windows 7 to 10, which don't know the older one. Our own Linuxes only know the older one

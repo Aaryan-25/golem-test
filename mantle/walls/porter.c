@@ -23,7 +23,9 @@
 // That only works for what stands in the tree of pages that's in use, or what lies in the processor's scratch places. Golem's
 // memory isn't in the small tree, not even marked as "forbidden". Of the porter's there are some numbers: places, no secrets. And
 // at each way into the small room the scratch places are emptied (verw), and at each way out the processor forgets the guesses
-// that somebody could have taught it, if it has an order for that (number 49).
+// that somebody could have taught it (number 49). THE LIMIT: both only work if the processor's little program (microcode) is new
+// enough: "mantle measure" says it. And all of this is thought through, not attacked: no test here tries to make a processor
+// guess.
 //
 // WHAT IT DOESN'T STOP: what half A doesn't stop either: a Mantle that spoils its own room, its disk, its shared folder, or what
 // the room says on the internet; mistakes while starting, saving and loading; and mistakes in the porter, the hatch, the firmware

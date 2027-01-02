@@ -173,7 +173,7 @@ u64 foreign_lines()
         else { all = 0; show((u8 *)"  NO    line "); show_hex(foreign_line(s), 4); show((u8 *)" of the notebook wasn't refused\n"); }
     }
     show((u8 *)"        the notebook: "); show_number(may_); show((u8 *)" lines may be changed; of the other "); show_number(512 - may_);
-    show((u8 *)" the porter refused "); show_number(refused_); show((u8 *)"\n"); return all && may_ == 65;
+    show((u8 *)" the porter turned away "); show_number(refused_); show((u8 *)"\n"); return all && may_ == 65;
 }
 // foreign_test: all of it. 1 = without the porter three of them got through, with him none, and after it ordinary rooms still run.
 u64 foreign_test(u64 seed, u64 many)

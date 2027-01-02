@@ -111,4 +111,8 @@ u64 load_from(u8 *path)
 // load_room: load the save that is called save_name.
 u64 load_room() { source_end(); u8 path[140]; path[0] = 0; add(path, save_path(save_name)); return load_from(path); }
 // load_last: the last moment of the room with this name.
-u64 load_last(u8 *name) { u64 went = source_read(name) && load_from(0); source_end(); return went; }
+u64 load_last(u8 *name)
+{
+    copy(may_asked, name, length(name) + 1); u64 went = source_read(name) && load_from(0); source_end(); may_asked[0] = 0;
+    return went;
+}

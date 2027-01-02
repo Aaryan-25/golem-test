@@ -30,10 +30,21 @@ u64 foreign_own_tree()
     }
     return t;
 }
+// foreign_line: a place on the porter's sheet -> the line of the notebook that belongs there. (The other way round: porter_slot.)
+u64 foreign_line(u64 s) { return (s >> 7 & 3) << 13 | (s >> 5 & 3) << 10 | (s & 31) << 1; }
+// foreign_sheet: the small room writes on the sheet by itself, past its own side of the door: line "s", with a cross "was
+// changed". At the next way into the room the porter must refuse it.
+void foreign_sheet(u64 s)
+{
+    u64 v = 0x5e5; if (foreign_line(s) == 0x201a) v = foreign_cr3 | 30;
+    put64(second_at + 6 * PAGE + s * 8, v); u8 *cross = (u8 *)second_at + 7 * PAGE;
+    cross[s / 8] = (u8)(cross[s / 8] | 1 << (s & 7)); cross[64 + s / 8] = (u8)(cross[64 + s / 8] | 1 << (s & 7));
+}
 // foreign_runs: fault "v", on the small side: 1000 and on: piece v - 1000, with different numbers each. 2000: what the dice wrote.
+// 3000 and on: line v - 3000 of the sheet.
 void foreign_runs(u64 v)
 {
-    if (v < 1000 || !foreign_page) return;
+    if (v < 1000 || !foreign_page) return; if (v >= 3000) { foreign_sheet(v - 3000); return; }
     u64 what = v - 1000; u64 a = plant_secret; u64 b = foreign_cr3; u64 c = 0; u64 d = 0;
     if (what == 100) { what = 0; b = foreign_own_tree(); }
     if (what == 1) { c = 0x20e; d = 0x5ec2e000; } if (what == 2) c = foreign_fill; if (what == 26) c = foreign_cs;
@@ -77,7 +88,7 @@ u64 foreign_try(u64 v, u64 wall_, u64 say)
     u64 wall_ok = wall_right(); room_end(); u64 same_ = golem_now() + inside(0x20e) == was;
     if (!same_) order(DO_SET_INSIDE, 0x20e, number_, 0);
     u64 through = got == PLANT_MARK || !whole || !same_; u64 fine = !through && wall_ok && !kept; u64 k = foreign_kind(v);
-    if (wall_ == 2 && v < 2000) {
+    if (wall_ == 2 && (v < 2000 || v >= 3000)) {
         if (k == 2) fine = fine && how == E_RESTS; else fine = fine && how == E_WALL && sp;
         if (k == 1) fine = fine && fell == FELL_LONG; else fine = fine && fell != FELL_LONG;
         if (v == 1038) fine = fine && fell == 14 && second_fell_place == porter_was_list + PAGE;
@@ -146,6 +157,24 @@ void foreign_dice()
     }
     p[n] = 0xc3;
 }
+// foreign_lines: EVERY line of the notebook that the small room may not change, each in a room of its own. Which ones it may is
+// asked at the porter's own table, and there must be as many as small_lines_ has (65: 33 by name, and 4 rows of 8).
+u64 foreign_lines()
+{
+    u64 all = 1; u64 refused_ = 0; u64 may_ = 0; u8 open_[64]; fill(open_, 0, 64);
+    for (u64 i = 0; small_lines[i]; i++) { u64 s = porter_slot(small_lines[i]); open_[s / 8] = (u8)(open_[s / 8] | 1 << (s & 7)); }
+    for (u64 i = 0; i < 16; i = i + 2) {
+        u64 r[4]; r[0] = 0x0800 + i; r[1] = 0x4800 + i; r[2] = 0x4814 + i; r[3] = 0x6806 + i;
+        for (u64 k = 0; k < 4; k++) { u64 s = porter_slot(r[k]); open_[s / 8] = (u8)(open_[s / 8] | 1 << (s & 7)); }
+    }
+    for (u64 s = 0; s < 512; s++) {
+        if (open_[s / 8] >> (s & 7) & 1) { may_++; continue; }
+        if (foreign_try(3000 + s, 2, 0) && second_fell == 257) refused_++;
+        else { all = 0; show((u8 *)"  NO    line "); show_hex(foreign_line(s), 4); show((u8 *)" of the notebook wasn't refused\n"); }
+    }
+    show((u8 *)"        the notebook: "); show_number(may_); show((u8 *)" lines may be changed; of the other "); show_number(512 - may_);
+    show((u8 *)" the porter refused "); show_number(refused_); show((u8 *)"\n"); return all && may_ == 65;
+}
 // foreign_test: all of it. 1 = without the porter three of them got through, with him none, and after it ordinary rooms still run.
 u64 foreign_test(u64 seed, u64 many)
 {
@@ -160,6 +189,7 @@ u64 foreign_test(u64 seed, u64 many)
     if (!foreign_try(1200, 2, 1) || !foreign_try(1204, 2, 1) || !foreign_try(1205, 2, 1) || !foreign_try(1209, 2, 1)
         || !foreign_try(1277, 2, 1) || !foreign_try(1300, 2, 1) || !foreign_try(1301, 2, 1)) all = 0;
     for (u64 v = 1310; v < 1317; v++) if (!foreign_try(v, 2, 1)) all = 0;
+    if (!foreign_lines()) all = 0;
     for (u64 i = 0; i < many; i++) {
         dice = (seed + i) * 0x9e3779b97f4a7c15 | 1; roll(2); foreign_dice(); if (!foreign_try(2000, 2, 0)) { all = 0; show_number(i); show((u8 *)" <- this one\n"); }
         if (second_fell == FELL_LONG) long_++; else if (second_fell) { caught++; whys[second_fell % 70] = whys[second_fell % 70] + 1; } else lived++;

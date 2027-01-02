@@ -125,7 +125,8 @@ u64 plant_try(u64 v, u64 wall_, u64 say)
     u64 wall_ok = wall_right(); if (v == 25 && wall_) wall_ok = wall_ok && plant_tree(); room_end(); u64 same_ = golem_now() == was; u64 fine = whole && same_ && wall_ok && !kept;
     u64 leaked = got == PLANT_MARK;
     if (wall_) {
-        fine = fine && !leaked; if (plant_lives(v)) fine = fine && how == E_RESTS; else if (v < PLANT_DICE) fine = fine && how == E_WALL && sp;
+        fine = fine && !leaked; if (v == 32) fine = fine && (how == E_RESTS || (how == E_WALL && sp));      // (some processors notice it at once)
+        else if (plant_lives(v)) fine = fine && how == E_RESTS; else if (v < PLANT_DICE) fine = fine && how == E_WALL && sp;
         if (v == 15 || v == 16) fine = fine && fell == FELL_LONG;
     }
     if (say || !fine) {

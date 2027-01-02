@@ -30,6 +30,6 @@ for line, limit in LINES or (("mantle linux test", 100), ("mantle lie", 60), ("m
     # (a command that says nothing has done nothing: on 2 January that counted as "good" for hours)
     print("%s %-30s %4.0f s  %s" % (who, line, took, ("good: the PC restarted, as it must" if must else "THE PC RESTARTED") if again else "IT DIDN'T RESTART" if must else "IT SAID NOTHING" if mute else "no end" if not done(x) else "NO: %d" % len(no) if no else "good"), flush=True)
     if must and not again: bad = 1
-    if os.environ.get("SHOW") or "measure" in line or again or no or not done(x): print("\n".join("      " + l[:200] for l in (ls[-120:] if again or not done(x) or "a" in line or "measure" in line else no[:25])), flush=True)
+    if os.environ.get("SHOW") or "measure" in line or again or no or not done(x): print("\n".join("      " + l[:200] for l in (ls[-200:] if again or not done(x) or "a" in line or "measure" in line else no[:25])), flush=True)
     p.off()
 sys.exit(1 if bad else 0)

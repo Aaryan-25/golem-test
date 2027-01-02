@@ -10,9 +10,9 @@
 //   NEW ROOM      choose the system, then what it may do, then it starts
 // A word that could do nothing now isn't there: GO ON without any room that can go on, SAVES without a room.
 //
-// Each room has a menu of its own: GO ON or START, THROW AWAY, PERMISSIONS, DELETE. And one for its permissions: Enter on such a
-// word turns it round, in the room's file (mantle/walls/rights.c). Only one room can wait. If you choose another, a small menu
-// asks first: save the one that waits, or throw it away?
+// Each room has a menu of its own: GO ON or START, THROW AWAY, PERMISSIONS, RENAME, DELETE. And one for its permissions: Enter on
+// such a word turns it round, in the room's file (mantle/walls/rights.c). Only one room can wait. If you choose another, a small
+// menu asks first: save the one that waits, or throw it away?
 // What the words do:
 //   @may 0 NAME     turn number 0 round (see right_name)      @may 9 NAME   the next step of memory      @may < NAME   of the disk's size
 //   @drop NAME      delete the room: its settings and its last moment, after a yes          @new DISK     make a room that starts from this disk
@@ -351,6 +351,8 @@ void rooms_one(u8 *name)
             (u8 *)"its last moment goes, as if you pulled its plug. The next time it starts from its disk");
         rooms_word((u8 *)"PERMISSIONS", none, (u8 *)">MAY ", name, (u8 *)"what it may do, and how much memory it gets");
     }
+    if (can && !locked) rooms_word((u8 *)"RENAME", none, (u8 *)"?mantle room name ", name,
+        (u8 *)"type the new name behind it. Its saves come along. The file of its disk keeps its name");
     rooms_word((u8 *)"DELETE", none, (u8 *)"@drop ", name,
         (u8 *)"the room is gone: what it may do, and its last moment. The file of its disk, and what you saved with F5, stay");
     if (can && !locked) { rooms_may(name, last, when); rooms_first(name); }
@@ -417,9 +419,9 @@ void rooms_menu()
 {
     rooms_cut();  // (called twice in a row, it would find its own menu, take it for yours, and never change it again)
     u64 mine = may_list(); if (mine > ROOMS_MOST) mine = ROOMS_MOST;
-    // (about 4900 letters for each room. If your own menu is that long, fewer rooms fit)
+    // (about 5100 letters for each room. If your own menu is that long, fewer rooms fit)
     u64 used_ = length(menu_text); if (menu_find((u8 *)"ROOMS") != 99 || used_ + 7000 > MENU_ROOM) return;
-    while (mine && used_ + 7000 + mine * 4900 > MENU_ROOM) mine--;
+    while (mine && used_ + 7000 + mine * 5100 > MENU_ROOM) mine--;
     rooms_at = used_; txt((u8 *)"\nmenu ROOMS"); rooms_go_on(mine);
     u64 f5 = saves_in((u8 *)"2:\\mantle\\saves", (u8 *)".room") || saves_in((u8 *)"mantle\\saves", (u8 *)".room");
     u64 out_ = saves_in((u8 *)"mantle\\net", (u8 *)".txt"); u64 any = mine || f5 || out_;

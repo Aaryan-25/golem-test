@@ -74,7 +74,7 @@ static void write_script(void)
     else if(k==8&&is_uefi()){u64 big[]={0,roll(3)?8+roll(2000):1920,8+roll(1500),8<<roll(3),1|roll(2)*64|roll(2)*128,roll(70),roll(3000),roll(3000),roll(3000),roll(2000)};for(int i=0;i<12;i++){u64 n=roll(10);do_(0x1ce,n,2,0,0);do_(0x1cf,roll(5)?big[n]:s_(),2,0,0);}do_(0x510,roll(40),2,0,0);do_(0x511,0,1,1,roll(1200));}
     else {for(int i=0;i<20;i++){do_(0x64,(u64[]){0xd4,0xd3,0x60,0xa8,0xa9,0xaa,0xd1,0xfe}[roll(8)],1,0,0);do_(0x60,(u64[]){0xf4,0xf5,0xf3,0xf2,0xff,0xe8,0xe9,0xeb,200,100,80}[roll(11)],1,0,0);do_(0x60,0,1,1,0);}for(int i=0;i<9;i++){u64 a=0x80000000|roll(8)<<11|roll(2)<<8|roll(64)*4;do_(0xcf8,a,4,0,0);do_(0xcfc+roll(4),roll(2)?s_():0xffffffff,1,roll(2),0);}}
 }
-// The bytes of an order that sends a row to a port, or fetches one, as the processor would have read them where the room stands (mantle/chips/row.c). Now and then they stay rubbish. row_tells: 1 = this pretend processor writes down which place was meant (440e; 640a is always rubbish)
+// The bytes of an order that sends a row to a port, or fetches one, as the processor would have read them where the room stands (mantle/chips/row.c). Now and then they stay rubbish. This pretend processor always says that it writes down which place was meant (bit 54 of number 480), but only with row_tells = 1 does 440e hold it; 640a is always rubbish. Some of GitHub's computers are like that, 2 January 2027
 static u64 row_tells=1;
 // 1 = the notebook may only be asked while the room maker is on. A real processor says "there's no such order" otherwise, and then the whole PC stands still (F5 in a room with a big picture, 2 January 2027)
 static u64 strict_;
@@ -82,7 +82,7 @@ static void row_order(u64 more)
 {
     u64 in=more>>3&1,b=(more&7)+1,bits=nb[0x4816]>>14&1?32:16,n=0,seg=3; u8 c[16]; if(nb[0x4816]>>13&1&&nb[0x2806]>>10&1)bits=64; if(roll(40)==0)return; u64 kind=bits==16?0:bits==32?1:2;
     if(more>>5&1)c[n++]=0xf2+roll(2); if(roll(6)==0){c[n++]=0x67;kind=kind==1?0:1;} if(b>1&&(b==2)!=(bits==16))c[n++]=0x66; if(roll(5)==0){static u8 q[]={0x26,0x2e,0x36,0x3e,0x64,0x65};u64 k=roll(6);c[n++]=q[k];if(!in&&(bits<64||k>3))seg=k;} c[n++]=0x6c+(in^1)*2+(b>1);
-    nb[R_RIP]=0x20000;nb[0x6808]=0;nb[ORDER_LENGTH]=n;nb[0x440e]=kind<<7|seg<<15|(roll(4)*(in*7))<<15; put64(boxes+48+in*8,nb[0x640a]); nb[0x640a]=s_(); for(u64 i=0;i<n;i++){u64 p=decode_find(0x20000+i,0);if(p<room_size)*(u8*)ram(p)=c[i];}
+    nb[R_RIP]=0x20000;nb[0x6808]=0;nb[ORDER_LENGTH]=n;nb[0x440e]=row_tells?kind<<7|seg<<15|(roll(4)*(in*7))<<15:roll(2)?0:s_(); put64(boxes+48+in*8,nb[0x640a]); nb[0x640a]=s_(); for(u64 i=0;i<n;i++){u64 p=decode_find(0x20000+i,0);if(p<room_size)*(u8*)ram(p)=c[i];}
 }
 static u64 go_(void)                                       // the room ran for a moment, and stopped. Why?
 {
@@ -119,7 +119,7 @@ u64 order(u64 which,u64 a,u64 b,u64 c)
 {
     if(which==DO_TELL){u32_:;unsigned r[4];__asm__("cpuid":"=a"(r[0]),"=b"(r[1]),"=c"(r[2]),"=d"(r[3]):"a"((unsigned)a),"c"((unsigned)b));for(int i=0;i<4;i++)put32(c+i*4,r[i]);return 0;}
     if(which==DO_TICKS){clock_+=700+rand()%3000;return clock_;}
-    if(which==DO_INSIDE){if(a==N_ROOMS)return (u64)1<<55|row_tells<<54|0x1234;if(a==N_LOCK)return 5;if(a>=N_WAKE&&a<=N_ENTER||a>=N_TRUE&&a<=N_TRUE+3||a==N_STOPS2)return 0xffffffff00000000;if(a==N_WALL)return ~(u64)0;if(a==N_MORE)return 5|64;if(a==N_CR0_ON)return 0x80000021;if(a==N_CR0_MAY)return 0xffffffff;if(a==N_CR4_ON)return 0x2000;if(a==N_CR4_MAY)return 0x3727ff;return num[num_at(a)];}
+    if(which==DO_INSIDE){if(a==N_ROOMS)return (u64)1<<55|(u64)1<<54|0x1234;if(a==N_LOCK)return 5;if(a>=N_WAKE&&a<=N_ENTER||a>=N_TRUE&&a<=N_TRUE+3||a==N_STOPS2)return 0xffffffff00000000;if(a==N_WALL)return ~(u64)0;if(a==N_MORE)return 5|64;if(a==N_CR0_ON)return 0x80000021;if(a==N_CR0_MAY)return 0xffffffff;if(a==N_CR4_ON)return 0x2000;if(a==N_CR4_MAY)return 0x3727ff;return num[num_at(a)];}
     if(which==DO_SET_INSIDE){num[num_at(a)]=b;return 0;} if(strict_&&!engine_on&&(which==DO_READ||which==DO_WRITE||which==DO_FORGET||which==DO_FORGET_ROOM||which==DO_GO)){printf("NATIVE 0: order %llu (%llx) while the room maker is off: a real processor stops the whole PC\n",which,a);fflush(stdout);abort();}
     if(which==DO_READ)return nb[a&65535]; if(which==DO_WRITE){nb[a&65535]=b;return 0;}
     if(which==DO_GET_CR0)return 0x80000033;if(which==DO_GET_CR3)return 0x1000;if(which==DO_GET_CR4)return 0x668;if(which==DO_GET_X)return 7;

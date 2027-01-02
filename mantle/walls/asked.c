@@ -32,6 +32,20 @@ void asked_text(u64 n, u64 where_, u64 c)
 // asked_drive: is this a big disk of the room's, and has it this many pieces?
 u64 asked_drive(u64 d) { return d < NO_DRIVE && drive_(d, D_AT) && drive_big(d); }
 
+// WAYS OUT. Only the small side knows what the keys mean. But F12, a held Esc, and a pulled pendrive must always work, also if
+// that Mantle was tricked. So the big side remembers what it handed out: if the rounds aren't over soon after that, it ends them
+// itself (second_goes). And F5, F9 and F10 only count if they were really pressed.
+// (What it remembers: mantle/walls/hatch.c.)
+// asked_sees: this key goes to the small side.
+void asked_sees(u64 k)
+{
+    u64 t = ticks(); asked_last = t; if (k == ESC && !play) {
+        if (t - asked_esc_last > 120 * ticks_ms) asked_esc = 0;
+        asked_esc++; asked_esc_last = t; if (asked_esc > 20) k = HELD;
+    }
+    if (k != F5 && k != F9 && k != F10 && k != F12 && k != HELD && k != HURRY) return;
+    asked_key = k; if (!asked_out) asked_out = t;
+}
 // hatch_does: the question that lies in the box. Its numbers are taken out once, and after that only these are looked at.
 void hatch_does()
 {
@@ -39,8 +53,11 @@ void hatch_does()
     u64 c = get64(hatch_box + BOX_C); u64 r = 0; u64 more = hatch_box + BOX_MORE;
     if (what < ASK_KINDS) hatch_asked[what] = hatch_asked[what] + 1;
     if (what == ASK_MOMENT) { if (a > 10) a = 10; if (a) pause(a); }
-    else if (what == ASK_KEY) { r = key_now(); put64(more, play_x); put64(more + 8, play_y); }
-    else if (what == ASK_STATE) { if (a) r = play_over(); else r = hurry_now(); }
+    else if (what == ASK_KEY) { r = key_now(); asked_sees(r); put64(more, play_x); put64(more + 8, play_y); }
+    else if (what == ASK_STATE) {
+        if (a) r = play_over(); else r = hurry_now();
+        if (r && a) asked_sees(HELD); else if (r) asked_sees(HURRY);
+    }
     else if (what == ASK_MOUSE) {
         if (a < 5) r = mouse_hand(a);
         put64(more, hand_x); put64(more + 8, hand_y); put64(more + 16, hand_buttons);

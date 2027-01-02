@@ -97,7 +97,7 @@ void room_over(u64 waits)
     last_goes = waits || (ended != E_CRASHED && ended != E_REFUSED && ended != E_UNKNOWN && ended != E_BROKEN
         && ended != E_WALL);
     if (waits) room_end_waiting(); else room_end();
-    if (last_goes && !back_lost) last_delete(name);
+    if (last_goes && !back_lost && !spoiled) last_delete(name);
     last_goes = 0;
 }
 // room_keeps: Lantern comes, and the room stands still: its last moment is written down by itself. "hurry": the pendrive was

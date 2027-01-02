@@ -56,7 +56,7 @@ u64 may_throw() { return may_is(MA_THROW) == 1 || may_virus(); }
 // may_not_write: is its disk read only?
 u64 may_not_write() { return may_is(MA_NO_WRITE) == 1; }
 // may_stays: do its changes stay on the disk itself?
-u64 may_stays() { return may_is(MA_STAYS) == 1 && !may_throw(); }
+u64 may_stays() { return may_is(MA_STAYS) == 1 && !may_throw() && !may_not_write(); }
 // may_not_draw: may it only show letters?
 u64 may_not_draw() { return may_is(MA_NO_DRAW) == 1; }
 // may_not_date: is the real date hidden from it?

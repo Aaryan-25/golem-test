@@ -84,7 +84,7 @@ void second_goes(u64 job, u64 most, u64 from);
 // (hatch_test: only for tests: the rounds ask through the hatch, but without a small room: mantle/walls/hatch.c)
 void room_run(u64 most)
 {
-    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks(); big_clean();
+    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks(); u64 looked = from; big_clean();
     order(DO_BIG_OUT, my_big, kinds_big, 0);
     while (1) {
         // (with the second wall: the same rounds, in the small room)
@@ -93,6 +93,10 @@ void room_run(u64 most)
         if (ended != E_AGAIN && ended != E_CRASHED) break;
         second_hangs(); if (ended == E_WALL || !bios_again()) break;
         ended = E_NONE; second_fresh = 1;
+        // (a room that restarts again and again within thousandths of a second: the rounds never get as far as your keys, or the
+        // time. So both are looked at here too)
+        u64 t = ticks(); if (most && t - from > most * ticks_ms) { ended = E_HUNG; break; }
+        if (with_screen && t - looked > ticks_ms * 33) { looked = t; if (screen_keys()) { ended = E_YOU; break; } }
     }
     // (E_HUNG: only the time was over, and mostly it goes on at once)
     order(DO_BIG_IN, my_big, kinds_big, 0); if (ended != E_HUNG) speaker_stops();

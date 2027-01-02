@@ -226,6 +226,10 @@ w_: mov eax,ecx
  je two_
  cmp ecx,0x4826
  je three_
+ cmp ecx,0x6800
+ je four_
+ cmp ecx,0x6804
+ je five_
 do_: vmwrite rcx,rdx
  setbe al
  movzx eax,al
@@ -261,5 +265,15 @@ two_: mov eax,edx
 ; 4826, whether the room rests: only 0 and 1. (With 3 it would wait for another processor to call, for ever)
 three_: cmp rdx,1
  ja no_
+ jmp do_
+; 6800, its first main switches: never "do without the fast store" (60000000): the processor would leave that on for us
+four_: test edx,0x60000000
+ jnz no_
+ jmp do_
+; 6804, its other main switches: those that Golem keeps (which ones: at 528) must be as they are (at 536)
+five_: mov rax,rdx
+ and rax,[rel w_ + 528]
+ cmp rax,[rel w_ + 536]
+ jne no_
  jmp do_
 %endif

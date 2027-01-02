@@ -67,6 +67,9 @@ void plant(u64 v)
     // (30: no fault, only six seconds of work, so that somebody can shout at the PC meanwhile. 31: how long does one question take?)
     if (v == 30) { u64 t = ticks(); while (ticks() - t < ticks_ms * 6000) plant_asks++; }
     if (v == 31) { u64 t = ticks(); for (u64 i = 0; i < 10000; i++) hatch(ASK_MOMENT, 0, 0, 0); plant_bad = (ticks() - t) / 10000; }
+    // (32: the switch of the processor's big boxes is left wrong, and Mantle goes on as if nothing was. 33: every key is swallowed)
+    if (v == 32) { kinds_big = 1; put64(boxes + 136, 1); }
+    if (v == 33) while (plant_one) { key_looks(); hatch(ASK_MOMENT, 5, 0, 0); }
     if (v >= PLANT_DICE) for (u64 i = 0; i < 2000; i++) {
         u64 p = plant_wild(); if (roll(3)) plant_bad = plant_bad + get64(p); else put64(p, strange());
     }
@@ -74,6 +77,8 @@ void plant(u64 v)
 // plant_tree: go through the whole small tree, line by line, as the processor does. Does any of it lead to something of Golem's, the
 // firmware's, the first wall's or the notebook's? May anything be written and also run? 1 = no.
 u64 plant_pages, plant_writes, plant_runs, plant_wrong;
+// plant_fresh: one of the pages that are only read, to empty the first fast store (mantle/keeping/fresh.c)?
+u64 plant_fresh(u64 p) { for (u64 i = 0; i < 16; i++) if (fresh_reads == 1 && fresh_pages[i] == p) return 1; return 0; }
 void plant_leaf(u64 l, u64 n)
 {
     u64 r = l & 0xffffffffff000; plant_pages = plant_pages + n / PAGE; u64 w = l >> 1 & 1; u64 x = !(l >> 63); u64 bad_ = w && x;
@@ -83,7 +88,7 @@ void plant_leaf(u64 l, u64 n)
     u64 f = get64(boot + 40); if (f - r < n && f - get64(me + 64) > 2097152) bad_ = 1;
     if (r < second_data + second_long && second_data < r + n) bad_ = 1;       // (the real shared variables)
     for (u64 i = 0; i < pages_count; i++) {                // (everything taken for the first wall, the notebook and the small tree)
-        u64 p = pages_taken[i]; if (p - r < n && p != rubbish && !((p == my_list || p == my_task) && !w)) bad_ = 1;
+        u64 p = pages_taken[i]; if (p - r < n && p != rubbish && !((p == my_list || p == my_task || plant_fresh(p)) && !w)) bad_ = 1;
     }
     if (bad_) { plant_wrong++; show((u8 *)"  NO    the small tree leads to "); show_hex(r, 12); show((u8 *)"\n"); }
 }
@@ -105,7 +110,7 @@ u64 plant_tree()
     return !plant_wrong;
 }
 // plant_lives: did this fault do no harm by itself, so that the room may go on? (23, 24, 25: questions; the big side refuses)
-u64 plant_lives(u64 v) { return v >= 23 && v <= 25; }
+u64 plant_lives(u64 v) { return (v >= 23 && v <= 25) || v == 32; }
 // plant_try: one room with this fault. 1 = it came out as it should.
 u64 plant_try(u64 v, u64 wall_, u64 say)
 {
@@ -132,6 +137,31 @@ u64 plant_try(u64 v, u64 wall_, u64 say)
     }
     if (wall_) return fine; return leaked || !whole;
 }
+// plant_packets: what goes out to the world, looked at once more from Golem's side: may the small side pretend to be somebody else?
+u64 plant_arp(u64 from, u64 card, u64 what)
+{
+    u8 f[64]; fill(f, 0, 64); fill(f, 255, 6); copy(f + 6, asked_card, 6); net_two_put(f + 12, 0x0806); net_two_put(f + 14, 1);
+    net_two_put(f + 16, 0x0800); net_two_put(f + 18, 0x0604); net_two_put(f + 20, what); copy(f + 22, asked_card, 6);
+    f[27] = (u8)(f[27] ^ card); net_four_put(f + 28, from); net_four_put(f + 38, asked_way); return asked_packet(f, 42) != 0;
+}
+u64 plant_packets()
+{
+    put64((u64)may_next + MA_INTERNET, 1); u64 made = room_make(ROOM_16, plant_program, 32); may_default(); if (!made) return 0;
+    asked_ip = 0xc0a80105; asked_way = 0xc0a80101; fill(asked_card, 2, 6); fill(asked_way_card, 4, 6);
+    u64 fine = plant_arp(asked_ip, 0, 1) && plant_arp(asked_ip, 0, 2) && !plant_arp(asked_way, 0, 2) && !plant_arp(asked_ip, 1, 2)
+        && !plant_arp(asked_ip, 0, 3); room_end();
+    if (fine) good((u8 *)"\"that address is me\" goes out only about ourselves, never in the router's name");
+    else bad((u8 *)"ARP GOES OUT IN SOMEBODY ELSE'S NAME");
+    return fine;
+}
+// deaf_test: you press F12, and Mantle swallows it. The big side saw the key, and must end it after two seconds.
+u64 deaf_test()
+{
+    watch_start(); second_always = 1; second_most = 20000; plant_one = 1; if (!room_make(ROOM_16, plant_program, 32)) return 0;
+    put32(room_at + 0x500, 33); with_screen = 1; u64 t = ticks(); room_run(10000); t = (ticks() - t) / ticks_ms; with_screen = 0;
+    u64 fine = ended == E_WALL && t > 1500 && t < 6000; how_it_ended(); room_end();
+    if (fine) good((u8 *)"DEAF 1"); else bad((u8 *)"DEAF 0"); show_number(t); show((u8 *)" ms\n"); return fine;
+}
 // caught_test: all of it. 1 = without the wall the secret was reached, with it never; and afterwards ordinary rooms still run.
 u64 caught_test(u64 seed, u64 many)
 {
@@ -141,6 +171,7 @@ u64 caught_test(u64 seed, u64 many)
     if (!plant_try(2, 0, 1)) { all = 0; show_line((u8 *)"  NO    the fault didn't spoil the secret, so this test is worth nothing"); }
     show_line((u8 *)"Now with the second wall:");
     for (u64 v = 1; v < PLANT_KINDS; v++) { dice = (seed + v) * 0x9e3779b97f4a7c15 | 1; if (!plant_try(v, 1, 1)) all = 0; }
+    if (!plant_try(32, 1, 1) || !plant_packets()) all = 0;
     for (u64 i = 0; i < many; i++) {
         dice = (seed + i) * 0x9e3779b97f4a7c15 | 1; if (!plant_try(PLANT_DICE + i, 1, 0)) all = 0;
         if (second_fell) caught++;

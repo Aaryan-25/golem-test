@@ -21,6 +21,9 @@ u64 small_side;
 u64 spoiled;
 // (mantle/walls/second.c) the bridge: 0 = no second wall stands now.   1 = the small room is new, and gets all variables
 u64 second_at; u64 second_fresh;
+// (mantle/walls/asked.c, asked_sees) The keys that the big side handed out:
+u64 asked_key, asked_out, asked_last;                      // the last such key; when; when the small side asked for keys last
+u64 asked_esc, asked_esc_last;                             // an Esc that repeats itself: how often, and when last
 u64 hatch_open;                                            // where the way out begins (0 = there's no small tree: only for tests)
 u64 hatch_test;                                            // 1 = a test wants the questions asked, without the small room
 u64 hatch_box;                                             // the box: one page that both sides can see

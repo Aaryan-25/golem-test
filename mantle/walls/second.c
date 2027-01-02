@@ -18,8 +18,8 @@
 // only goes on while the firmware is called each time the PC's timer ticks. In the small room there's no firmware. So each time
 // the PC wants something (an interrupt), the bridge carries it to the big side, calls the firmware's own piece for it, and comes
 // back. While it's there, it also looks at the time: a Mantle that answers longer than second_most says goes round in circles:
-// then it's taken out, as if it had been caught. So there are two guards, one behind the other, and no Mantle that runs in
-// circles can stop the PC for good.
+// then it's taken out, as if it had been caught. So there are two guards, one behind the other. (Both hang on interrupts.
+// Mantle's own orders never leave them off for long; a Mantle that runs foreign orders could.)
 //
 // THE BRIDGE: six pages, in both trees at the same place: 0 these orders, 1 the numbers, 2 the list for mishaps, 3 three piles
 // for mishaps, 4 the small room's orders, 5 the box; 6 is empty and not in the small tree; then the small room's own pile.
@@ -88,18 +88,20 @@ u8 o_bridge[1216] = {
     0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc
 };
 // writing a line of the notebook, and changing one of the processor's numbers: only what is allowed
-u8 o_careful[218] = {
+u8 o_careful[246] = {
     0x89, 0xc8, 0xd1, 0xe8, 0x0f, 0x82, 0x9e, 0x00, 0x00, 0x00, 0x3d, 0x00, 0x40, 0x00, 0x00, 0x0f, 0x83, 0x93, 0x00, 0x00,
     0x00, 0x0f, 0xa3, 0x05, 0xe4, 0x03, 0x00, 0x00, 0x0f, 0x83, 0x86, 0x00, 0x00, 0x00, 0x81, 0xf9, 0x02, 0x40, 0x00, 0x00,
     0x0f, 0x84, 0x7c, 0x00, 0x00, 0x00, 0x81, 0xf9, 0x12, 0x40, 0x00, 0x00, 0x0f, 0x84, 0x81, 0x00, 0x00, 0x00, 0x81, 0xf9,
-    0x26, 0x48, 0x00, 0x00, 0x0f, 0x84, 0x89, 0x00, 0x00, 0x00, 0x0f, 0x79, 0xca, 0x0f, 0x96, 0xc0, 0x0f, 0xb6, 0xc0, 0xc3,
-    0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc,
-    0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc,
+    0x26, 0x48, 0x00, 0x00, 0x0f, 0x84, 0x86, 0x00, 0x00, 0x00, 0x81, 0xf9, 0x00, 0x68, 0x00, 0x00, 0x0f, 0x84, 0x82, 0x00,
+    0x00, 0x00, 0x81, 0xf9, 0x04, 0x68, 0x00, 0x00, 0x0f, 0x84, 0x80, 0x00, 0x00, 0x00, 0x0f, 0x79, 0xca, 0x0f, 0x96, 0xc0,
+    0x0f, 0xb6, 0xc0, 0xc3, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc,
     0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0x8d, 0x81, 0x7f, 0xff, 0xff, 0x3f, 0x83, 0xf8, 0x03, 0x76, 0x13, 0x8d,
     0x81, 0xfe, 0xfe, 0xff, 0x3f, 0x83, 0xf8, 0x01, 0x76, 0x08, 0x81, 0xf9, 0x7a, 0x01, 0x00, 0x00, 0x75, 0x0a, 0x48, 0x89,
     0xd0, 0x48, 0xc1, 0xea, 0x20, 0x0f, 0x30, 0xc3, 0x0f, 0x0b, 0x89, 0xd0, 0x33, 0x05, 0x4e, 0x01, 0x00, 0x00, 0x25, 0xfb,
-    0xff, 0xff, 0xf7, 0x75, 0xef, 0xeb, 0x8b, 0x89, 0xd0, 0x33, 0x05, 0x45, 0x01, 0x00, 0x00, 0x25, 0xff, 0xfd, 0xff, 0xff,
-    0x75, 0xde, 0xe9, 0x77, 0xff, 0xff, 0xff, 0x48, 0x83, 0xfa, 0x01, 0x77, 0xd3, 0xe9, 0x6c, 0xff, 0xff, 0xff
+    0xff, 0xff, 0xf7, 0x75, 0xef, 0xeb, 0xa3, 0x89, 0xd0, 0x33, 0x05, 0x45, 0x01, 0x00, 0x00, 0x25, 0xff, 0xfd, 0xff, 0xff,
+    0x75, 0xde, 0xeb, 0x92, 0x48, 0x83, 0xfa, 0x01, 0x77, 0xd6, 0xeb, 0x8a, 0xf7, 0xc2, 0x00, 0x00, 0x00, 0x60, 0x75, 0xcc,
+    0xeb, 0x80, 0x48, 0x89, 0xd0, 0x48, 0x23, 0x05, 0x28, 0x01, 0x00, 0x00, 0x48, 0x3b, 0x05, 0x29, 0x01, 0x00, 0x00, 0x75,
+    0xb7, 0xe9, 0x68, 0xff, 0xff, 0xff
 };
 
 // Where the ways begin in the bridge's first page; the places of its numbers; how big everything is; and in the page with the
@@ -108,7 +110,7 @@ enum { BRIDGE_OUT = 128, BRIDGE_NMI = 320, BRIDGE_MISHAPS = 336, BRIDGE_CARRY = 
     N_BIG_CR0 = 8, N_BIG_CR4 = 16, N_SMALL_CR3 = 32, N_SMALL_CR0 = 40, N_SMALL_CR4 = 48, N_SMALL_PILE = 56, N_BIG_LIST = 64,
     N_SMALL_LIST = 80, N_WHY = 96, N_AT = 104, N_PLACE = 112, N_LIMIT = 128, N_CALLS = 136, BRIDGE_PAGES = 7, PILE_PAGES = 24,
     CAREFUL = 1024, CAREFUL_NUMBER = 1152, CAREFUL_FIXED = 1536, CAREFUL_TABLE = 2048, TABLES_MOST = 200, TREE_ROWS = 100,
-    FELL_LONG = 255, FELL_TREE = 300 };
+    FELL_LONG = 255, FELL_KEY = 256, FELL_TREE = 300 };
 u64 second_always;                                         // 1 = every room gets the second wall (for tests)
 u64 second_top, second_used; u64 second_tables[200];       // the small tree: its top, and the pages it's made of
 u64 second_row[400]; u64 second_had[400]; u64 second_rows;  // what shall be in it: 4 numbers each; and how it was the last time
@@ -253,6 +255,7 @@ void second_places(u64 back)
         if (back) copy(n, places_kept + k, m); else copy(places_kept + k, n, m);
         k = k + m;
     }
+    log_places(back);
 }
 
 // ---- The orders that the small side may use. The lines of the notebook that it may write: none of Golem's own, none that names
@@ -270,7 +273,10 @@ void second_orders()
     copy(to + DO_TELL, o_tell, 27); copy(to + DO_TICKS, o_ticks, 10); copy(to + DO_INSIDE, o_inside, 10);
     copy(to + DO_READ, o_read, 6); copy(to + DO_FORGET_ROOM, o_forget_room, 12); copy(to + DO_GET_DEBUG, o_get_debug, 35);
     copy(to + DO_PUT_DEBUG, o_put_debug, 35); copy(to + DO_GO, o_go, 410);
-    copy(to + DO_EMPTY, o_empty, 3); copy(to + CAREFUL, o_careful, 218);
+    copy(to + DO_EMPTY, o_empty, 3); copy(to + CAREFUL, o_careful, 246);
+    // (the way into the room ends with "interrupts as they were before" (9d c3). Here it's "interrupts on" (59 fb c3), whatever
+    // lies on the pile: both guards against circles hang on them)
+    to[DO_GO + 408] = 0x59; to[DO_GO + 409] = 0xfb; to[DO_GO + 410] = 0xc3;
     jump_to(p + DO_WRITE, p + CAREFUL); jump_to(p + DO_SET_INSIDE, p + CAREFUL_NUMBER);
     for (u64 i = 0; small_lines[i]; i++) small_line(small_lines[i]);
     for (u64 i = 0; i < 16; i = i + 2) {
@@ -313,6 +319,7 @@ void second_numbers()
     copy((u8 *)n + N_BIG_LIST, lists_were + 16, 10); put16(n + N_SMALL_LIST, 4095);
     put64(n + N_SMALL_LIST + 2, second_at + 2 * PAGE);
     put64(second_at + 4 * PAGE + CAREFUL_FIXED, noted(0x4002)); put64(second_at + 4 * PAGE + CAREFUL_FIXED + 8, noted(ENTER_));
+    u64 f = second_at + 4 * PAGE + CAREFUL_FIXED; put64(f + 16, cr4_not_yours() | cr4_ours()); put64(f + 24, cr4_ours());
     note_(0x6c00, c0 | 65536); note_(0x6c02, second_top); note_(0x6c04, c4); note_(0x6c0e, second_at + 2 * PAGE);
 }
 void second_leaves()
@@ -408,30 +415,52 @@ void second_fails(u64 what, u64 at, u64 place_)
 {
     second_fell = what; second_fell_at = at; second_fell_place = place_; ended = E_WALL; if (what != FELL_TREE) spoiled = 1;
 }
-// second_goes: let the small side do its job; answer its questions until it's done, or a mishap ends it.
-// (The NMIs that the bridge counted are added to the others.)
+// second_keys: the rounds are over, says the small side. Does that fit to the keys that it got? 0 = no.
+u64 second_keys(u64 from)
+{
+    if (!with_screen) return 1;
+    // (somebody wanted to go out, and it says "only the time is over")
+    if (asked_out && (ended == E_NONE || ended == E_HUNG || ended == E_AGAIN)) return 0;
+    if (ended == E_YOU && (room_key == F5 || room_key == F9 || room_key == F10
+        || room_key == HURRY)) return room_key == asked_key;
+    return asked_last != from || ticks() - from < 2000 * ticks_ms;      // (it never asked for any key)
+}
+// second_goes: let the small side do its job; answer its questions until it's done, or a mishap ends it. "from": when the rounds
+// began. (The NMIs that the bridge counted are added to the others.)
 // THE LIMIT: the rounds may last as long as they should (most), and second_most more: that's for the last answer. While the big
-// side answers something long (more than a thousandth of a second), that time doesn't count, up to ten minutes (a slow pendrive).
+// side waits for the pendrive or the Wi-Fi, that time doesn't count, up to ten minutes. In a room that you see, keys must be
+// asked for all the time; and if you want to go out (F12, Esc held), it has two seconds.
 void second_goes(u64 job, u64 most, u64 from)
 {
     if (may_internet()) door_start_memory();               // (the small side can't take any)
     if (!second_tree()) { second_fails(FELL_TREE, 0, 0); return; }
     small_job = job; small_most = most; small_from = from; second_numbers(); second_places(0); second_gets();
     u64 n = second_at + PAGE; u64 pile = second_at + (BRIDGE_PAGES + PILE_PAGES) * PAGE - 328; u64 limit = 0xffffffffffffffff;
-    if (most || job != 1) limit = ticks() + (most + second_most) * ticks_ms; u64 more = 600000 * ticks_ms;
-    fill((u8 *)pile, 0, 328); put64(pile + 64, 0x202); put64(pile + 72, second_entry()); put64(n + N_SMALL_PILE, pile);
+    u64 start_ = ticks(); if (job != 1) from = start_; if (most || job != 1) limit = from + (most + second_most) * ticks_ms;
+    u64 more = 600000 * ticks_ms; u64 seen = job == 1 && with_screen; asked_key = 0; asked_out = 0; asked_last = start_;
+    asked_esc = 0; fill((u8 *)pile, 0, 328); put64(pile + 64, 0x202);
+    put64(pile + 72, second_entry()); put64(n + N_SMALL_PILE, pile);
     while (1) {
-        put64(n + N_WHY, 0); put64(n + N_LIMIT, limit);
+        u64 now = limit; if (seen && asked_last + second_most * ticks_ms < now) now = asked_last + second_most * ticks_ms;
+        if (seen && asked_out && asked_out + 2000 * ticks_ms < now) now = asked_out + 2000 * ticks_ms;
+        if (ticks() > now) { second_fails(FELL_LONG, 0, 0); break; }
+        put64(n + N_WHY, 0); put64(n + N_LIMIT, now);
         firmware_function go = (firmware_function)second_at; go(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        // (the small side goes into the room, and could leave the switch of the big boxes as the room had it. Then the next order
+        // of ours that puts them away would be a mistake, and here nobody catches those)
+        if (kinds_big) order(DO_PUT_X, kinds_big, 0, 0);
         u64 t = ticks(); second_places(1); u64 why = get64(n + N_WHY);
         if (why) {
             second_fails(why - 256, get64(n + N_AT), get64(n + N_PLACE));
             if (second_fell == 18) { spoiled = 0; broken(); }  // (a part of the PC is broken: that isn't Mantle's fault)
             break;
         }
-        if (get64(hatch_box + BOX_WHAT) == ASK_OVER) { second_back(); break; }
-        hatch_does(); second_places(0); t = ticks() - t; if (t < ticks_ms) t = 0; if (t > more) t = more;
-        more = more - t; if (limit + t > limit) limit = limit + t;
+        u64 what = get64(hatch_box + BOX_WHAT);
+        if (what == ASK_OVER) { second_back(); if (seen && !second_keys(start_)) second_fails(FELL_KEY, 0, 0); break; }
+        hatch_does(); second_places(0);
+        if (what != ASK_CHUNK && what != ASK_AWAY && what != ASK_ONLINE && what != ASK_LOG) continue;
+        t = ticks() - t; if (t < ticks_ms) t = 0; if (t > more) t = more;
+        more = more - t; asked_last = asked_last + t; if (limit + t > limit) limit = limit + t;
     }
     second_calls = get64(n + N_CALLS); calls_nmi = calls_nmi + get64(second_at + 3 * PAGE); put64(second_at + 3 * PAGE, 0);
     second_leaves();
@@ -450,7 +479,8 @@ void second_says()
         show_line((u8 *)"The second wall couldn't be built, so the room was closed. There isn't enough memory.");
         return;
     }
-    if (second_fell == FELL_LONG) show((u8 *)"Mantle went round in circles while it answered the room.");
+    if (second_fell == FELL_KEY) show((u8 *)"Mantle didn't obey your keys any more.");
+    else if (second_fell == FELL_LONG) show((u8 *)"Mantle went round in circles while it answered the room.");
     else show((u8 *)"Mantle reached where it may not.");
     show_line((u8 *)" The room was closed, and nothing of it was kept. Older saves are still there.");
     show((u8 *)"        (the second wall: mishap "); show_number(second_fell); show((u8 *)" at "); show_hex(second_fell_at, 12);

@@ -17,6 +17,7 @@ sh("truncate", "-s", "1026M", big); subprocess.run(["sfdisk", "-q", big], input=
 sh("truncate", "-s", "1024M", W + "/p"); r = sh("mkfs.fat", "-F", "32", "-n", "GOLEM6", W + "/p"); assert not r.returncode, r.stderr
 r = subprocess.run("mcopy -s -i %s/p %s/all/* ::/" % (W, W), shell=True, capture_output=True, text=True); assert not r.returncode, r.stderr
 subprocess.run(["dd", "if=" + W + "/p", "of=" + big, "bs=1M", "seek=1", "conv=notrunc,sparse", "status=none"], check=True); os.remove(W + "/p")
+def sh_raw(*a): return subprocess.run(a, capture_output=True).stdout
 def files(folder): return sorted(x.split("/")[-1] for x in sh("mdir", "-b", "-i", part, "::/" + folder).stdout.split("\n") if x)
 def text_of(name): return sh("mtype", "-i", part, "::/" + name).stdout
 ESC, UP, DOWN = "\x1b", "\x1b[A", "\x1b[B"; shots = 0; SLOW = 1 if not only else 2.5
@@ -79,6 +80,11 @@ for i in range(20):
 says("while it started", p.text()); check(white(seen) > .01, "something stands in the room's picture (look at it: is it Lantern?)")
 # ---- F5, out of the room, and back from the page with the saves
 key("f5"); pump(25); before = shot("after-f5"); n = [x for x in files("mantle/saves") if x.endswith(".room")]; check(len(n) == 1, "F5 wrote a save: " + " ".join(n))
+# F7: the picture of the room, read off the pendrive, beside a picture of our whole screen (there it's stretched, so only alike)
+from PIL import Image
+pump(8); ours = shot("before-f7"); key("f7"); pump(8); n = files("mantle/pictures"); check(len(n) == 1 and n[0].startswith("inner_") and n[0].endswith(".png"), "F7 wrote a picture of the room: " + " ".join(n))
+open(out + "/F7-" + n[0], "wb").write(sh_raw("mtype", "-i", part, "::/mantle/pictures/" + n[0])); its = Image.open(out + "/F7-" + n[0]); its.load(); its = its.convert("RGB")
+print("     it is %d by %d, %d colours, like our screen: %.3f" % (its.width, its.height, len(its.getcolors(9999999)), same_picture(its, ours.crop(ours.convert("L").getbbox() or (0, 0, 1, 1))))); check(its.width >= 640 and its.height >= 480 and white(its) > .01, "a whole PNG of a room that draws pictures, and something is on it")
 key("down"); pump(4); key("ret"); pump(8); other = shot("room-went-on"); print("     the picture of the save and the one a step later are the same by %.3f" % same_picture(before, other))
 p.buf = b""; key("f12"); pump(15); shot("out"); says("out", p.text()); t = in_rooms(); shot("rooms"); says("rooms", t)
 go("your rooms: go on in one", t); t = press("\r", t=2); says("saves", t); go("go on from one, rename it, copy it", t); t = press("\r", t=3); shot("saved-with-f5"); check(has(t, "inner.img"), "the page SAVED WITH F5 shows the save, and what ran in it", t)

@@ -1,5 +1,5 @@
 # A note for GitHub's computers: rooms started from Lantern's new pages, on real Intels. It publishes nothing. Only for this branch, which goes again afterwards.
-name: Ship: rename
+name: Ship, another name
 on: { push: { branches: [mantle-ship] } }
 permissions: { contents: read }
 concurrency: { group: ship, cancel-in-progress: true }

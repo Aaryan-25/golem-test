@@ -8,10 +8,10 @@ img, lin, who = sys.argv[1:4]; shutil.copy(img, "first.img"); subprocess.check_c
 # LINES="mantle linux test=100|mantle measure=300": these instead of all. A line with a ! in front must restart the PC. NMI=15 with it: so many NMIs (the PC itself calls, and nobody can cover it) while the line runs, from second FROM=6 on.
 LINES = [(l.rsplit("=", 1)[0], int(l.rsplit("=", 1)[1])) for l in os.environ.get("LINES", "").split("|") if l]; NMI = int(os.environ.get("NMI", 0)); FROM = float(os.environ.get("FROM", 6))
 # PHONE=1: the PC goes to the real internet, through a pretend tethering phone (for "mantle net test").
-PHONE = dict(extra=("-device", "qemu-xhci,id=x"), phone=True) if os.environ.get("PHONE") else {}
+PHONE = dict(phone=True) if os.environ.get("PHONE") else {}; BUS = ("-device", "qemu-xhci,id=x") if PHONE else ()
 def done(t): return re.search(r"golem>\s*$", t) is not None
 for line, limit in LINES or (("mantle linux test", 100), ("mantle lie", 60), ("mantle attack tries", 400), ("mantle attack 9143 400", 100), ("mantle attack bios 9143 100", 100), ("mantle attack saves 9143 60", 100), ("mantle attack settings 5 300", 100), ("mantle attack big 5 400", 150), ("mantle attack wipe", 100), ("mantle attack token", 100), ("mantle attack all", 1200), ("mantle measure", 300)):
-    must = line[0] == "!"; line = line.lstrip("!"); shutil.copy("first.img", "real.img"); p = PC("real.img", base=("-machine", "q35", "-m", "1536"), stick=("-device", "ide-hd,drive=d,bootindex=0"), **PHONE); again = 0
+    must = line[0] == "!"; line = line.lstrip("!"); shutil.copy("first.img", "real.img"); p = PC("real.img", base=("-machine", "q35", "-m", "1536"), stick=(*BUS, "-device", "ide-hd,drive=d,bootindex=0"), **PHONE); again = 0
     try:
         p.wait("golem> ", 120); p.cmd("auto off"); p.pump(1); p.buf = b""; t = time.time(); p.send(line + "\r"); e = time.time() + limit; sent = 0
         while time.time() < e:

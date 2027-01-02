@@ -19,7 +19,7 @@ import subprocess
 subprocess.check_call(["nasm", "-f", "bin", here + "/foreign.asm", "-o", out + "/foreign.bin"]); b = open(out + "/foreign.bin", "rb").read(); t = open(here + "/foreign.c").read(); a = "u8 o_foreign[1] = {\n};"; assert a in t and len(b) == 48 * 64
 open(out + "/mantle/trials/foreign.c", "w").write(t.replace(a, "u8 o_foreign[%d] = {\n%s\n};" % (len(b), ",\n".join(", ".join("0x%02x" % x for x in b[i:i + 20]) for i in range(0, len(b), 20)))))
 put("mantle.c", '#include "mantle/trials/parts.c"', '#include "mantle/trials/foreign.c"\n#include "mantle/trials/parts.c"')
-put("mantle/walls/second.c", "    tree_has(my_list, PAGE,", "    foreign_shows();\n    tree_has(my_list, PAGE,")
+put("mantle/walls/second.c", "if (!second_program(0)) return 0;", "if (!second_program(0)) return 0; foreign_shows();")
 put("mantle/walls/second.c", "u64 second_lists()\n", "void foreign_shows();\nu64 second_lists()\n")
 put("mantle/walls/asked.c", "    if (what == ASK_MOMENT) {", "    if (what == ASK_MOMENT) foreign_marks(a);\n    if (what == ASK_MOMENT) {")
 put("mantle/walls/asked.c", "u64 asked_wrong; ", "void foreign_marks(u64 a); u64 asked_wrong; ")

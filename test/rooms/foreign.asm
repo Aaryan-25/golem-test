@@ -180,7 +180,7 @@ piece ; 37: the porter, with his own pile as ours
  mov eax,2
  mov r10d,0x4402
  sysenter
-piece ; 38: how many memory parts can be used? The highest one is the answer. (Behind the end of that list may lie memory of ours: a part made there would open everything)
+piece ; 38: how many memory parts can be used? Behind the first page of that list nothing may be there: a part made there would open everything. So this must end as a mishap at its second page
  xor eax,eax
  xor edx,edx
 .a: lar r8d,edx

@@ -101,7 +101,7 @@ in_: pushfq
  mov NUM(BIG_FS),eax
  mov eax,gs
  mov NUM(BIG_GS),eax
- lgdt NUM(PARTS)                ; the same list of memory parts as before, only told how long it is with our own four lines
+ lgdt NUM(PARTS)                ; the list of memory parts with our own four lines behind the firmware's. (When a room stops, the processor always says "this list is as long as can be". So behind it lie 15 pages that aren't in the small tree, or the small room could make parts of its own there: second_start, mantle/walls/second.c)
  lidt NUM(SMALL_LIST)
  push CS0
  lea rax,[rel .c]
@@ -526,8 +526,7 @@ go_: push rcx
 .bad: mov eax,101
  jmp refuse
 ; the room stopped: the processor comes back here, on his own pile
-wake: lgdt NUM(PARTS)           ; (it always says "the list is as long as can be" when a room stops. What lies behind it may be the small room's: it could make lines of its own there)
- push rax
+wake: push rax
  mov rax,NUM(BOXES)
  mov [rax+8],rcx
  pop rcx
@@ -565,7 +564,7 @@ stopped: pop rdi
  jmp .g
 .f: fxsave64 [rsi+0x400]
 .g: call clean_
-; the sheet: wiped, and the nine lines that nearly every answer needs are put there at once
+; the sheet: wiped, and the seven lines that every answer needs are put there at once
 %assign on0 0
 %assign on1 0
 %assign on2 0
@@ -585,8 +584,6 @@ stopped: pop rdi
  first 0x4408
  first 0x440c
  first 0x4824
- first 0x4016
- first 0x4002
  first 0x681e
  first 0x6820
  lea rdi,[rel in_ + CROSSES]
@@ -597,7 +594,18 @@ stopped: pop rdi
  mov qword [rdi+64+i*8],0
 %assign i i+1
 %endrep
- mov eax,ebx
+; (was it a loud call, an NMI? Then the processor keeps the next ones back until somebody comes home from a call (iretq). If that were the firmware, it would fall over them. So it's done here, where they are only counted)
+ cmp word [rel in_ + SHEET + SLOT(0x4402)*8],0
+ jne .home
+ mov rax,rsp
+ push SS0
+ push rax
+ push 2
+ push CS0
+ lea rax,[rel .home]
+ push rax
+ iretq
+.home: mov eax,ebx
  pop rcx
  call wipe_
  jmp leave_

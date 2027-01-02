@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { which: [joined, joined-2, joined-3, two-g, two-g-2] }
+      matrix: { which: [joined, joined-2, joined-3, joined-4] }
     name: ${{ matrix.which }}
     steps:
       - uses: actions/checkout@v4

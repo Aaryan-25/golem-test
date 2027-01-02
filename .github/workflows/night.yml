@@ -1,0 +1,36 @@
+# The nightly attack on Mantle (notes/NIGHT.md). It belongs into the repo golem-test, as .github/workflows/night.yml: it only runs there. It publishes nothing, and can't write into any repo.
+# By the clock (1:00 in India) it runs only when this file is on golem-test's main branch. What it attacks is always the branch "night".
+name: Night
+on:
+  schedule: [{ cron: "30 19 * * *" }]
+  workflow_dispatch: { inputs: { minutes: { description: "How many minutes each", default: "60" } } }
+  push: { branches: [night] }
+permissions: { contents: read }
+concurrency: { group: night, cancel-in-progress: true }
+jobs:
+  attack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ k: planted, n: 0 }, { k: dice, n: 0 }, { k: pieces, n: 1 }, { k: big, n: 2 }, { k: net, n: 3 }, { k: learn, n: 0 }, { k: learn-pieces, n: 0 }, { k: learn-big, n: 0 }, { k: real, n: 0 }, { k: real, n: 1 }, { k: real, n: 2 }, { k: real, n: 3 }]
+    name: ${{ matrix.k }} ${{ matrix.n }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: night }
+      - run: sudo rm -f /var/lib/man-db/auto-update; sudo apt-get update -qq && sudo apt-get install -y -qq gcc clang-18 lld clang libclang-rt-18-dev mtools dosfstools fdisk qemu-system-x86 qemu-system-modules-spice ovmf python3-pil >/dev/null; sudo chmod 666 /dev/kvm || true
+      # what the learning dice know from the nights before
+      - if: startsWith(matrix.k, 'learn')
+        uses: actions/cache@v4
+        with: { path: learned, key: "${{ matrix.k }}-${{ github.run_id }}", restore-keys: "${{ matrix.k }}-" }
+      - name: attack
+        shell: bash
+        env: { NUMBER: "${{ matrix.n }}", CLANG: clang-18, MINUTES: "${{ inputs.minutes || (github.event_name == 'push' && '12') || '180' }}" }
+        run: |
+          set +e -o pipefail; grep -m1 "model name" /proc/cpuinfo; [ -d learned ] && echo "rows known from before: $(ls learned | wc -l)"
+          bash test/rooms/night.sh ${{ matrix.k }} "$MINUTES" learned 2>&1 | tee said; r=$?
+          { echo "### ${{ matrix.k }} ${{ matrix.n }}"; echo '```'; tail -n 30 said | cut -c1-250; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit $r
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: "found-${{ matrix.k }}-${{ matrix.n }}", path: "learned.found", if-no-files-found: ignore }

@@ -77,9 +77,12 @@ u64 wall_wrote(u64 first, u64 end)
     return 1;
 }
 // picture_pages: 1 = picture_wrote says for each page on the screen whether the room wrote there. 0 = compare everything.
+// (Also while the room stands still: F5 writes " saving ..." over the picture, and then the room maker is off already. Whoever
+// asks its notebook then gets "there's no such order" from the processor, and the whole PC stops: seen on 2 January 2027 on a
+// real Intel, and it was so in every Mantle before, for every system with a big picture)
 u64 picture_pages()
 {
-    if (picture_is != K_BIG || !wall_notes() || !(noted(R_CR0) >> 31)) return 0;
+    if (!engine_on || picture_is != K_BIG || !wall_notes() || !(noted(R_CR0) >> 31)) return 0;
     u64 first = picture_from / PAGE; u64 end = (picture_from + picture_line * picture_high) / PAGE + 1;
     if (end > picture_memory() / PAGE) end = picture_memory() / PAGE;
     if (!wall_wrote(first, end)) return 0;

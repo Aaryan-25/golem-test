@@ -7,6 +7,8 @@ P = {
     "disk": ("one sector too many counts as on the disk", [("at <= size && n <= size - at; }", "at <= size && n <= size - at + 512; }"), ("first < all && n <= all - first;", "first < all && n <= all - first + 1;")]),
     "memory": ("the room's memory counts as one page longer than it is", [("return p <= room_size && n <= room_size - p; }", "return p <= room_size && n <= room_size - p + 4096; }"), ("    if (p >= room_size) return 0;\n    for (u64 i = 1; i < ram_many", "    for (u64 i = 1; i < ram_many"), ("    return room_size - p;\n}", "    return room_size - p + 4096;\n}"), ("if (p >= room_size || !ram_many) return rubbish;", "if (!ram_many) return rubbish;")]),
     "bank": ("the picture's window may be moved past its memory", [("bank = card_big(V_BANK) & 63; }", "bank = card_big(V_BANK); }"), ("else if (!bl && dx < 64) {", "else if (!bl) {"), ("if (n == 5 && v < 64) card_big_put", "if (n == 5) card_big_put")]),
+    # a real fault until 2 January 2027: F5 in a room with a big picture stopped the whole PC
+    "asleep": ("the picture asks the notebook while the room maker is off", [("if (!engine_on || picture_is != K_BIG", "if (picture_is != K_BIG")]),
     "boxes": ("a big disk forgets that a box was given away", [("if (get64(note)) put32(big_where(d, get64(note) - 1), 0);", "")]),
 }
 if len(sys.argv) < 3: print(" ".join(P)); sys.exit()

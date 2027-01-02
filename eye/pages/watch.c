@@ -66,7 +66,7 @@ void watch_about(u64 r, u64 x, u64 most)
     }
     t[0] = 0;
     if (k == WK_START) add(t, (u8 *)"This is no file. The PC or its system looks here before everything else, and no folder shows it. An ordinary program never writes here; installing a system does. ");
-    else if (f & WF_START) add(t, (u8 *)"Looked at when the PC starts, or when somebody logs in: what stands here runs by itself. ");
+    else if (f & WF_START) add(t, (u8 *)"Looked at when the PC starts, or when somebody logs in: what stands here may run by itself. ");
     if (k == WK_RAN) add(t, (u8 *)"Windows keeps a note about each program that is started, and wrote this one since the room began. ");
     if (f & WF_MASKED) add(t, (u8 *)"ITS NAME SAYS SOMETHING ELSE, BUT IT'S A PROGRAM. ");
     else if (f & WF_PROGRAM) add(t, (u8 *)"A program, or something that runs when it's opened. ");

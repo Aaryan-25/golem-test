@@ -118,7 +118,7 @@ def program(d, n):
         d.make("Documents/Start Menu/Programs/Startup/evil.lnk", d.data(900)); d.make("WINDOWS/system32/drivers/evil.sys", b"MZ" + d.data(20000)); d.make("WINDOWS/Prefetch/EVIL.EXE-1234ABCD.pf", d.data(5000))
         d.make("Documents/holiday.jpg", b"MZ\x90\0" + d.data(3000)); d.inside("WINDOWS/system32/config/software", 33000, b"Run=evil.exe"); d.inside("WINDOWS/Prefetch/CALC.EXE-02CD573A.pf", 600, b"again")
     for i in range(n):
-        fs = sorted(p for p, (u, c) in d.files.items() if c is not None and "evil" not in p and "config" not in p and "Prefetch" not in p and "holiday" not in p and "dated" not in p and "small" not in p and not p.startswith("usr/")); what = r.randrange(7); p = r.choice(fs)
+        fs = sorted(p for p, (u, c) in d.files.items() if c is not None and "evil" not in p and "config" not in p and "Prefetch" not in p and "holiday" not in p and "dated" not in p and "small" not in p and "crontab" not in p and not p.startswith("usr/")); what = r.randrange(7); p = r.choice(fs)
         if what == 0: d.make(r.choice(sorted(d.dirs - {""})) + "/new%d.%s" % (i, r.choice(["txt", "exe", "tmp"])))
         elif what == 1: d.delete(p)
         elif what == 2: d.move(p, r.choice(sorted(d.dirs - {""})) + "/moved%d.txt" % i)

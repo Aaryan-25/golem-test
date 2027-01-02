@@ -186,6 +186,9 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         return waiting;
     }
     if (there) may_again();                                // (its settings may have changed while it waited)
+    // (a new room without settings of its own, as with "mantle linux": nobody could have said no to the second wall, so it
+    // stands)
+    if (!there && !may_next[MA_NAME]) may_new_wall();
     if (there) first_ = room_wake(); else if (kind) {
         if (kind == 1) first_ = linux_start(); else if (kind == 3) first_ = uefi_start(words);
         else first_ = disk_start(words);

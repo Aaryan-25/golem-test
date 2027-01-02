@@ -17,7 +17,7 @@
 //     big picture no              yes = its picture card has 16 MB instead of 4, for pictures up to 1920 by 1200 (mantle/chips/extra.c)
 //     uefi no                     yes = it has a UEFI instead of a BIOS, for new Windows and new Linux (mantle/making/uefi.c). It gets 128 MB at least
 //     new disk 8                  its own disk isn't there yet: 8 GB, made when it starts for the first time (1 to 64)
-//     second wall no              yes = Mantle sits in a small room itself while it answers this one (mantle/walls/second.c)
+//     second wall full            full = while Mantle answers this one, it sits in a small room itself, and has none of the processor's rights there. yes = only the small room. no = neither (mantle/walls/second.c). Each new room says full; an older file without this line means no
 //     minutes 30                  so long it may run each time you go in. Not said = as long as you like
 //     newer network card yes      Intel's 82540EM, for Windows 7 to 10, which don't know the older one. Our own Linuxes only know the older one
 //     hide the newer interrupt chip no   yes = the tables don't name it, so a system takes the old ones. Windows XP is much faster that way (mantle/chips/power.c)
@@ -162,7 +162,7 @@ void may_again()
 u64 may_same() { return same(may_name(), may_next + MA_NAME); }
 
 // may_command: "mantle may": which rooms are there; "mantle may NAME": what may it do; "mantle may new NAME DISK": a new file,
-// with no to everything. (Only the big picture card is a yes: it's no right, it only takes 12 MB.)
+// with no to everything. (Only the big picture card is a yes: it's no right, it only takes 12 MB. And the second wall stands.)
 void may_command(u8 *w)
 {
     while (*w == ' ') w++;
@@ -182,7 +182,8 @@ void may_command(u8 *w)
         if (!*w) w = (u8 *)"linux";
         if (!may_good_name(name) || !may_good_name(w)) { show_line((u8 *)"A name may have letters, digits, - and _"); return; }
         if (exists(may_file(name))) { show_line((u8 *)"There's a room of that name already."); return; }
-        may_default(); put64((u64)may_next + MA_BIG, 1); copy(may_next + MA_DISK, w, length(w) + 1);
+        may_default(); may_new_wall(); put64((u64)may_next + MA_BIG, 1);
+        copy(may_next + MA_DISK, w, length(w) + 1);
         if (may_write(name)) {
             show((u8 *)"Made: "); show_line(may_file(name));
         } else show_line((u8 *)"It couldn't be written to the pendrive.");

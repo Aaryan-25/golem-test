@@ -31,6 +31,11 @@ u64 name_is_part(u8 *n)
 
 // may_default: nothing is allowed.
 void may_default() { fill(may_next, 0, MA_ROOM); }
+// may_new_wall: THE SECOND WALL STANDS AROUND EVERY NEW ROOM, and the whole of it ("full"), since 2 January 2027. Whoever makes a
+// room says this right after may_default: Lantern's NEW ROOM, "mantle may new", and a room without settings of its own. (Golem
+// makes the browser's: carapace/github/get.c.) An older room keeps what its file says, also if that says nothing about it: so
+// this must never stand in may_default, or in may_line.
+void may_new_wall() { put64((u64)may_next + MA_SECOND, 2); }
 // may_good_name: names become names of files. So only letters, digits, space, - _ and dots, but no dot at the start and no two in
 // a row: nothing that could lead into another folder.   may_good: the same, with at most so many letters: the line "disk" may
 // name a disk and a CD, and those are two names.

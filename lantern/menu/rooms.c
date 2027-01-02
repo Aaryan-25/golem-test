@@ -185,10 +185,10 @@ u8 *right_says(u64 i, u64 is)
         return (u8 *)"its picture fills the whole screen";
     }
     if (i == RIGHT_SECOND) {
-        if (next_is(MA_SECOND) == 2)
-            return (u8 *)"the small room, and Mantle has none of the processor's rights in it. Being tried: it isn't ready for a virus. From its next start on";
-        if (is) return (u8 *)"Mantle sits in a small room itself while it answers this one. Enter: FULL, and without the processor's rights. Both are being tried";
-        return (u8 *)"Mantle can reach everything in the PC while it answers this room, as always. Enter: put it in a small room too";
+        if (is == 2)
+            return (u8 *)"Mantle answers it from a small room, without any rights. Not ready for a virus. From its next start on";
+        if (is) return (u8 *)"Mantle sits in a small room while it answers this one. Enter: FULL, without the processor's rights";
+        return (u8 *)"Mantle can reach all of the PC while it answers this room. Enter: put it in a small room";
     }
     if (i == RIGHT_REAL) {
         if (is) return (u8 *)"it has a sound card, but no microphone: it can't hear you. From its next start on";
@@ -205,7 +205,7 @@ u8 *right_says(u64 i, u64 is)
     if (is) return (u8 *)"no saves, and when you leave it, everything in it is wiped";
     return (u8 *)"it can be saved, and it waits for you when you leave";
 }
-// right_is: may the room do it, says its script?
+// right_is: may the room do it, says its script? (The second wall has two strengths: 1 = on, 2 = full.)
 u64 right_is(u64 i)
 {
     if (i == 0) return next_is(MA_INTERNET) == 1;
@@ -218,7 +218,7 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
-    if (i == RIGHT_SECOND) return next_is(MA_SECOND) != 0;
+    if (i == RIGHT_SECOND) return next_is(MA_SECOND);
     if (i == RIGHT_REAL) return next_is(MA_REAL) == 1;
     if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
     if (i == RIGHT_UEFI) return next_is(MA_UEFI) == 1;
@@ -328,7 +328,7 @@ void rooms_rights(u8 *name, u64 page_)
             continue;
         }
         u64 is = right_is(i); u8 *on_ = (u8 *)" OFF"; if (is) on_ = (u8 *)" ON";
-        if (i == RIGHT_SECOND && next_is(MA_SECOND) == 2) on_ = (u8 *)" FULL";
+        if (i == RIGHT_SECOND && is == 2) on_ = (u8 *)" FULL";
         rooms_word(right_word(i), on_, d, name, right_says(i, is));
     }
 }
@@ -486,7 +486,7 @@ u64 rooms_new(u8 *disk)
     }
     u64 img = !cd && l > 4 && rooms_same(disk + l - 4, (u8 *)".img"); u64 net = rooms_same(disk, (u8 *)"browser.img");
     u8 line[70]; line[0] = 0; if (cd) { add(line, name); add(line, (u8 *)".img "); } add(line, disk);
-    may_default(); u64 m = (u64)may_next;
+    may_default(); may_new_wall(); u64 m = (u64)may_next;
     if (!may_good(line, MA_DISKS)) return rooms_sorry((u8 *)"This CD's name is too long. Give it a shorter one.");
     copy(may_next + MA_DISK, line, length(line) + 1);
     // (a system on a disk of its own must be able to keep what it writes there, or it's gone when it's switched off)

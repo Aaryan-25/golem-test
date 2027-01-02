@@ -372,7 +372,10 @@ u64 second_wants() { u64 w = may_second(); if (second_always > w) w = second_alw
 // second_cant: it can't be built. Then the room doesn't start: a wall that isn't there is never passed over in silence.
 u64 second_cant(u8 *why)
 {
-    show((u8 *)"The second wall can't be built here: "); show_line(why); return 0;
+    show((u8 *)"The second wall can't be built here: "); show_line(why);
+    if (*may_name()) show_line((u8 *)"To start this room without it: SECOND WALL in its PERMISSIONS, MORE (in its settings: second wall no).");
+    else show_line((u8 *)"A room of its own can do without it: mantle may new NAME DISK, and in its settings: second wall no.");
+    return 0;
 }
 // second_stop: the small room is taken away, and everything in it is wiped. (Its tree lies in pages of the first wall's:
 // wall_stop gives them back.)

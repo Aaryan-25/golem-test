@@ -119,6 +119,7 @@ void sets_room(u8 *name)
         add(sets, (u8 *)" | room-right | r | ");
         if (i == RIGHT_MEMORY) add(sets, (u8 *)"64-MB 128-MB 256-MB 512-MB 1024-MB | 64-MB | ");
         else if (i == RIGHT_SIZE) add(sets, (u8 *)"2-GB 4-GB 8-GB 16-GB 32-GB 64-GB | 8-GB | ");
+        else if (i == RIGHT_SECOND) add(sets, (u8 *)"no yes full | full | ");
         else add(sets, (u8 *)"no yes | no | ");
         // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =, 14 is >, 15 is ?, 16 is @)
         u8 one[2]; one[0] = (u8)('0' + i); one[1] = 0;
@@ -131,7 +132,7 @@ void sets_rooms()
 {
     page((u8 *)"5 ALL ROOMS");
     row((u8 *)"Every room | rooms | d | | | Start one, go on with the one that waits, look at the saves. | | >ROOMS");
-    row((u8 *)"A new room | room-new | d | | | Choose a disk. The room gets settings of its own, with everything off, and a page here. | | >NEW ROOM");
+    row((u8 *)"A new room | room-new | d | | | Choose a disk. The room gets settings of its own, with everything off but the second wall, and a page here. | | >NEW ROOM");
     // The tests of Mantle, as you can type them. Nobody is asked anything meanwhile, and what they say comes as a page.
     page((u8 *)"5 TESTS");
     row((u8 *)"A room | test-room | d | | | Makes a room, types in it, saves it, goes back to the save, and throws it away. About five seconds. | | mantle room test");

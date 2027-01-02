@@ -46,7 +46,7 @@ void watch_line(u8 *l, u64 r, u64 most)
     l[0] = 0; add(l, watch_did(r)); spaces(l, 12); watch_tail(l, (u8 *)r + WR_PATH, most - 26); spaces(l, most - 10);
     u64 k = get64(r + WR_KIND); if (k == WK_RAN) return;
     if (get64(r + WR_FLAGS) & WF_FOLDER) { add(l, (u8 *)"folder"); return; }
-    if (k == WK_START) { add_number(l, get64(r + WR_WROTE) / 2, 0); add(l, (u8 *)" KB"); return; }
+    if (k == WK_START) { short_size(l, get64(r + WR_WROTE) * 512); return; }
     u64 n = get64(r + WR_NOW); if (k == WK_GONE) n = get64(r + WR_WAS);
     short_size(l, n);
 }
@@ -54,12 +54,15 @@ void watch_line(u8 *l, u64 r, u64 most)
 void watch_about(u64 r, u64 x, u64 most)
 {
     u8 t[600]; u64 y = 84; u64 f = get64(r + WR_FLAGS); u64 k = get64(r + WR_KIND); t[0] = 0; add(t, watch_did(r));
-    panel_title(x, 52, t, (u8 *)"", most * 8); t[0] = 0; add(t, (u8 *)r + WR_PATH); y = wrapped(x, y, t, most, 6) + 8;
-    if (*(u8 *)(r + WR_OLD)) { t[0] = 0; add(t, (u8 *)"Before: "); add(t, (u8 *)r + WR_OLD); y = wrapped(x, y, t, most, 6) + 8; }
+    panel_title(x, 52, t, (u8 *)"", most * 8); t[0] = 0; add(t, (u8 *)r + WR_PATH); y = y + wrapped(x, y, t, most, 6) * 16 + 8;
+    if (*(u8 *)(r + WR_OLD)) {
+        t[0] = 0; add(t, (u8 *)"Before: "); add(t, (u8 *)r + WR_OLD);
+        y = y + wrapped(x, y, t, most, 6) * 16 + 8;
+    }
     if (k != WK_RAN && k != WK_START && !(f & WF_FOLDER)) {
         t[0] = 0; if (k != WK_NEW) { add(t, (u8 *)"Before: "); add_number(t, get64(r + WR_WAS), 0); add(t, (u8 *)" bytes. "); }
         if (k != WK_GONE) { add(t, (u8 *)"Now: "); add_number(t, get64(r + WR_NOW), 0); add(t, (u8 *)" bytes."); }
-        y = wrapped(x, y, t, most, 3) + 8;
+        y = y + wrapped(x, y, t, most, 3) * 16 + 8;
     }
     t[0] = 0;
     if (k == WK_START) add(t, (u8 *)"This is no file. The PC or its system looks here before everything else, and no folder shows it. An ordinary program never writes here; installing a system does. ");

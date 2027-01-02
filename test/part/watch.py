@@ -1,7 +1,7 @@
 # watch.py FOLDER DICE [KIND ...]: makes disks with Linux' own tools, lets a "program" change them, and compares what WATCH says (the program "good" that watch.sh built) with what was really done.
 # The truth is kept by this script itself while it changes things: every file has a number of its own, so "renamed" and "a new one with the old name" can't be mixed up.
 import os, random, shutil, struct, subprocess, sys
-W, DICE = sys.argv[1], int(sys.argv[2]); KINDS = sys.argv[3:] or ["ntfs", "fat16", "fat32", "ext4", "plants"]; M = W + "/m"; os.makedirs(M, exist_ok=True)
+W, DICE = sys.argv[1], int(sys.argv[2]); KINDS = sys.argv[3:] or ["ntfs", "fat16", "fat32", "ext4", "two"]; M = W + "/m"; os.makedirs(M, exist_ok=True)
 S = 512; bad = 0; subprocess.run(["umount", "-q", M])      # (an earlier try may have stopped in the middle)
 def no(t): global bad; bad += 1; print("  NO   " + t, flush=True)
 def sh(*a, **k): return subprocess.run(a, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, **k)
@@ -187,9 +187,27 @@ def spoil(kind, before, now, many):
             open(W + "/odd.img", "wb").write(y); o_ = run(W + "/odd.img", before, "odd")
             if not places or o_.returncode or read(o_.stdout)[1].get("ODD") == ["0"]: no("ext4, a folder's list with %s (%d places): %s %s" % (how, len(places), o_.stdout[-200:], o_.stderr[:900]))
     print("  ok   %s: %d spoiled disks: nothing breaks, and the sums fit" % (kind, many), flush=True)
+def two(seed):
+    """a disk as a new PC has it: the longer list of partitions (GPT), or a chain of them, with two different file systems. The second one's paths begin with 2:"""
+    chain = seed % 2 == 0; a = build("fat16", seed, 24, 2048); one = W + "/a0"; shutil.copy(a.fs, one); wa = dict(a.files); program(a, 10); ta = truth(a, wa, a.files); shutil.copy(a.fs, W + "/a1")
+    b = build("ntfs", seed, 24, 2048); b.umount(); shutil.copy(b.fs, W + "/b0"); wb = dict(b.files); b.mount(); program(b, 40); tb = truth(b, wb, b.files); b.umount(); shutil.copy(b.fs, W + "/b1")
+    first, second = 2048, 2048 + a.n + 2048; end = second + b.n; imgs = []
+    for k in "01":
+        t = W + "/two" + k; f = open(t, "wb"); m = bytearray(512); m[510:512] = b"\x55\xaa"
+        if chain:
+            m[446:462] = struct.pack("<4xB3xII", 6, first, a.n); m[462:478] = struct.pack("<4xB3xII", 15, second - 63, b.n + 63); f.write(m)
+            e = bytearray(512); e[510:512] = b"\x55\xaa"; e[446:462] = struct.pack("<4xB3xII", 7, 63, b.n); f.seek((second - 63) * S); f.write(e)
+        else:
+            m[446:462] = struct.pack("<4xB3xII", 0xee, 1, end + 100); f.write(m); h = bytearray(512); h[:8] = b"EFI PART"; struct.pack_into("<QII", h, 72, 2, 128, 128); f.write(h)
+            for i, (x, n) in enumerate(((first, a.n), (second, b.n))): f.seek(2 * S + i * 128); f.write(b"K" * 16 + b"U" * 16 + struct.pack("<QQ", x, x + n - 1))
+        f.truncate((end + 200) * S); f.seek(first * S); f.write(open(W + "/a" + k, "rb").read()); f.seek(second * S); f.write(open(W + "/b" + k, "rb").read()); f.close(); imgs.append(t)
+    want = {(x, y.lower(), z.lower()) for x, y, z in ta} | {(x, ask("2:" + y).lower(), ask("2:" + z if z else "").lower()) for x, y, z in tb}
+    o = run(imgs[1], imgs[0]); rows, f = read(o.stdout); have = {(x["did"], x["path"].lower(), x["old"].lower()) for x in rows if x["did"] in ("new", "gone", "changed", "renamed")}; name = "two partitions, %s" % ("a chain" if chain else "GPT")
+    if o.returncode or have != want or f.get("ODD") != ["0"]: no("%s: missing %s, too many %s, odd %s %s" % (name, sorted(want - have)[:4], sorted(have - want)[:4], f.get("ODD"), (o.stdout[-200:] + o.stderr)[:900]))
+    else: print("  ok   %s: %d rows" % (name, len(rows)), flush=True)
 if __name__ == "__main__":
     for k in KINDS:
-        if k == "plants": continue
+        if k == "two": two(1); two(2); continue
         for s in range(1, DICE + 1): b, n = scene(k, s, s % 2 == 0)
         spoil(k, b, n, DICE * 20)
     print("FILES %d" % (not bad)); sys.exit(bad > 0)

@@ -40,6 +40,7 @@ plant ntfs "a program that says it's a picture isn't noticed" 'flags = flags | W
 plant fat16 "the long names aren't read" 'if ((e[11] & 63) == 15) {' 'if (e[11] == 255) {'
 plant fat16 "only the first cluster of a file is looked at" 'left--; c = ft_next(1, c); }' 'left = 0; }'
 plant fat32 "a file under another name is a new one" 'while (first > 1 && !found_' 'while (0 && !found_'
+plant two "the longer list of partitions isn't read" 'if (kind == 0xee) { trace_gpt(); return; }' 'if (kind == 0xee) return;'
 plant ext4 "branches of the tree aren't followed down" 'ex_tree(v, q, ex_block[v], deep - 1);' ''
 plant ext4 "a step in a folder's list is believed" 'if (step < 8 || step % 4 || step > b - x || n + 8 > step) { trace_odd(); return; }' ''
 plant ext4 "an inode used anew is taken for the same file" 'get32(a + 100) == get32(b + 100) &&' ''

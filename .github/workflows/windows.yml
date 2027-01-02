@@ -26,7 +26,7 @@ jobs:
           - { name: "BIOS 7", plain: "", uefi: "", more: "" }
           - { name: "UEFI 7", plain: "", uefi: "1", more: "" }
     name: ${{ matrix.name }}
-    env: { TELLS: "1", PLAIN: "${{ matrix.plain }}", UEFI: "${{ matrix.uefi }}", MORE: "${{ matrix.more }}" }
+    env: { TELLS: "1", BOOTONLY: "1", PLAIN: "${{ matrix.plain }}", UEFI: "${{ matrix.uefi }}", MORE: "${{ matrix.more }}" }
     steps:
       - id: cpu
         run: lscpu | grep "Model name"; sudo chmod 666 /dev/kvm || true; if [ -n "$PLAIN" ] || grep -q vmx /proc/cpuinfo; then echo go=1 >> $GITHUB_OUTPUT; else echo "SKIP, not an Intel"; fi
@@ -43,7 +43,7 @@ jobs:
         name: the test
         run: |
           if [ -z "$PLAIN" ]; then python3 builder/noguides.py; python3 test/rooms/tells.py .; sh builder/build.sh out >/dev/null; fi
-          set -o pipefail; sudo -E python3 -u test/rooms/windows-real.py out/golem6.img "$HOME/cd" /tmp/pics $([ -n "$UEFI" ] && echo 20 || echo 9) 2>&1 | tee /tmp/said
+          set -o pipefail; sudo -E python3 -u test/rooms/windows-real.py out/golem6.img "$HOME/cd" /tmp/pics $([ -n "$UEFI" ] && echo 14 || echo 6) 2>&1 | tee /tmp/said
       - if: always() && steps.cpu.outputs.go
         uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.name }}", path: "/tmp/pics/*.*", if-no-files-found: ignore }

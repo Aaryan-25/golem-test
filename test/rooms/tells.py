@@ -17,7 +17,7 @@ void tells(u64 kind, u8 *what, u64 n, u64 v) {
     while (*what) e9(*what++); e9(' '); e9_hex(n); e9(' '); e9_hex(v); e9(' '); e9('@'); e9_hex(noted(0x681e)); e9('\\n'); }
 '''
 # (noted stands in an older script than these, so the piece goes in front of the first that uses it)
-change("chips/parts.c", ("u64 port_in(u64 port, u64 bytes)\n", SAY + "u64 port_in(u64 port, u64 bytes)\n"),
+change("chips/parts.c", ("u64 port_in(u64 port, u64 bytes)\n", SAY + "u64 port_in(u64 port, u64 bytes)\n"), ("    u64 v = 0; if (plugs_in(port, bytes, &v)) return v;", "    tells(10, \"port asked\", port, bytes); u64 v = 0; if (plugs_in(port, bytes, &v)) return v;"),
        ("ports_refused++; tried_door(port); if (bytes == 1)", 'ports_refused++; tells(1, "port read, nothing there", port, bytes); tried_door(port); if (bytes == 1)'),
        ("    ports_refused++; tried_door(port);\n}", '    ports_refused++; tells(2, "port written, nothing there", port, value); tried_door(port);\n}'))
 change("making/room.c", ("        if (!number_says(get32(boxes + 8))) {\n            tried_numbers++;", '        if (!number_says(get32(boxes + 8))) {\n            tells(3, "number asked, refused", get32(boxes + 8), 0); tried_numbers++;'),
@@ -31,8 +31,11 @@ u64 e9_8(u64 x) { u64 p = room_place(x); if (p == nowhere() || p + 8 > room_size
 void e9_dump() {
     u64 ip = noted(R_RIP); u64 sp = noted(R_RSP); tells(200, "== DUMP at", ip, sp);
     for (u64 i = 0; i < 16; i++) tells(200, "box", i, get64(boxes + i * 8)); tells(200, "box cr4", noted(R_CR4), noted(R_CR0)); tells(200, "box cr8", apic_is(A_TPR), room_ticks());
+    // (the Windows of windows-cd.sh, 19041.1288, circles in HaliHaltSystem, 4b94b0 from its beginning. Why it stopped itself stands in KiBugCheckData, c2b2e0 from there, and its timers hang in a row at c4bf00. Names and places: Microsoft's own symbols)
+    if ((ip & 0xfff) >= 0x4b0 && (ip & 0xfff) < 0x550) { u64 b_ = (ip & 0xfffffffffffff000) - 0x4b9000; for (u64 i = 0; i < 6; i++) tells(200, "why Windows stopped", i, e9_8(b_ + 0xc2b2e0 + i * 8));
+        tells(200, "HalpTimerLastProblem", e9_8(b_ + 0xc4c254) & 0xffffffff, 0); u64 t_ = e9_8(b_ + 0xc4bf00); for (u64 n = 0; n < 12 && t_ >> 47; n++) { tells(200, "timer: kind, flags", e9_8(t_ + 0xe0) >> 32, e9_8(t_ + 0xb8)); tells(200, "timer: can, speed", e9_8(t_ + 0xe0) & 0xffffffff, e9_8(t_ + 0xc0)); t_ = e9_8(t_); } }
     for (u64 i = 0; i < 512; i++) { u64 x = ip - 256 + i; u64 p = room_place(x); u64 v = 0; if (p < room_size) v = get32(ram(p)) & 255; if (i % 32 == 0) { e9('\\n'); e9('c'); e9(' '); e9_hex(x); e9(' '); } e9("0123456789abcdef"[v >> 4]); e9("0123456789abcdef"[v & 15]); }
-    for (u64 i = 0; i < 256; i++) { if (i % 4 == 0) { e9('\\n'); e9('s'); } e9(' '); e9_hex(e9_8(sp + i * 8)); } e9('\\n'); }
+    for (u64 i = 0; i < 1400; i++) { if (i % 4 == 0) { e9('\\n'); e9('s'); } e9(' '); e9_hex(e9_8(sp + i * 8)); } e9('\\n'); }
 void rounds_go(u64 most, u64 from)
 {
 '''), ("            if (!on || ended == E_AGAIN || ended == E_CRASHED) break;", '''            if (!on || ended) { tells(200, "THE ROOM STOPPED, kind", ended, noted(WHY)); tells(200, "   more", noted(WHY_MORE), noted(WHY_PLACE)); }

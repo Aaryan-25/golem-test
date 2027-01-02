@@ -10,8 +10,13 @@
 // one. If a turn came late, the rest follows with the next ones; if it's more than 40
 // thousandths of a second late, that time is lost. (So long Golem's cushion lasts. After that there was silence already, and
 // hurrying after it would only make the sound come later and later behind the picture)
+//
+// IN STEPS of a thousandth of a second (TUNE_STEP), and it holds still while somebody asks: for 8 questions (TUNE_ASKS). Drivers
+// ask twice how far the card is, and only believe it if both answers are the same. On a slow PC each question takes long. A card
+// that moved on all the time never gave the same answer twice: then Linux's driver, which has a slip there, asked for ever, and
+// its room stood still (seen on real Intels, 2 January 2027).
 
-enum { TUNE_MOST = 512, TUNE_LINES = 64, TUNE_LATE = 40 };
+enum { TUNE_STEP = 48, TUNE_ASKS = 8, TUNE_HOLDS = 4, TUNE_MOST = 512, TUNE_LINES = 64, TUNE_LATE = 40 };
 u8 tune_box[2048];                                         // what is handed over: 4 bytes for each moment
 u64 tune_open;                                             // 1 = Golem has woken the PC's sound chip for this room
 u64 tune_no;                                               // 1 = Golem can't play. Asked again when somebody goes into the room
@@ -94,7 +99,10 @@ void voice_turn()
     // (when it goes a little slower, its time can be a hair ahead of the room's. Then nothing is due yet)
     if (voice_(AC_TIME) - now < ticks_ms) return;
     if (gone > ticks_ms * TUNE_LATE) { gone = ticks_ms * TUNE_LATE; voice_put(AC_TIME, now - gone); }
-    u64 due = gone * 48 / ticks_ms; if (due < 8) return;
+    u64 due = gone * 48 / ticks_ms; if (due < TUNE_STEP) return;
+    // (somebody is asking: hold still until the eighth question, but not longer than 4 thousandths of a second)
+    u64 asks = voice_(AC_ASKS); if (asks && asks < TUNE_ASKS && gone < ticks_ms * TUNE_HOLDS) return;
+    voice_put(AC_ASKS, 0);
     if (due > TUNE_MOST) due = TUNE_MOST;
     // (no two clocks in a PC run alike: with too much or too little waiting in Golem's ring, this one goes half of a hundredth
     // slower or quicker)

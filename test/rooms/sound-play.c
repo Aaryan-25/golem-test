@@ -39,9 +39,10 @@ static void loud(void)                                     // everything that pl
     }
     puts(""); close(f);
 }
+// (16 pieces of 1024 moments wait in front of the card: a third of a second. With 8 a slow rented computer came too late itself, and that looked like a fault of the card)
 int main(int n, char **v)
 {
-    setvbuf(stdout, 0, _IONBF, 0); loud(); int f = ready("/dev/snd/pcmC0D0p", O_RDWR, 1024, 8); if (f < 0) return 1; int tone = n > 3; unsigned all = tone ? atoi(v[2]) * 48000 : 144000, gaps = 0; static short b[2048];
+    setvbuf(stdout, 0, _IONBF, 0); loud(); int f = ready("/dev/snd/pcmC0D0p", O_RDWR, 1024, 16); if (f < 0) return 1; int tone = n > 3; unsigned all = tone ? atoi(v[2]) * 48000 : 144000, gaps = 0; static short b[2048];
     for (unsigned i = 0; i < all;) {
         unsigned k = all - i < 1024 ? all - i : 1024; for (unsigned j = 0; j < k * 2; j++) b[j] = tone ? (short)(8000 * sin(6.283185307 * atoi(v[3]) * (i + j / 2) / 48000)) : (short)number(i * 2 + j);
         struct snd_xferi x = { 0, b, k }; if (ioctl(f, SNDRV_PCM_IOCTL_WRITEI_FRAMES, &x)) { if (errno == EPIPE) { gaps++; ioctl(f, SNDRV_PCM_IOCTL_PREPARE); continue; } printf("writing: %s\n", strerror(errno)); return 1; } i += x.result;

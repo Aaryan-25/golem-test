@@ -1,5 +1,5 @@
 # A note for GitHub's computers: what does the processor write down about a row of bytes? It publishes nothing. Only for this branch, which goes again afterwards.
-name: Join, rows
+name: Join, real Intels
 on: { push: { branches: [mantle-join-rows] } }
 permissions: { contents: read }
 jobs:

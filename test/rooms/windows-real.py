@@ -1,6 +1,6 @@
 # windows-real.py IMAGE CDFOLDER PICTURES MINUTES: the real Windows 10 installs itself in a room, restarts, and goes on, on a pretend PC whose processor can really make rooms (an Intel computer with KVM): the real firmware, the real mantle.efi.
-# CDFOLDER: what windows-cd.sh made (the same UEFI=1 for both, if the room shall have a UEFI). MORE="second wall yes": more lines for the room's settings. PLAIN=1: the same CD on an ordinary QEMU, without Golem: does the CD work at all, and how long does it take?
-# Nobody believes the screen: when Windows has switched itself off, its disk is put together from Golem's files and opened with Linux' own NTFS, and what Windows wrote there is read: FIRST START, STARTED AGAIN, ALL WRITTEN.
+# CDFOLDER: what windows-cd.sh made (the same UEFI=1 for both, if the room shall have a UEFI). MORE="second wall yes": more lines for the room's settings. TELLS=1: IMAGE was built from a copy changed by tells.py, and what that Mantle says goes into PICTURES/tells.txt. PLAIN=1: the same CD on an ordinary QEMU, without Golem: does the CD work at all, and how long does it take?
+# Nobody believes the screen: when Windows has switched itself off, its disk is put together from Golem's files and opened with Linux' own NTFS, and what Windows wrote there is read: FIRST START, STARTED AGAIN, ALL WRITTEN. (An expired trial switches the PC off after an hour. So "it went off" alone proves nothing.)
 # "WINDOWS 1" = all three. It ends with SKIP where the computer can't make rooms. A picture each minute lies in PICTURES. Needs root (loop, mount) and about 30 GB.
 import os, re, shutil, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here + "/.."); from pc import PC; from PIL import Image
@@ -12,10 +12,13 @@ def sh(line): return subprocess.run(line, shell=True, capture_output=True, text=
 def must(line): r = sh(line); assert not r.returncode, line + "\n" + r.stdout + r.stderr; return r.stdout
 def end(good, why=""): print(why); print("WINDOWS %d" % good, flush=True); sys.exit(not good)
 def read_disk(disk):                                     # what the installed Windows wrote: read by somebody else's NTFS
-    os.makedirs(W + "/c", exist_ok=True); loop = must("losetup -rPf --show " + disk).strip(); good = {}
+    os.makedirs(W + "/c", exist_ok=True); loop = must("losetup -rPf --show " + disk).strip(); sh("udevadm settle"); print(sh("fdisk -l " + loop).stdout[-900:]); good = {}
     try:
         for p in ("p1", "p2", "p3"):
-            if not os.path.exists(loop + p) or sh("ntfs-3g -o ro,noatime %s%s %s/c" % (loop, p, W)).returncode: continue
+            if not os.path.exists(loop + p): print("     no part", p); continue
+            r = sh("ntfs-3g -o ro,noatime %s%s %s/c" % (loop, p, W))
+            if r.returncode: print("     part", p, "isn't a readable NTFS:", r.stderr.strip()[:300]); continue
+            print("     part", p, "has:", sorted(os.listdir(W + "/c"))[:40])
             for n in ("log.txt", "pc.txt"):
                 q = W + "/c/golem/" + n
                 if os.path.exists(q): b = open(q, "rb").read(); good[n] = (b.decode("utf-16", "replace") if b[:2] == b"\xff\xfe" else b.replace(b"\0", b"").decode("latin1")); print("---- %s\n%s" % (n, re.sub(r"[\r\n]+", "\n", good[n])[:9000]))
@@ -42,7 +45,7 @@ else:
         if n.startswith("win10.iso"): shutil.move(cd + "/" + n, M + "/mantle/disks/" + n)
     open(M + "/mantle/rooms/win.txt", "w").write("disk win10.img win10.iso\r\nmemory 2048\r\nnew disk %d\r\ndisk stays yes\r\nbig picture yes\r\nnewer network card yes\r\n%s%s" % (GB, "uefi yes\r\n" if uefi else "", "".join(l.strip() + "\r\n" for l in os.environ.get("MORE", "").split("|") if l)))
     must("umount %s; losetup -d %s" % (M, loop))
-    p = PC(big, base=("-machine", "q35", "-m", "5000", "-vga", "none", "-device", "VGA,xres=1360,yres=768"), stick=("-device", "ide-hd,drive=d,bootindex=0")); p.wait("golem> ", 200); p.cmd("auto off"); p.buf = b""; p.send("mantle start win\r")
+    p = PC(big, base=("-machine", "q35", "-m", "5000", "-vga", "none", "-device", "VGA,xres=1360,yres=768", *(["-debugcon", "file:%s/tells.txt" % out] if os.environ.get("TELLS") else [])), stick=("-device", "ide-hd,drive=d,bootindex=0")); p.wait("golem> ", 200); p.cmd("auto off"); p.buf = b""; p.send("mantle start win\r")
 t0 = time.time(); shots = 0; last = b""; same = 0; why = "the time is over"; over = 0
 def pump(t):
     e = time.time() + t
@@ -62,7 +65,7 @@ except AssertionError as e: why = str(e)[-600:]; over = plain is not None
 print("after %.0f minutes:" % ((time.time() - t0) / 60), why, flush=True)
 if plain: q.kill(); q.wait(); miss = read_disk(W + "/plain.img"); end(not miss, "missing: %s" % miss)
 if not over:
-    try: p.hand("sendkey f12"); pump(60); print(p.text()[-2500:]); p.buf = b""; p.send("\x1b"); pump(5); p.send("mantle room throw\r"); pump(600)
+    try: p.hand("sendkey f12"); pump(60); print(p.text()[-2500:]); p.buf = b""; p.send("\x1b"); pump(5); p.send("mantle room throw\r"); pump(40 if os.environ.get("TELLS") else 600)
     except (AssertionError, OSError) as e: print("afterwards:", str(e)[-500:])
 pump(20) if over else 0; print("---- what Golem says at the end\n" + p.text()[-3000:]); p.off()
 loop = must("losetup -Pf --show " + W + "/big.img").strip(); must("mount -o ro %sp1 %s" % (loop, M)); print(sh("ls -l %s/mantle/disks %s/mantle/saves %s/mantle" % (M, M, M)).stdout)

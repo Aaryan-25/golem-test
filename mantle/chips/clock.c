@@ -19,7 +19,7 @@
 //
 // Everything lies in the extra memory at X_CLOCK, so it's saved with the room. A save could have been written by hand: so no
 // number from there is used as a place, and none makes a loop long.
-enum { K_ON = 0, K_SECONDS = 8, K_AT = 16, K_SHIFT = 24, K_HIDDEN = 32, K_A = 40, K_B = 48, K_C = 56, K_NEXT = 64, K_SET = 72, K_BATTERY = 256,      // K_SECONDS: the time when the room's count of ticks was K_AT. K_SHIFT: what the room made of it. K_SET: 1 = it wrote a new time while the clock stands still
+enum { K_ON = 0, K_SECONDS = 8, K_AT = 16, K_SHIFT = 24, K_HIDDEN = 32, K_A = 40, K_B = 48, K_C = 56, K_NEXT = 64, K_SET = 72, K_QUIET = 80, K_BATTERY = 256,      // K_SECONDS: the time when the room's count of ticks was K_AT. K_SHIFT: what the room made of it. K_SET: 1 = it wrote a new time while the clock stands still. K_QUIET: 1 = it has just read of a beat (clock_happenings, in mantle/chips/calendar.c)
        DAY_SECONDS = 86400, CLOCK_DAYS = 146097 };
 // clk: one of the numbers the clock remembers.   clk_put: change it.
 u64 clk(u64 at) { return get64(extra(X_CLOCK + at)); }

@@ -10,6 +10,7 @@
 //             mantle room go NAME        mantle room go save NAME, go throw NAME: and that happens with the other one
 //             mantle room keep           write the last moment of the room that waits
 //             mantle room throw NAME     away with its last moment: the next time it starts from its disk
+//             mantle room name OLD NEW   another name for a room (mantle/making/name.c)
 //             mantle room give FILE      a file for the room that waits, on its CD (mantle/drives/given.c)
 
 // go_newest: the room with the newest last moment. 0 = there's none.
@@ -114,6 +115,7 @@ u64 go_words(u64 waiting, u8 *w, u64 *to)
 {
     if (same(w, (u8 *)"go") || starts(w, (u8 *)"go ")) { *to = go_room(waiting, w + 2); return 1; }
     if (starts(w, (u8 *)"throw ")) { *to = go_throw(waiting, w + 6); return 1; }
+    if (starts(w, (u8 *)"name ")) { name_room(waiting, w + 5); *to = waiting; return 1; }
     if (same(w, (u8 *)"keep") || starts(w, (u8 *)"give ")) {
         *to = waiting; if (!note_find(waiting)) { show_line((u8 *)"No room waits."); *to = 0; return 1; }
         if (w[0] == 'g') { if (room_give(w + 5)) put64(room_note + NOTE_KEPT, 0); return 1; }

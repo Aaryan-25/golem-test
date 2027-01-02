@@ -168,6 +168,33 @@ u64 may_list()
     close(folder); return n;
 }
 
+// THE NAME A ROOM HAD BEFORE. If a room gets another name (mantle/making/name.c), its settings remember the old one, in a line
+// "was OLD". Its older saves still say OLD inside.
+// may_was: does this file of settings say that the room was called so?
+u64 may_was(u8 *path, u8 *name)
+{
+    u8 *f = read_file(path); u64 n = file_size; if (!f) return 0; u64 l = length(name); u64 yes_ = 0; u64 i = 0;
+    while (i < n && n <= 8192 && !yes_) {
+        u64 k = 0; if (i + 4 + l <= n && same_bytes(f + i, (u8 *)"was ", 4)) {
+            while (k < l && lower(f[i + 4 + k]) == lower(name[k])) k++;
+            yes_ = l && k == l && (i + 4 + l == n || f[i + 4 + l] < ' ');
+        }
+        while (i < n && f[i] != '\n') i++;
+        i++;
+    }
+    give(f); return yes_;
+}
+// may_today: a save says it belongs to the room "was": what is that room called today? If there's a room of that name, it's that
+// one. Else the one that remembers the name. Nobody does: the name stays as it is (and then nothing is allowed).
+// This gives nobody more: a save could name any room itself, and it never gets more than both allow (may_both).
+void may_today(u8 *was, u8 *to)
+{
+    u8 name[60]; copy(name, was, 59); name[59] = 0; copy(to, name, 60);
+    if (!may_good_name(name) || exists(may_file(name))) return;
+    u64 many = may_list();
+    for (u64 i = 0; i < many; i++) if (may_was(may_file(may_row(i)), name)) { copy(to, may_row(i), ROW_SIZE); return; }
+}
+
 // may_write: write the settings for the next room into the file of this name. 1 = done.
 // may_say: one line of a settings file: the right, and yes or no.
 void may_say(u8 *t, u8 *what, u64 yes_) { add(t, what); if (yes_) add(t, (u8 *)" yes\r\n"); else add(t, (u8 *)" no\r\n"); }

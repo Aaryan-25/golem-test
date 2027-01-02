@@ -161,7 +161,7 @@ static int one_room(u64 s,u64 r)                          // a room from nothing
   with_screen=roll(2); bad_pen=roll(4)?0:3+roll(40); u64 steps=1+roll(4);
   for(u64 q=0;q<steps&&room_note;q++){ for(int z=0;z<ROUNDS;z++){chip_put(C_RESTS,0);room_run(20);if(roll(9)==0)key_into(roll(300));}      // (it "crashed"? Then on, all the same)
    if(!wall_right()){printf("THE WALL LEADS OUTSIDE: %llx, room %llu\n",wall_hole,s+r);return 1;} screen_draw(0);picture_draw(roll(2));
-   u64 w=roll(4); if(w==0)break; room_pause(); screen_line((u8*)" saving ...");      // (as room_session does it)
+   u64 w=roll(4); if(w==0)break; if(roll(3)==0){picture_big(256+(u64)big_numbers[roll(big_many_())],roll(2));screen_draw(1);} room_pause(); screen_line((u8*)" saving ...");      // (as room_session does it)
    u64 had=w==1&&save_room(); if(had)saves++;
    if(had&&roll(2)&&load_from((u8*)save_path(save_name)))loaded++; if(had)delete(save_path(save_name)); if(!room_note||!room_at||!room_wake())break; }
   room_end(); bad_pen=0; return 0;

@@ -1,15 +1,15 @@
 # A note for GitHub's computers: rooms started from Lantern's new pages, on real Intels. It publishes nothing. Only for this branch, which goes again afterwards.
-name: Join, Lantern's pages
-on: { push: { branches: [mantle-join-pages] } }
+name: Ship: rename
+on: { push: { branches: [mantle-ship] } }
 permissions: { contents: read }
-concurrency: { group: pages, cancel-in-progress: true }
+concurrency: { group: ship, cancel-in-progress: true }
 jobs:
   try:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { n: [0, 1, 2, 3, 4, 5, 6, 7] }
+      matrix: { n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
     name: pages ${{ matrix.n }}
     steps:
       - run: grep -m1 "model name" /proc/cpuinfo; grep -q vmx /proc/cpuinfo && echo "INTEL=1" >> "$GITHUB_ENV" || echo "not an Intel"
@@ -18,7 +18,7 @@ jobs:
       - if: env.INTEL
         run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld mtools dosfstools fdisk qemu-system-x86 ovmf python3-pil >/dev/null; sudo chmod 666 /dev/kvm || true
       - if: env.INTEL
-        run: python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 -u test/rooms/lantern-real.py new/golem6.img /tmp/pics
+        run: python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 -u test/rooms/rename-real.py new/golem6.img /tmp/pics
       - if: always() && env.INTEL
         uses: actions/upload-artifact@v4
         with: { name: "pics-${{ matrix.n }}", path: "/tmp/pics/*.png", if-no-files-found: ignore }

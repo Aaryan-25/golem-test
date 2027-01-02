@@ -8,6 +8,10 @@
 void door_hears(u8 *frame, u64 size) { if (frame && size) return; }
 // door_beat: danger mode has no internet at all. This script stands in place of door.c, and all it does is nothing.
 void door_beat() { }
+// door_all_end: there are no connections, so nobody hangs up; and no memory for them.
+enum { DOOR_MEMORY = 0 };
+u8 *door_memory;
+void door_all_end(u8 *why) { if (why) return; }
 // door_starts: nothing.
 void door_starts() { }
 // door_stops: nothing.

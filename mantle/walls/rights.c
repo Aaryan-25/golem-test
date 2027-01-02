@@ -5,7 +5,7 @@
 // Mantle, which obeys it, and Lantern, which shows it as words in the menu ROOMS and changes it. Both take this same script, so
 // what Lantern shows is always what Mantle does.
 
-enum { MA_KNOWN = 0, MA_MEMORY = 8, MA_INTERNET = 16, MA_SOUND = 24, MA_THROW = 32, MA_VIRUS = 40, MA_NAME = 64, MA_DISK = 128,
+enum { MA_KNOWN = 0, MA_MEMORY = 8, MA_INTERNET = 16, MA_SOUND = 24, MA_THROW = 32, MA_VIRUS = 40, MA_SECOND = 56, MA_NAME = 64, MA_DISK = 128,
     MA_SHARED = 192, MA_NO_WRITE = 256, MA_NO_DRAW = 264, MA_NO_DATE = 272, MA_MINUTES = 280, MA_NEW_CARD = 288, MA_STAYS = 296,
     MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_SIZE = 336, MA_ROOM = 344, MA_LONGEST = 40,
     MA_DISKS = 58 };
@@ -96,6 +96,7 @@ void may_line(u8 *t)
     if (starts(t, (u8 *)"disk read only")) put64(m + MA_NO_WRITE, get64(m + MA_NO_WRITE) || !same(t + 14, (u8 *)" no"));
     if (starts(t, (u8 *)"letters only")) put64(m + MA_NO_DRAW, get64(m + MA_NO_DRAW) || !same(t + 12, (u8 *)" no"));
     if (starts(t, (u8 *)"hide the date")) put64(m + MA_NO_DATE, get64(m + MA_NO_DATE) || !same(t + 13, (u8 *)" no"));
+    if (starts(t, (u8 *)"second wall")) put64(m + MA_SECOND, get64(m + MA_SECOND) || !same(t + 11, (u8 *)" no"));
     if (starts(t, (u8 *)"newer network card")) put64(m + MA_NEW_CARD, same(t + 18, (u8 *)" yes"));
     // (these two only say how the pretend PC is made. Nothing gets more or less safe by them, so only a clear yes counts)
     if (starts(t, (u8 *)"hide the newer interrupt chip")) put64(m + MA_OLD_CHIPS, same(t + 29, (u8 *)" yes"));
@@ -179,6 +180,7 @@ void may_text(u8 *t, u64 m)
     may_say(t, (u8 *)"hide the newer interrupt chip", get64(m + MA_OLD_CHIPS) == 1);
     may_say(t, (u8 *)"hide the power saving", get64(m + MA_NO_POWER) == 1);
     may_say(t, (u8 *)"true shape", get64(m + MA_SHAPE) == 1);
+    may_say(t, (u8 *)"second wall", get64(m + MA_SECOND) == 1);
     if (get64(m + MA_GB)) { add(t, (u8 *)"new disk "); add_number(t, get64(m + MA_GB), 0); add(t, (u8 *)"\r\n"); }
     if (get64(m + MA_NEW_CARD) == 1) add(t, (u8 *)"newer network card yes\r\n");
     if (get64(m + MA_MINUTES)) { add(t, (u8 *)"minutes "); add_number(t, get64(m + MA_MINUTES), 0); add(t, (u8 *)"\r\n"); }

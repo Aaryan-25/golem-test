@@ -40,7 +40,11 @@
 // mantle_work: look, and try the first rooms. "check" only looks.
 u64 mantle_work(u8 *words)
 {
-    said = (u8 *)pages_for(SAID_ROOM + 8); if (!said || !orders_start()) { show_line((u8 *)"mantle: not enough memory"); return 0; }
+    said = (u8 *)pages_for(SAID_ROOM + 8);
+    if (!said || !orders_start()) {
+        show_line((u8 *)"mantle: not enough memory");
+        return 0;
+    }
     show_line((u8 *)"Mantle of Lies, step 1: the engine and the walls");
     if (same(words, (u8 *)"check")) {
         memory_look(); memory_sizes();
@@ -105,6 +109,7 @@ u64 room_test()
 // efi_main: Mantle begins here. Golem opens it with a line on the desk; it does that one thing, and leaves its answer there.
 u64 efi_main(u64 handle, u64 table)
 {
+    if (small_side) small_begins();                        // (this is the small room of the second wall: it never comes back from there)
     self = handle; system_table = table; boot = get64(table + 96); runtime = get64(table + 88); screen_join();
     if (!files_start()) return 1;
     desk = (u8 *)get64(me + 56); if (get32(me + 48) < 8192 || !desk || !same_bytes(desk, (u8 *)"NEEDLE-1", 8)) return 1;
@@ -153,7 +158,10 @@ u64 efi_main(u64 handle, u64 table)
         }
     }
     if (by_name) { }
-    else if (same(words, (u8 *)"lie")) { said = (u8 *)pages_for(SAID_ROOM + 8); if (said && orders_start() && quiet_look()) lie_test(); }
+    else if (same(words, (u8 *)"lie")) {
+        said = (u8 *)pages_for(SAID_ROOM + 8);
+        if (said && orders_start() && quiet_look()) lie_test();
+    }
     else if (same(words, (u8 *)"virus")) virus_points();
     else if (starts(words, (u8 *)"may")) may_command(words + 3);
     else if (starts(words, (u8 *)"keys")) {

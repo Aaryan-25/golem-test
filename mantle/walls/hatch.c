@@ -2,8 +2,8 @@
 //
 // THE SECOND WALL stands around Mantle itself while it answers a room (mantle/walls/second.c). Mantle sits in a small room then:
 // the memory of the room it looks after is there, its parts, and Mantle's own program. Golem isn't there, nor the firmware, nor
-// your files, nor the lists of the first wall. Whoever tricks Mantle into reading or writing at a wrong place only reaches what is
-// in the small room.
+// your files, nor the lists of the first wall. Whoever tricks Mantle into reading or writing at a wrong place only reaches what
+// is in the small room.
 //
 // But now and then an answer needs something from outside: a key, a piece of a big disk, the time. For that there's ONE HATCH. On
 // this side a question is a number, up to three more numbers, and sometimes a few bytes. They're laid into a box (one page), and
@@ -17,6 +17,10 @@
 // 1 = this is the Mantle in the small room. (In the small room every shared variable is another one than on the big side: a copy,
 // at the same place. So this one is 1 there and 0 here, at the same time.)
 u64 small_side;
+// 1 = this room's Mantle was caught at the second wall: nothing of the room is believed any more, and nothing is kept.
+u64 spoiled;
+// (mantle/walls/second.c) the bridge: 0 = no second wall stands now.   1 = the small room is new, and gets all variables
+u64 second_at; u64 second_fresh;
 u64 hatch_open;                                            // where the way out begins (0 = there's no small tree: only for tests)
 u64 hatch_test;                                            // 1 = a test wants the questions asked, without the small room
 u64 hatch_box;                                             // the box: one page that both sides can see
@@ -49,8 +53,8 @@ u8 *box_bytes() { return (u8 *)hatch_box + BOX_BYTES; }
 void box_text(u64 at, u8 *t, u64 most) { ear_text(box_bytes() + at, t, most); }
 
 // ---- What the other scripts of Mantle say when they need the big side. Each works on both sides.
-// lets_wait: wait so many thousandths of a second. 0 = only let the firmware have a moment for itself. (On the small side nobody can
-// interrupt. If the PC itself wanted something, the room stops, and then this is asked.)
+// lets_wait: wait so many thousandths of a second. 0 = only let the firmware have a moment for itself. (On the small side nobody
+// can interrupt. If the PC itself wanted something, the room stops, and then this is asked.)
 void lets_wait(u64 ms) { if (small_side) hatch(ASK_MOMENT, ms, 0, 0); else if (ms) pause(ms); }
 // key_looks: the key that waits, or 0.
 u64 key_looks()
@@ -72,8 +76,8 @@ void time_says(u8 *t)
     if (!small_side) { add_date(t); return; }
     hatch(ASK_TIME, 1, 0, 0); u8 *b = box_bytes(); b[40] = 0; add(t, b);
 }
-// text_says: write n letters on our screen, at this place, in this colour (the firmware's own letters: for screens that can't show
-// pictures, and for the line at the bottom).
+// text_says: write n letters on our screen, at this place, in this colour (the firmware's own letters: for screens that can't
+// show pictures, and for the line at the bottom).
 // text_cursor: the cursor stands here.   text_blinks: it may blink, or not.   text_clears: the screen is emptied.
 void text_says(u64 x, u64 y, u64 c, u8 *t, u64 n)
 {

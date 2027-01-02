@@ -94,7 +94,8 @@ void picture_keep()
 void room_over(u64 waits)
 {
     u8 name[60]; copy(name, may_name(), 48); name[48] = 0;
-    last_goes = waits || (ended != E_CRASHED && ended != E_REFUSED && ended != E_UNKNOWN && ended != E_BROKEN);
+    last_goes = waits || (ended != E_CRASHED && ended != E_REFUSED && ended != E_UNKNOWN && ended != E_BROKEN
+        && ended != E_WALL);
     if (waits) room_end_waiting(); else room_end();
     if (last_goes && !back_lost) last_delete(name);
     last_goes = 0;
@@ -106,6 +107,12 @@ u64 room_keeps(u64 hurry)
 {
     if (!*may_name() || may_throw()) return 1;
     alarm_clock(60); u64 r = keep_room(!hurry); alarm_clock(60); return r;
+}
+// room_caught: Mantle was caught at the second wall in the last moment, while the room was already standing still. It's gone, and
+// its last moment from before stays.
+u64 room_caught()
+{
+    ended = E_WALL; page_away_end(); room_end_waiting(); how_it_ended(); show_line((u8 *)"Golem is fine."); return 0;
 }
 // room_session: you're in the room, until Esc, or until it's thrown away. "waiting" is where the note of a waiting room is (0 =
 // there is none). The answer is the same for next time.   kind: 1 = it's about a room with Linux, 2 = about one with a disk, 3 =
@@ -208,8 +215,8 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         }
         if (ended == E_HUNG) continue;                     // (only the ten seconds were over)
         if (ended != E_YOU) {
-            page_away_end(); room_over(0); how_it_ended();
-            show_line((u8 *)"The room ended by itself, and is gone. Golem is fine.");
+            u64 wall_ = ended == E_WALL; page_away_end(); room_over(0); how_it_ended();
+            if (wall_) show_line((u8 *)"Golem is fine."); else show_line((u8 *)"The room ended by itself, and is gone. Golem is fine.");
             return 0;
         }
         if ((room_key == ESC || room_key == HURRY) && may_throw()) {
@@ -227,7 +234,7 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
             show_line((u8 *)"The room is wiped, and gone. Its saves are still there.");
             return 0;
         }
-        alarm_clock(180); room_pause(); u64 asked = room_key;                // F5 and F9 need it to stand still
+        alarm_clock(180); room_pause(); if (spoiled) return room_caught(); u64 asked = room_key;                // F5 and F9 need it to stand still
         if (asked == F5) {
             screen_line((u8 *)" saving ...");
             if (save_room()) say_two((u8 *)" saved: ", save_name);
@@ -248,7 +255,10 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         else if (ended == E_YOU && room_key == ESC && !may_throw()) break;
     }
     if (!hurry) esc_over();
-    room_pause(); picture_keep(); u64 kept = room_keeps(hurry); clear(); page_back();
+    room_pause();
+    // (saying goodbye on the internet is done in the small room too: even there Mantle can be caught)
+    if (spoiled) return room_caught();
+    picture_keep(); u64 kept = room_keeps(hurry); clear(); page_back();
     if (!kept) show_line((u8 *)"ITS LAST MOMENT COULDN'T BE SAVED: is the pendrive full? The room waits, but only as long as the PC is on. (mantle room keep tries it again)");
     if (late) show_line((u8 *)"Its minutes are over (its settings say how many). It waits: mantle room gives it the same time again.");
     return room_note;

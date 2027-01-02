@@ -68,7 +68,7 @@ u64 load_from(u8 *path)
     if (!good_) { note_wipe(); if (old_note) note_open(old_note); may_default(); give(f); give(line); return 0; }
     // Now the old room goes, and the new one comes: its note is the one that has the drives already.
     u64 new_note = room_note; room_note = 0; if (old_note) note_open(old_note);
-    memory_wipe(); note_wipe(); note_open(new_note);
+    memory_wipe(); note_wipe(); note_open(new_note); spoiled = 0;
     u8 drives[480]; copy(drives, (u8 *)room_note + NOTE_DISK, NO_DRIVE * D_STEP);
     // (where the disks lie, and how big they are, comes from the disks themselves, never from the save)
     copy((u8 *)room_note, f, PAGE);

@@ -2,8 +2,8 @@
 // (It belongs to mantle/view/card.c, which says what all of it is about.)
 
 // picture_out_: hand the firmware some lines of our dots.   picture_black: what's around the picture.
-// picture_hand: hand the firmware these lines of our dots (how: 2 = the dots as they are, 0 = one dot, everywhere). 0 = that isn't
-// all on our screen, or not all in our buffer: nothing was done.
+// picture_hand: hand the firmware these lines of our dots (how: 2 = the dots as they are, 0 = one dot, everywhere). 0 = that
+// isn't all on our screen, or not all in our buffer: nothing was done.
 u64 picture_hand(u64 x, u64 y, u64 w, u64 h, u64 how)
 {
     if (!w || !h) return 1;

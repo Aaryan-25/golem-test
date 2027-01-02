@@ -71,8 +71,8 @@ u64 big_take(u64 d, u8 *path, u64 size, u64 kind, u64 several)
     put64(n + D_MARK, mark); ear_file((u8 *)"read", path, size); return at;
 }
 
-// big_lies: where in the file of changes this page lies, counted from 1. 0 = nowhere. (The list may come from the small room of the
-// second wall. A place behind the end of that file isn't one.)
+// big_lies: where in the file of changes this page lies, counted from 1. 0 = nowhere. (The list may come from the small room of
+// the second wall. A place behind the end of that file isn't one.)
 u64 big_lies(u64 d, u64 page) { u64 p = get32(big_piece(d, page)); if (p > drive_(d, D_PLACES)) return 0; return p; }
 // big_put_away: the changed pieces of this box go into the file of changes. Pieces that lie side by side there go together,
 // that's quicker. 0 = it didn't work; then they stay in the box.
@@ -80,7 +80,8 @@ u64 big_put_away(u64 d, u64 b)
 {
     u64 note = big_note(d, b); u64 bits = get64(note + 8); if (!bits) return 1;
     u64 first = (get64(note) - 1) * (BIG_CHUNK / PAGE); u64 i = 0;
-    if (first >= disk_pages(drive_(d, D_SIZE)) || bits >> 16) return 0;  // (the note isn't right: nobody knows where this belongs)
+    // (the note isn't right: nobody knows where this belongs)
+    if (first >= disk_pages(drive_(d, D_SIZE)) || bits >> 16) return 0;
     while (i < 16) {
         if (!(bits >> i & 1)) { i++; continue; }
         u64 from = i; u64 place_ = big_lies(d, first + i); u64 new_ = !place_;

@@ -47,7 +47,7 @@ void shared_again() { u8 *n = drive_name(DRIVE_SHARED); if (n[0] && !drive_(DRIV
 // again at the next chance.
 u64 shared_back()
 {
-    u64 at = drive_(DRIVE_SHARED, D_AT); if (!at || !may_shared()) return 1;
+    u64 at = drive_(DRIVE_SHARED, D_AT); if (!at || !may_shared() || spoiled) return 1;
     u64 size = drive_(DRIVE_SHARED, D_SIZE); u64 pieces = disk_pages(size); u64 some = 0;
     for (u64 i = 0; i < pieces; i++) if (drive_is_changed(DRIVE_SHARED, i)) some = 1;
     if (!some) return 1;

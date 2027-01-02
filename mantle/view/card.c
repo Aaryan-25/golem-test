@@ -127,8 +127,8 @@ u64 picture_shows(u64 place_)
     if (small_side) return hatch(ASK_PICTURE_PAGE, place_, 0, 0);
     u64 p = place_ - place_ % PAGE; return wall_shows(p, extra(p - big), PAGE);
 }
-// picture_lends: an order on the four layers that Mantle doesn't know. It gets an ordinary page of the room's own for a moment, so
-// it can go on; what it writes there isn't seen.
+// picture_lends: an order on the four layers that Mantle doesn't know. It gets an ordinary page of the room's own for a moment,
+// so it can go on; what it writes there isn't seen.
 u64 picture_lends(u64 place_)
 {
     if (place_ < PICTURE_AT || place_ >= PICTURE_END || room_size < PICTURE_END) return 0;

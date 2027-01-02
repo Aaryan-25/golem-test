@@ -11,7 +11,7 @@
 
 // How a room ended (mantle/making/room.c):
 enum { E_NONE = 0, E_RESTS = 1, E_HUNG = 2, E_CRASHED = 3, E_YOU = 4, E_REFUSED = 5, E_UNKNOWN = 6, E_AGAIN = 7, E_BROKEN = 8,
-    E_KINDS = 9 };
+    E_WALL = 9, E_KINDS = 10 };
 u64 ended, ended_why, rounds;
 
 u8 *said; u64 said_size; enum { SAID_ROOM = 16384 };       // what the room said through its serial port

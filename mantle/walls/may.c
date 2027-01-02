@@ -14,6 +14,7 @@
 //     hide the date no            yes = its clock says 1 January 2020, and goes on from there
 //     true shape no               yes = its picture keeps its shape, with black at the sides. no = it fills the whole screen (mantle/view/stretch.c)
 //     new disk 8                  its own disk isn't there yet: 8 GB, made when it starts for the first time (1 to 64)
+//     second wall no              yes = Mantle sits in a small room itself while it answers this one (mantle/walls/second.c)
 //     minutes 30                  so long it may run each time you go in. Not said = as long as you like
 //     newer network card yes      Intel's 82540EM, for Windows 7 to 10, which don't know the older one. Our own Linuxes only know the older one
 //     hide the newer interrupt chip no   yes = the tables don't name it, so a system takes the old ones. Windows XP is much faster that way (mantle/chips/power.c)
@@ -64,6 +65,8 @@ u64 may_new_card() { return may_is(MA_NEW_CARD) == 1; }
 u64 may_old_chips() { return may_is(MA_OLD_CHIPS) == 1; }
 // may_no_power: do its tables keep quiet about the processor, and its ways to save power?
 u64 may_no_power() { return may_is(MA_NO_POWER) == 1; }
+// may_second: does Mantle sit in the small room while it answers this one (mantle/walls/second.c)?
+u64 may_second() { return may_is(MA_SECOND) != 0; }
 // may_shape: does its picture keep its shape?
 u64 may_shape() { return may_is(MA_SHAPE) == 1; }
 // may_minutes: how long it may run. 0 = as long as it wants.
@@ -121,6 +124,7 @@ void may_both(u8 *from, u64 word)
     if (get64(w + MA_NO_WRITE)) put64(n + MA_NO_WRITE, 1);
     if (get64(w + MA_NO_DRAW)) put64(n + MA_NO_DRAW, 1);
     if (get64(w + MA_NO_DATE)) put64(n + MA_NO_DATE, 1);
+    if (get64(w + MA_SECOND)) put64(n + MA_SECOND, 1);
     // these two are no rights: the system in the save has read its tables long ago, so they stay as they were
     put64(n + MA_OLD_CHIPS, get64(w + MA_OLD_CHIPS)); put64(n + MA_NO_POWER, get64(w + MA_NO_POWER));
     u64 m = get64(w + MA_MINUTES); if (m && (!get64(n + MA_MINUTES) || m < get64(n + MA_MINUTES))) put64(n + MA_MINUTES, m);
@@ -214,6 +218,7 @@ u64 may_report()
 void may_farewell()
 {
     if (!room_note || !room_at || !may_virus()) return;
+    if (spoiled) show_line((u8 *)"        (Mantle was caught at the second wall: what follows was counted by it, so it may be wrong)");
     if (!may_report()) show_line((u8 *)"        (the report couldn't be written to the pendrive)");
     // (a big one: its boxes. Its lists are needed once more)
     ram_fill(255);

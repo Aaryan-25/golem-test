@@ -1,0 +1,54 @@
+# Only for tests of the second wall (job 3b). It publishes nothing.
+name: The second wall
+on: { push: { branches: [mantle-job-3b-wall] } }
+permissions: { contents: read }
+concurrency: { group: mantle-job-3b-wall, cancel-in-progress: false }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include:
+          - { name: "own compiler", good: "OK: the compiler", run: "python3 test/compiler.py && python3 test/rooms/bridge.py" }
+          - { name: "each mend by itself", good: "SENIORS1 1|SENIORS2 1|SENIORS3 1|SENIORS4 1|SENIORS5 1|PIECES 1|MEMORY 1", run: "for t in saves-seniors disks-seniors walls-seniors net-seniors chips-seniors pieces memory-seniors; do bash test/rooms/$t.sh; done" }
+          - { name: "the hatch", good: "HATCH 1|NATIVE 1", run: "bash test/rooms/hatch.sh 40 300 && TIGHT=1 bash test/rooms/native.sh 730000 500" }
+          - { name: "rooms and walls, off", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
+          - { name: "planted faults", good: "CAUGHT 1|THE ALARM CLOCK RANG", run: "python3 test/rooms/caught.py /tmp/c && cd /tmp/c && ROOMS=300 WHAT=12 ATTACK=1 bash test/rooms/run.sh 1500; WHAT=13 ATTACK=1 bash test/rooms/run.sh 600" }
+          - { name: "S: rooms, 400 nasty ones, BIOS", good: "OK: rooms|ATTACK 1", run: "SECOND=1 bash test/rooms/run.sh 900; SECOND=1 ATTACK=40 ROOMS=400 bash test/rooms/run.sh 1500; SECOND=1 WHAT=1 ATTACK=40 ROOMS=100 bash test/rooms/run.sh 900" }
+          - { name: "S: a newer processor", good: "OK: rooms|ATTACK 1", run: "CPU=corei7_icelake_u SECOND=1 bash test/rooms/run.sh 900; CPU=corei7_icelake_u SECOND=1 ATTACK=40 ROOMS=200 bash test/rooms/run.sh 1500" }
+          - { name: "S: damaged saves", good: "OK: attack", run: "SECOND=1 WHAT=2 ATTACK=5 ROOMS=100 bash test/rooms/run.sh 2000" }
+          - { name: "S: tries of a virus", good: "", run: "SECOND=1 WHAT=4 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "S: go on, save, pulled out", good: "OK: attack", run: "SECOND=1 WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "S: settings", good: "OK: attack", run: "SECOND=1 WHAT=3 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "S: loudspeaker, big disk", good: "OK: attack", run: "SECOND=1 WHAT=7 ATTACK=5 bash test/rooms/run.sh 1500; SECOND=1 WHAT=10 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "S: keys, Esc held", good: "", run: "SECOND=1 HOLD=1 bash test/rooms/run.sh 900" }
+          - { name: "S: Linux, internet, shared folder", good: "OK: net", run: "SECOND=1 NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
+          - { name: "S: Ubuntu, newer network card", good: "OK: net", run: "SECOND=1 bash test/rooms/e1000.sh /tmp/u" }
+          - { name: "S: Golem in a room, UEFI", good: "", run: "sed -i /guidepack/d builder/build.sh && sh builder/build.sh out >/dev/null && bash test/rooms/golemblob.sh out /tmp/blob && SECOND=1 UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
+          - { name: "S: Ubuntu on a big disk", good: "OK: disks", run: "bash test/rooms/debian.sh /tmp/u && SECOND=1 DISK=ubuntu-keys.img DISKS=big bash test/rooms/run.sh 2000 /tmp/u/ubuntu-keys.img" }
+          - { name: "real Intel, everything 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; bash test/rooms/second-tree.sh /tmp/s; sh /tmp/s/builder/build.sh /tmp/second >/dev/null; python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin SECOND" }
+          - { name: "real Intel, planted faults 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; python3 test/rooms/caught.py /tmp/c; sh /tmp/c/builder/build.sh /tmp/cb >/dev/null; SHOW=1 LINES='mantle attack caught 1 300=400|!mantle attack circles=100' python3 test/rooms/real-each.py /tmp/cb/golem6.img mantle/linux/linux.bin CAUGHT" }
+          - { name: "real Intel, speed and NMI 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; bash test/rooms/second-tree.sh /tmp/s; sh /tmp/s/builder/build.sh /tmp/second >/dev/null; sh builder/build.sh new >/dev/null; for k in 1 2; do SHOW=1 LINES='mantle measure=400' python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin PLAIN; SHOW=1 LINES='mantle measure=400' python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin SECOND; done; SHOW=1 NMI=15 LINES='mantle disk test linux 30=100' python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin NMI" }
+          - { name: "real Intel, everything 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; bash test/rooms/second-tree.sh /tmp/s; sh /tmp/s/builder/build.sh /tmp/second >/dev/null; python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin SECOND" }
+          - { name: "real Intel, planted faults 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; python3 test/rooms/caught.py /tmp/c; sh /tmp/c/builder/build.sh /tmp/cb >/dev/null; SHOW=1 LINES='mantle attack caught 1 300=400|!mantle attack circles=100' python3 test/rooms/real-each.py /tmp/cb/golem6.img mantle/linux/linux.bin CAUGHT" }
+          - { name: "real Intel, speed and NMI 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; bash test/rooms/second-tree.sh /tmp/s; sh /tmp/s/builder/build.sh /tmp/second >/dev/null; sh builder/build.sh new >/dev/null; for k in 1 2; do SHOW=1 LINES='mantle measure=400' python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin PLAIN; SHOW=1 LINES='mantle measure=400' python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin SECOND; done; SHOW=1 NMI=15 LINES='mantle disk test linux 30=100' python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin NMI" }
+          - { name: "real Intel, everything 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; bash test/rooms/second-tree.sh /tmp/s; sh /tmp/s/builder/build.sh /tmp/second >/dev/null; python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin SECOND" }
+          - { name: "real Intel, planted faults 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; python3 test/rooms/caught.py /tmp/c; sh /tmp/c/builder/build.sh /tmp/cb >/dev/null; SHOW=1 LINES='mantle attack caught 1 300=400|!mantle attack circles=100' python3 test/rooms/real-each.py /tmp/cb/golem6.img mantle/linux/linux.bin CAUGHT" }
+          - { name: "real Intel, speed and NMI 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; sed -i /guidepack/d builder/build.sh; bash test/rooms/second-tree.sh /tmp/s; sh /tmp/s/builder/build.sh /tmp/second >/dev/null; sh builder/build.sh new >/dev/null; for k in 1 2; do SHOW=1 LINES='mantle measure=400' python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin PLAIN; SHOW=1 LINES='mantle measure=400' python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin SECOND; done; SHOW=1 NMI=15 LINES='mantle disk test linux 30=100' python3 test/rooms/real-each.py /tmp/second/golem6.img mantle/linux/linux.bin NMI" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc bochs bochsbios bochs-term seabios vgabios mtools dosfstools fdisk qemu-system-x86 ovmf python3-cryptography python3-pil busybox-static cpio zstd grub-pc-bin file >/dev/null; sudo chmod 666 /dev/kvm || true
+      - name: the test
+        shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}" }
+        run: |
+          # (Bochs without a loudspeaker of the computer's: otherwise it ends with "buffer overflow")
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh
+          # (can this pretend processor wake Mantle after one step? 1 = yes)
+          [[ "$RUN" == *ATTACK=* ]] && sed -i 's/^    if (!checker_run()) {/    show((u8 *)"one step: "); show_number(may(N_STOPS, 27)); show((u8 *)"\\n");\n&/' mantle/making/lie.c
+          set -o pipefail; bash -c "$RUN" 2>&1 | tail -c 60000 | tee /tmp/said; r=${PIPESTATUS[0]}
+          IFS='|'; for g in $GOOD; do grep -aqF "$g" /tmp/said || { echo "MISSING: $g"; r=1; }; done; exit $r

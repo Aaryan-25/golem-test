@@ -23,7 +23,7 @@ void save_first(u8 *to)
 // save_room: write the room, which stands still, into a file with the date as its name. 1 = it's there.
 u64 save_room()
 {
-    if (may_throw()) return 0;                             // (a room to throw away leaves nothing)
+    if (may_throw() || spoiled) return 0;                  // (a room to throw away leaves nothing; nor one that was caught)
     make_folder((u8 *)"mantle"); make_folder((u8 *)"mantle\\saves"); saves_sweep(); shared_back();
     u8 *n = take(PAGE); if (!n) return 0;
     // (its name: the room's, and the date: winxp.2026-12-26_1705-33.room. Two in the same second, or a PC without a clock: -2

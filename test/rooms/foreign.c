@@ -53,10 +53,11 @@ void foreign_runs(u64 v)
 // foreign_kind: how this one must end with the porter: 0 caught at once, 1 only because it takes too long, 2 it does no harm, and
 // the room goes on.
 u64 foreign_kind(u64 v) { if (v == 1004) return 1; return ((v >= 1039 && v <= 1040) || v == 1044) * 2; }
-// foreign_ready: what has to be known on the big side, and the page.
+// foreign_ready: what has to be known on the big side, and the page. (The 1 means "no higher than p". With p = 0 a real
+// firmware has no such page; the pretended one doesn't look: for hours this test said nothing at all on real Intels, and nobody saw.)
 u64 foreign_ready()
 {
-    u64 p = 0; if (foreign_page) return 1; if (ask(boot, 40, 1, 2, 1, (u64)&p, 0, 0)) return 0;
+    u64 p = 0xffffffff; if (foreign_page) return 1; if (ask(boot, 40, 1, 2, 1, (u64)&p, 0, 0)) return 0;
     foreign_page = p; foreign_cr3 = order(DO_GET_CR3, 0, 0, 0); foreign_fill = get64(boot + 360);
     u8 l[48]; order(DO_LISTS, (u64)l, 0, 0); foreign_cs = get16((u64)l + 32); return 1;
 }
@@ -149,7 +150,7 @@ void foreign_dice()
 u64 foreign_test(u64 seed, u64 many)
 {
     for (u64 i = 0; i < 70; i++) whys[i] = 0; u64 all = 1; u64 caught = 0; u64 lived = 0; u64 long_ = 0; watch_start(); u64 was = second_always; u64 at = 0;
-    if (ask(boot, 40, 0, 2, 1, (u64)&at, 0, 0) || !foreign_ready()) return 0;
+    if (ask(boot, 40, 0, 2, 1, (u64)&at, 0, 0) || !foreign_ready()) { bad((u8 *)"FOREIGN 0: no memory for this test, nothing was tried"); return 0; }
     plant_secret = at; foreign_puts(); show_line((u8 *)"Foreign orders while Mantle answers. First with half A alone: they must get through, or this test is worth nothing");
     for (u64 v = 1000; v < 1003; v++) if (!foreign_try(v, 1, 1)) all = 0;
     if (!foreign_try(1100, 1, 1)) all = 0;

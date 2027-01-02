@@ -12,6 +12,8 @@ void door_beat() { }
 enum { DOOR_MEMORY = 0 };
 u8 *door_memory;
 void door_all_end(u8 *why) { if (why) return; }
+// door_start_memory: none is needed.
+u64 door_start_memory() { return 0; }
 // door_starts: nothing.
 void door_starts() { }
 // door_stops: nothing.

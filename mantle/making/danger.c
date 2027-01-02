@@ -160,7 +160,7 @@ void danger_off(u64 waits)
 // yours.
 u64 efi_main(u64 handle, u64 table)
 {
-    if (small_side) small_begins();                        // (this is the small room of the second wall: it never comes back from there)
+    if (small_side) small_begins();  // (this is the small room of the second wall: it never comes back from there)
     self = handle; system_table = table; boot = get64(table + 96); runtime = get64(table + 88);
     alarm_clock(0); screen_start();
     if (!files_start()) {

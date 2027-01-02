@@ -216,7 +216,8 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         if (ended == E_HUNG) continue;                     // (only the ten seconds were over)
         if (ended != E_YOU) {
             u64 wall_ = ended == E_WALL; page_away_end(); room_over(0); how_it_ended();
-            if (wall_) show_line((u8 *)"Golem is fine."); else show_line((u8 *)"The room ended by itself, and is gone. Golem is fine.");
+            if (wall_) show_line((u8 *)"Golem is fine.");
+            else show_line((u8 *)"The room ended by itself, and is gone. Golem is fine.");
             return 0;
         }
         if ((room_key == ESC || room_key == HURRY) && may_throw()) {
@@ -234,7 +235,8 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
             show_line((u8 *)"The room is wiped, and gone. Its saves are still there.");
             return 0;
         }
-        alarm_clock(180); room_pause(); if (spoiled) return room_caught(); u64 asked = room_key;                // F5 and F9 need it to stand still
+        // F5 and F9 need it to stand still
+        alarm_clock(180); room_pause(); if (spoiled) return room_caught(); u64 asked = room_key;
         if (asked == F5) {
             screen_line((u8 *)" saving ...");
             if (save_room()) say_two((u8 *)" saved: ", save_name);

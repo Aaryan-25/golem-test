@@ -130,7 +130,8 @@ u64 room_lives;                                            // 1 = a room began, 
 // room_make: a new room: so much memory, and a small program at place 1000 (hex).   room_end: throw it away.
 u64 room_make(u64 size, u8 *program_, u64 n)
 {
-    spoiled = 0; refused = 0; refused_at = 0; ports_refused = 0; said_size = 0; cr4_was = 0; engine_on = 0; with_screen = 0; pages_taken = 0;
+    spoiled = 0; refused = 0; refused_at = 0; ports_refused = 0; said_size = 0; cr4_was = 0;
+    engine_on = 0; with_screen = 0; pages_taken = 0;
     if (!note_new() || !extra_take() || !may_put() || !memory_take(size) || !wall_start() || !engine_start()
         || !second_start()) return 0;
     copy((u8 *)room_at + PAGE, program_, n);

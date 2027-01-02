@@ -42,7 +42,7 @@ void plant(u64 v)
     if (v == 6) put64(free_numbers, 0);
     if (v == 7) put64(extra(X_MAY) + MA_INTERNET, 1);
     if (v == 8) { u8 *p = (u8 *)get64(me + 64) + 4096; p[0] = 0xc3; }
-    if (v == 9) { plant_code[0] = 0xc3; go = (firmware_function)((u64)plant_code); go(0, 0, 0, 0, 0, 0, 0, 0, 0, 0); }
+    if (v == 9) { plant_code[0] = 0xc3; firmware_function no_ = (firmware_function)((u64)plant_code); no_(0, 0, 0, 0, 0, 0, 0, 0, 0, 0); }
     if (v == 10) put64(second_top + 8, 7);
     if (v == 11) put64(second_at + PAGE + N_BIG_CR3, 7);
     if (v == 12) put64(second_at + 2 * PAGE, 7);
@@ -63,6 +63,9 @@ void plant(u64 v)
     if (v == 27) put64(my_list + 8, 7);
     if (v == 28) note_(0x4826, 3);
     if (v == 29) { u8 *p = (u8 *)second_at + 4 * PAGE; p[CAREFUL_TABLE] = 255; }
+    // (30: no fault, only six seconds of work, so that somebody can shout at the PC meanwhile. 31: how long does one question take?)
+    if (v == 30) { u64 t = ticks(); while (ticks() - t < ticks_ms * 6000) plant_asks++; }
+    if (v == 31) { u64 t = ticks(); for (u64 i = 0; i < 10000; i++) hatch(ASK_MOMENT, 0, 0, 0); plant_bad = (ticks() - t) / 10000; }
     if (v >= PLANT_DICE) for (u64 i = 0; i < 2000; i++) {
         u64 p = plant_wild(); if (roll(3)) plant_bad = plant_bad + get64(p); else put64(p, strange());
     }
@@ -113,6 +116,20 @@ u64 caught_test(u64 seed, u64 many)
     if (all) good((u8 *)"CAUGHT 1: no fault reached anything outside the small room, and Golem goes on");
     else bad((u8 *)"CAUGHT 0");
     return all;
+}
+// loud_test: six seconds in the small room. From outside somebody makes the PC call so that nobody can cover it (NMI). All of them
+// must be counted, and everything goes on.
+u64 loud_test()
+{
+    watch_start(); second_always = 1; calls_nmi = 0; show_line((u8 *)"Six seconds in the small room ...");
+    if (!room_make(ROOM_16, plant_program, 32)) return 0;
+    put32(room_at + 0x500, 30); room_run(10000); u64 n = calls_nmi; u64 fine = ended == E_RESTS; show((u8 *)"  NMIs counted on the small side: ");
+    show_number(n); show((u8 *)", interrupts carried to the firmware: "); show_number(second_calls); show((u8 *)"\n"); room_end();
+    if (!room_make(ROOM_16, plant_program, 32)) return 0;
+    put32(room_at + 0x500, 31); room_run(10000); show((u8 *)"  one question through the hatch, there and back: ");
+    show_number(get32(room_at + 0x504)); show((u8 *)" ticks, "); show_number(get32(room_at + 0x504) * 1000000 / ticks_ms);
+    show((u8 *)" billionths of a second\n"); room_end();
+    if (fine && n) good((u8 *)"LOUD 1"); else bad((u8 *)"LOUD 0"); return fine && n;
 }
 // circles_test: both guards against circles, the second one alone: Mantle's own limit is off, so only the PC's alarm clock is left.
 // It must restart the PC. If this ever comes back, or the PC stands still, it failed.

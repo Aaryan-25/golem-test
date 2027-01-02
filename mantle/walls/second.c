@@ -152,7 +152,8 @@ u64 second_program(u64 find)
 // to read: they say how long it is.
 void second_drives()
 {
-    for (u64 d = 0; d < NO_DRIVE; d++) if (drive_(d, D_AT)) tree_has(drive_(d, D_AT), (drive_pages(d) - drive_big(d)) * PAGE, HOW_WRITE);
+    for (u64 d = 0; d < NO_DRIVE; d++) if (drive_(d, D_AT)) tree_has(drive_(d, D_AT), (drive_pages(d) - drive_big(d)) * PAGE,
+        HOW_WRITE);
     u64 k = keep_at(); if (!k) return;
     tree_has(k, PAGE, HOW_READ); tree_has(k + PAGE, keep_bits(keep_(K_DISK)) * PAGE, HOW_WRITE);
 }
@@ -178,7 +179,8 @@ u64 second_lists()
     return second_rows <= TREE_ROWS;
 }
 
-// ---- The small tree itself. In a line: 1 = there, 2 = may be written, 128 = 2 MB in one piece, highest bit = may not be run.
+// ---- The small tree itself.
+// tree_bits: what stands in a line of it: 1 = there, 2 = may be written, 128 = 2 MB in one piece, highest bit = may not be run.
 u64 tree_bits(u64 how) { u64 no = (u64)1 << 63; if (how == HOW_RUN) return 1; if (how == HOW_READ) return 1 | no; return 3 | no; }
 // tree_table: one more page for the tree, empty. 0 = no memory.
 u64 tree_table()
@@ -223,14 +225,22 @@ u64 second_tree()
         u64 *r = second_row + i * 4; if (!tree_shows(r[0], r[1], r[2], r[3])) { second_top = 0; return 0; }
     }
     // (a processor whose trees have one floor more)
-    if (cr4_in >> 12 & 1) { u64 t = tree_table(); if (!t) { second_top = 0; return 0; } put64(t, second_top | 3); second_top = t; }
+    if (cr4_in >> 12 & 1) {
+        u64 t = tree_table();
+        if (!t) {
+            second_top = 0;
+            return 0;
+        }
+        put64(t, second_top | 3); second_top = t;
+    }
     copy((u8 *)second_had, (u8 *)second_row, TREE_ROWS * 32); return 1;
 }
 
-// ---- The places in the room's note: from which byte on, how many. The small side can write on the note, and the big side goes by
-// these places. So the big side keeps its own. second_places(0): remember them.   second_places(1): put them back.
+// ---- The places in the room's note: from which byte on, how many. The small side can write on the note, and the big side goes
+// by these places. So the big side keeps its own.
 u64 places_[14] = { 0, 64, 272, 232, 936, 16, 1536, 128, 1696, 160, 1856, 160, 0, 0 };
 u8 places_kept[1024];
+// second_places: 0 = remember them, 1 = put them back.
 void second_places(u64 back)
 {
     u64 k = 0;
@@ -241,8 +251,8 @@ void second_places(u64 back)
     }
 }
 
-// ---- The orders that the small side may use. The lines of the notebook that it may write: none of Golem's own, none that names a
-// place in our memory. (Of 4002, 4012 and 4826 only a part: the careful order looks.)
+// ---- The orders that the small side may use. The lines of the notebook that it may write: none of Golem's own, none that names
+// a place in our memory. (Of 4002, 4012 and 4826 only a part: the careful order looks.)
 u64 small_lines[34] = { 0x4002, 0x4012, 0x4016, 0x4018, 0x401a, 0x401c, 0x482e, 0x4824, 0x4826, 0x482a, 0x2010, 0x2804, 0x2806,
     0x280a, 0x280c, 0x280e, 0x2810, 0x6004, 0x6006, 0x6800, 0x6802, 0x6804, 0x6816, 0x6818, 0x681a, 0x681c, 0x681e, 0x6820,
     0x6822, 0x6824, 0x6826, 0x4810, 0x4812, 0 };
@@ -267,7 +277,8 @@ void second_bridge()
 {
     u8 *to = (u8 *)second_at; fill(to, 0xcc, PAGE); copy(to, o_bridge, BRIDGE_CALLS);
     for (u64 i = 0; i < 224; i++) {
-        u64 at = second_at + BRIDGE_CALLS + i * 5; to[BRIDGE_CALLS + i * 5] = 0xe8; put32(at + 1, second_at + BRIDGE_CARRY - at - 5);
+        u64 at = second_at + BRIDGE_CALLS + i * 5; to[BRIDGE_CALLS + i * 5] = 0xe8;
+        put32(at + 1, second_at + BRIDGE_CARRY - at - 5);
     }
 }
 // second_list: the list for mishaps (0 to 31) and for what the PC wants, each with a pile of its own in the task (1; 2 for the
@@ -319,7 +330,8 @@ void second_stop()
 {
     if (second_nx) { order(DO_SET_INSIDE, 0xc0000080, inside(0xc0000080) & 0xfffffffffffff7ff, 0); second_nx = 0; }
     if (second_at) hatch_box = 0;
-    pages_give(second_at, (BRIDGE_PAGES + PILE_PAGES) * PAGE); pages_give(second_copy, second_long); pages_give(second_was, second_long);
+    pages_give(second_at, (BRIDGE_PAGES + PILE_PAGES) * PAGE); pages_give(second_copy, second_long);
+    pages_give(second_was, second_long);
     fill((u8 *)second_tables, 0, TABLES_MOST * 8); second_at = 0; second_copy = 0; second_was = 0; second_top = 0;
 }
 // second_start: build it, if this room shall have it. The engine is on already, and the notebook isn't written yet. 0 = it can't
@@ -354,7 +366,12 @@ void second_gets()
     small_put((u64)&system_table, 0); small_put((u64)&screen, 0); small_put((u64)&keys, 0); small_put((u64)&desk, 0);
 }
 // back_one: one variable comes back, if it isn't bigger than it may be.   back_row: so many numbers beside each other.
-void back_one(u64 x, u64 most) { u64 v = get64(small(x)); if (v <= most) put64(x, v); put64(second_was + x - second_data, get64(x)); }
+void back_one(u64 x, u64 most)
+{
+    u64 v = get64(small(x));
+    if (v <= most) put64(x, v);
+    put64(second_was + x - second_data, get64(x));
+}
 void back_row(u64 x, u64 n) { for (u64 i = 0; i < n; i++) back_one(x + i * 8, 0xffffffffffffffff); }
 // second_back: what comes back, by name. None is a place in memory or a size, except said_size, which is measured.
 void second_back()
@@ -371,8 +388,8 @@ void second_back()
     back_one((u64)&key_was, all); back_one((u64)&key_five, 1); back_one((u64)&big_turn, all); back_one((u64)&play_up, all);
     picture_all = 1; letters_on = 0;
 }
-// second_entry: where Mantle's program begins in memory: the place of efi_main. (Our own compiler can't name the place of any other
-// function.) So the small side begins there too, and efi_main asks first which side it's on.
+// second_entry: where Mantle's program begins in memory: the place of efi_main. (Our own compiler can't name the place of any
+// other function.) So the small side begins there too, and efi_main asks first which side it's on.
 u64 second_entry() { u64 base = get64(me + 64); return base + get32(base + get32(base + 60) + 40); }
 // small_begins: the first thing that runs on the small side: its job. And then it says that it's done, for ever.
 void small_begins()
@@ -392,6 +409,7 @@ void second_fails(u64 what, u64 at, u64 place_)
 // side answers something long (more than a thousandth of a second), that time doesn't count, up to ten minutes (a slow pendrive).
 void second_goes(u64 job, u64 most, u64 from)
 {
+    if (may_internet()) door_start_memory();               // (the small side can't take any)
     if (!second_tree()) { second_fails(FELL_TREE, 0, 0); return; }
     small_job = job; small_most = most; small_from = from; second_numbers(); second_places(0); second_gets();
     u64 n = second_at + PAGE; u64 pile = second_at + (BRIDGE_PAGES + PILE_PAGES) * PAGE - 328; u64 limit = 0xffffffffffffffff;
@@ -403,7 +421,7 @@ void second_goes(u64 job, u64 most, u64 from)
         u64 t = ticks(); second_places(1); u64 why = get64(n + N_WHY);
         if (why) {
             second_fails(why - 256, get64(n + N_AT), get64(n + N_PLACE));
-            if (second_fell == 18) { spoiled = 0; broken(); }              // (a part of the PC is broken: that isn't Mantle's fault)
+            if (second_fell == 18) { spoiled = 0; broken(); }  // (a part of the PC is broken: that isn't Mantle's fault)
             break;
         }
         if (get64(hatch_box + BOX_WHAT) == ASK_OVER) { second_back(); break; }
@@ -423,7 +441,10 @@ void second_hangs()
 // second_says: in words: what happened at the second wall.
 void second_says()
 {
-    if (second_fell == FELL_TREE) { show_line((u8 *)"The second wall couldn't be built, so the room was closed. There isn't enough memory."); return; }
+    if (second_fell == FELL_TREE) {
+        show_line((u8 *)"The second wall couldn't be built, so the room was closed. There isn't enough memory.");
+        return;
+    }
     if (second_fell == FELL_LONG) show((u8 *)"Mantle went round in circles while it answered the room.");
     else show((u8 *)"Mantle reached where it may not.");
     show_line((u8 *)" The room was closed, and nothing of it was kept. Older saves are still there.");

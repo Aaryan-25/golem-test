@@ -126,7 +126,8 @@ void board_looks()
     for (u64 i = 1; i < 16; i++) {
         if (!(h >> i & 1)) continue; u64 l = board(B_LINES + i * 8); if (l >> 16 & 1) continue;
         if (l >> 15 & 1) {
-            if (!(l >> 14 & 1)) {
+            // (only if the chip in the processor takes it. While that one sleeps, the line goes on holding, and is told later)
+            if (!(l >> 14 & 1) && (l & 255) > 15 && apic_awake()) {
                 board_put(B_LINES + i * 8, l | 0x4000); apic_take(l & 255, 1);
             }
         } else if (!(was >> i & 1)) apic_take(l & 255, 0);
@@ -229,12 +230,21 @@ void clock_moved(u64 by)
     own_put(OWN_CLOCK0, own(OWN_CLOCK0) + by); own_put(OWN_FROM, own(OWN_FROM) + by);
     if (own(OWN_NEXT) && timer_way() != 2) own_put(OWN_NEXT, own(OWN_NEXT) + by);
 }
+// apic_forgets: the whole chip is switched off: what was asked for, and what it was busy with, is gone. The held lines of the
+// board may call again when it's back.
+void apic_forgets()
+{
+    for (u64 i = 0; i < 128; i = i + 16) { apic_put(A_ASKED + i, 0); apic_put(A_BUSY + i, 0); apic_put(A_HELD + i, 0); }
+    for (u64 i = 0; i < 24; i++) board_put(B_LINES + i * 8, board(B_LINES + i * 8) & 0xffffffffffffbfff);
+    own_put(OWN_WAITS, 0);
+}
 // apic_base_told: the room wants to move its APIC, or switch it on or off. It may switch, but it always stays at the same place.
 u64 apic_base_told(u64 v)
 {
     if (v >> place_bits() || v & 0x6ff) {
         if (v & 0x400) return 0;
     }
+    if (!(v >> 11 & 1) && own(OWN_APIC) >> 11 & 1) apic_forgets();
     own_put(OWN_APIC, 0xfee00100 | (v & 0x800));
     return 1;
 }

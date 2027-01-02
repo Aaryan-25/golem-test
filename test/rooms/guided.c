@@ -40,6 +40,8 @@ static u64 guided_go(void);
 #define PLAIN(x) (plain++,x,plain--)
 #define NOISE_ON plain++;
 #define NOISE_OFF plain--;
+#define S_WIDE 640
+#define S_HIGH 400
 // (all of Mantle's own numbers, and the pretend firmware's, lie together under these two names, to be put back at once)
 #pragma clang section bss=".gbss" data=".gdata"
 #include "native.c"
@@ -70,7 +72,7 @@ static u64 guided_go(void)
         nb[R_RIP]=0x20000;nb[0x6808]=0;nb[0x4816]=0xc09b;nb[R_CR0]&=0x7fffffff;nb[0x2806]&=~(u64)0x400;for(int i=0;i<6;i++)if(i!=1){nb[0x6806+i*2]=0;nb[0x4814+i*2]=0xc093;} memcpy((u8*)room_at+0x20000,q[k%6],3); put64(boxes+56,p); if(k%6)put64(boxes,row_take(4)); return 0;
     }
     u64 how=row_take(1),b=(u64[]){1,2,4,1}[how&3],p=doors[row_take(1)%(sizeof doors/2)]; if(how>=224)p=row_take(2); if(k&1)put64(boxes,row_take(b));
-    nb[WHY_MORE]=(b-1)|(how>>2&1)<<3|p<<16; if((how&0x78)==0x78){nb[WHY_MORE]|=3<<4;put64(boxes+8,row_take(2));nb[0x440e]=1<<7;nb[R_FLAGS]&=~0x400;nb[0x640a]=row_take(2)<<4;} return 0;
+    nb[WHY_MORE]=(b-1)|(how>>2&1)<<3|p<<16; if((how&0x78)==0x78){nb[WHY_MORE]|=3<<4;put64(boxes+8,row_take(2));nb[0x440e]=1<<7;nb[R_FLAGS]&=~0x400;nb[0x640a]=row_take(2)<<4;plain++;row_order(nb[WHY_MORE]);plain--;} return 0;
 }
 // PUTTING BACK. Byte by byte and without looking, since the guards' own edges lie in between.
 static struct {u8*at;u8*was;u64 n;} parts_[8]; static u64 parts_many;

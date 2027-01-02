@@ -28,10 +28,9 @@ while read -r on what; do case "$on" in "#"*|"") ;; *) ./scripts/config "-$on" "
 make -s olddefconfig
 export KBUILD_BUILD_TIMESTAMP="2026-12-23" KBUILD_BUILD_USER=golem KBUILD_BUILD_HOST=room
 make -s -j"$(nproc)" bzImage 2>/dev/null; cp arch/x86/boot/bzImage "$O"; ls -l "$O"
-# Golem must know the new one (golem/open.c, linux_right): its size, and its fingerprint. And it can only fetch it if it's smaller than 4 MB.
-python3 - "$O" "$here/../../golem/open.c" <<'P'
-import re, sys
-b = open(sys.argv[1], "rb").read(); h = 0xcbf29ce484222325; assert len(b) < 3500000, "too big"
-for x in b: h = (h ^ x) * 0x100000001b3 & 0xffffffffffffffff
-s = open(sys.argv[2]).read(); s = re.sub(r"LINUX_SIZE = \d+", "LINUX_SIZE = %d" % len(b), s); s = re.sub(r"(linux_mark\(\) \{ return )0x[0-9a-f]+", r"\g<1>0x%x" % h, s); open(sys.argv[2], "w").write(s); print(len(b), hex(h))
+# Golem must know the new one (golem/open/mantle.c, linux_right): its size, and its fingerprint (SHA-256). And it can only fetch it if it's smaller than 4 MB.
+python3 - "$O" "$here/../../golem/open/mantle.c" <<'P'
+import hashlib, re, sys
+b = open(sys.argv[1], "rb").read(); h = hashlib.sha256(b).hexdigest(); assert len(b) < 3500000, "too big"
+s = open(sys.argv[2]).read(); s = re.sub(r"LINUX_SIZE = \d+", "LINUX_SIZE = %d" % len(b), s); s = re.sub(r"(linux_mark\(\) \{ return \(u8 \*\)\")[0-9a-f]{64}", r"\g<1>" + h, s); open(sys.argv[2], "w").write(s); print(len(b), h)
 P

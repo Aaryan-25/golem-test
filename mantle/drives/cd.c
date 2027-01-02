@@ -106,12 +106,18 @@ void ide_write_door(u64 c, u64 door, u64 v)
 {
     if (door == 8) {  // 4 = the restart button, 2 = don't pull the line, 128 = show me the older half of the doors
         u64 was = ide(c, I_CONTROL); ide_put(c, I_CONTROL, v & 0x86);
-        if (v & 4) { ide_put(c, I_DOES, DOES_NOTHING); ide_put(c, I_WAITS, 0); }
+        if (v & 4) { quick_stops(c); ide_put(c, I_DOES, DOES_NOTHING); ide_put(c, I_WAITS, 0); }
         if (was & 4 && !(v & 4)) { ide_put(c, I_NEW, 2); ide_put(c, I_DRIVE, 0); ide_put(c, I_SENSE, 0); }
         if (was & 2 && !(v & 2) && ide(c, I_WAITS)) pull(14 + c);
         return;
     }
     if (ide(c, I_CONTROL) & 4) return;
+    // (in the middle of the quick way a real drive doesn't listen either. Or the room could choose the other drive meanwhile, and
+    // the rest would come from there. Only "begin anew, just you" (8) gets through to a CD)
+    if (ide(c, I_FLIES)) {
+        if (door != 7 || v != 8 || ide_now(c) != DRIVE_CD) return;
+        quick_stops(c);
+    }
     ide_put(c, I_CONTROL, ide(c, I_CONTROL) & 0x7f);
     if (door == 6) { ide_put(c, I_DRIVE, v); return; }
     if (door == 7) { ide_order(c, v); return; }
@@ -166,5 +172,5 @@ void ide_start()
 }
 // ide_wake: a room goes on. Nothing to do: everything lies in the extra memory, and came along.
 void ide_wake() { }
-// ide_beat: from time to time. Nothing to do: it never has anything to say by itself.
-void ide_beat() { }
+// ide_beat: from time to time: a long wish goes on (mantle/drives/carry.c).
+void ide_beat() { quick_beat(); }

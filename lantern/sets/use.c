@@ -2,6 +2,7 @@
 // (It belongs to lantern/sets/file.c, which says what all of it is about.)
 
 // ---- Making them real
+u64 start_alone, start_with;  // how many seconds alone; 0 the eye, 1 the pig, 2 Matsya (lantern/start/wake.c)
 // look_use: hand every number to the piece of Lantern that works with it. (By its key. A new setting of Lantern's own gets a line
 // here.)
 void look_use()
@@ -15,6 +16,8 @@ void look_use()
     look_floor = set_num((u8 *)"floor"); look_shadows = set_num((u8 *)"shadows");
     shadow_part = 64 << set_num((u8 *)"shadow-long");
     u64 far_ = 220; u64 v = set_num((u8 *)"light-far"); if (v == 1) far_ = 330; if (v == 2) far_ = 420; light_reaches(far_);
+    // who comes first when the PC was switched on, and how long alone (lantern/start/wake.c)
+    start_alone = set_num((u8 *)"start-alone"); start_with = set_num((u8 *)"start-with");
     // the eye
     look_eye_words = set_num((u8 *)"eye-words"); look_eye_names = set_num((u8 *)"eye-names");
     look_eye_photos = set_num((u8 *)"eye-photos");

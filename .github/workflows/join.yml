@@ -1,0 +1,36 @@
+# A note for GitHub's computers: the tests that job 8 still needed before it's joined (2 January 2027). It publishes nothing. Only for this branch, which goes again afterwards.
+name: Join, job 8
+on: { push: { branches: [mantle-join-8] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "both faults, damaged saves", good: "OK: attack", run: "FAULTS=1 WHAT=2 ATTACK=5 ROOMS=100 bash test/rooms/run.sh 2000" }
+          - { name: "the Dell, damaged saves", good: "OK: attack", run: "WHAT=2 ATTACK=5 ROOMS=100 bash test/rooms/run.sh 2000" }
+          - { name: "both faults, internet, shared folder", good: "OK: net", run: "FAULTS=1 NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
+          - { name: "both faults, go on, save, pulled out", good: "OK: attack", run: "FAULTS=5 WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "both faults, Golem in a room, UEFI", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out && bash test/rooms/golemblob.sh out /tmp/blob && FAULTS=1 UEFI=1 DISK=golem LONG=40 bash test/rooms/run.sh 900 /tmp/blob" }
+          - { name: "both faults, Ubuntu on a big disk", good: "OK: disks", run: "bash test/rooms/debian.sh /tmp/u && FAULTS=1 DISK=ubuntu-keys.img DISKS=big bash test/rooms/run.sh 2000 /tmp/u/ubuntu-keys.img" }
+          - { name: "both faults, Ubuntu, newer network card", good: "OK: net", run: "FAULTS=5 bash test/rooms/e1000.sh /tmp/u" }
+          - { name: "own compiler, builds", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out | tail -12 && python3 test/compiler.py" }
+          - { name: "each mend by itself", good: "", run: "b=0; for t in test/rooms/*-seniors.sh test/rooms/pieces.sh test/part/token-left.sh test/part/doors.sh; do [ -f $t ] || continue; if bash $t > /tmp/one 2>&1; then w=good; else w=BAD; b=1; fi; echo \"$w $t: $(tail -1 /tmp/one | cut -c1-150)\"; [ $w = good ] || tail -40 /tmp/one; done; exit $b" }
+          - { name: "dice", good: "NATIVE 1", run: "bash test/rooms/native.sh 720000 400" }
+          - { name: "dice, in pieces", good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 730000 400" }
+          - { name: "planted faults", good: "NIGHT good", run: "CLANG=clang-18 bash test/rooms/night.sh planted" }
+          - { name: "rooms and walls", good: "OK: rooms", run: "FAULTS=1 bash test/rooms/run.sh 900" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc libclang-rt-18-dev bochs bochsbios bochs-term seabios vgabios mtools dosfstools ovmf busybox-static cpio zstd grub-pc-bin qemu-system-x86 fdisk python3-cryptography python3-pil file >/dev/null
+      - name: the test
+        shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}" }
+        run: |
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh
+          set -o pipefail; bash -c "$RUN" 2>&1 | tail -c 60000 | tee /tmp/said; r=${PIPESTATUS[0]}
+          IFS='|'; for g in $GOOD; do grep -aqF "$g" /tmp/said || { echo "MISSING: $g"; r=1; }; done; exit $r

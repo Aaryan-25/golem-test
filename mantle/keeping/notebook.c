@@ -52,6 +52,8 @@ u64 cr4_in;                                                // the third row of m
 // one of cpuid's four answers: 0 eax, 1 ebx, 2 ecx, 3 edx
 // what_says: ask the processor what it told us about itself before the room began.
 u64 what_says(u64 what, u64 more, u64 i) { u8 c[16]; order(DO_TELL, what, more, (u64)c); return get32((u64)c + i * 4); }
+// 1 = when a room sends a row of bytes to a port, the processor writes down which place it meant (mantle/chips/row.c)
+u64 row_told;
 u64 ran;  // the room ran before with this notebook. The first time has an order of its own
 
 // engine_start: switch the room maker on. 0 = it refused.
@@ -60,7 +62,7 @@ u64 engine_start()
     engine_on = 0; ran = 0; engine = page_new(); notebook = page_new(); my_list = page_new();
     my_task = page_new(); my_big = page_new(); free_numbers = page_new();
     if (no_memory) return 0;
-    u64 kind = inside(N_ROOMS) & 0x7fffffff; put32(engine, kind); put32(notebook, kind);
+    u64 kind = inside(N_ROOMS); row_told = kind >> 54 & 1; kind = kind & 0x7fffffff; put32(engine, kind); put32(notebook, kind);
     // our copy of the list, with the task behind it
     order(DO_LISTS, (u64)lists_were, 0, 0); u64 n = get16((u64)lists_were) + 1; if (n > 2048) return 0;
     copy((u8 *)my_list, (u8 *)get64((u64)lists_were + 2), n); task_line = (n + 7) / 8 * 8;
@@ -143,16 +145,16 @@ void write_room(u64 from)
 // again, and again, and never listens to anybody: the whole PC would stand still. So Mantle is woken at each one, and tells the
 // room itself.
 // And number 18: the processor says that a part of the PC is broken. That's for Golem, not for the room.
-void wall_forget();
+void wall_forget(); void fresh_way_in();                   // (the second one further down: mantle/keeping/fresh.c)
 // outside_one_step: wake me after the room's next step. 0 = this processor can't.   outside_over: that step is done: the page of
-// rubbish is made of ones again, and may only be read.
+// rubbish is made of ones again, and isn't there any more: so the next time the room reaches for it, everybody is asked again.
 u64 outside_one_step() { if (!may(N_STOPS, 27)) return 0; note_(0x4002, noted(0x4002) | 1 << 27); return 1; }
 // outside_over: the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away.
 void outside_over()
 {
     note_(0x4002, noted(0x4002) & 0xf7ffffff); fill((u8 *)rubbish, 255, PAGE);
     while (outside_count) {
-        outside_count--; put64(outside_lines[outside_count], rubbish | MAY_READ | ORDINARY);
+        outside_count--; put64(outside_lines[outside_count], 0);
     }
     wall_forget();
 }
@@ -209,7 +211,7 @@ void write_switches()
     note_(0x400c, switches(N_LEAVE, 1 << 2 | 1 << 9 | 1 << 20 | 1 << 21 | has_kinds << 19));
     note_(0x4012, switches(N_ENTER, 1 << 2 | 1 << 15 | has_kinds << 14));
     note_(0x4004, 1 << 1 | 1 << 17 | 1 << 18); note_(0x4006, 0); note_(0x4008, 0); note_(0x400a, 0);
-    note_(0x400e, 0); note_(0x4010, 0); note_(0x4014, 0); note_(PUT_IN, 0);
+    note_(0x400e, 0); note_(0x4010, 0); note_(0x4014, 0); fresh_way_in(); note_(PUT_IN, 0);
     note_(0x201a, wall_word()); wall_forget();             // the wall: a tree of four floors, in ordinary memory
 }
 // wall_forget: the wall was changed: the processor shall forget what it remembers about it.   trees_forget: the same for the

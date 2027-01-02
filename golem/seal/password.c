@@ -48,19 +48,25 @@ u64 lock(u8 *to, u8 *secret, u64 n, u8 *word)
     u8 with[32]; copy(to, lock_mark(), 8); put64((u64)to + 8, LOCK_ROUNDS); secret_bytes(to + LOCK_SALT);
     lock_key(with, word, to + LOCK_SALT, LOCK_ROUNDS); copy(to + LOCK_TEXT, secret, n);
     scramble(to + LOCK_TEXT, n, with, to + LOCK_SALT); seal(to + LOCK_SEAL, with, to + LOCK_SALT, lock_mark(), to + LOCK_TEXT, n);
-    fill(with, 0, 32); return LOCK_TEXT + n;
+    fill(with, 0, 32); seal_wipe(); return LOCK_TEXT + n;
+}
+// lock_whole: is this such a file, and is it as long as it has to be? If not, it's damaged, and no password opens it. (A changed
+// letter further in can't be told from a wrong password: the seal only says "these two don't belong together".)
+u64 lock_whole(u8 *p, u64 n)
+{
+    if (!p || n <= LOCK_TEXT || n > LOCK_TEXT + LOCK_MOST || !same_bytes(p, lock_mark(), 8)) return 0;
+    u64 rounds = get64((u64)p + 8); return rounds && rounds <= 100000000;
 }
 // unlock: the other way round. "p" is the file, n bytes; the secret goes into "to", with a 0 behind it. The answer: how long it
 // is.
 // 0 = the password is wrong, or it isn't such a file.
 u64 unlock(u8 *to, u8 *p, u64 n, u8 *word)
 {
-    if (n <= LOCK_TEXT || n > LOCK_TEXT + LOCK_MOST || !same_bytes(p, lock_mark(), 8)) return 0;
-    u64 rounds = get64((u64)p + 8); if (!rounds || rounds > 100000000) return 0;
-    u8 with[32]; u8 is[16]; lock_key(with, word, p + LOCK_SALT, rounds); n = n - LOCK_TEXT;
+    if (!lock_whole(p, n)) return 0;
+    u64 rounds = get64((u64)p + 8); u8 with[32]; u8 is[16]; lock_key(with, word, p + LOCK_SALT, rounds); n = n - LOCK_TEXT;
     seal(is, with, p + LOCK_SALT, lock_mark(), p + LOCK_TEXT, n); u64 other = 0;
     for (u64 i = 0; i < 16; i++) other = other | (is[i] ^ p[LOCK_SEAL + i]);
     if (!other) { copy(to, p + LOCK_TEXT, n); scramble(to, n, with, p + LOCK_SALT); to[n] = 0; }
-    fill(with, 0, 32); if (other) return 0;
+    fill(with, 0, 32); seal_wipe(); if (other) return 0;
     return n;
 }

@@ -91,12 +91,14 @@ u64 keep_all(u64 may_stop)
     give(p); if (!slots_go()) r = 0; return r;
 }
 // keep_right: read back every page that the new list needs, and that nobody has read back yet: is it right?
+// (With a big room that's some GB, and takes longer than the 5 seconds that Golem waits for an answer when the pendrive is pulled
+// out. So it listens meanwhile, and says "I heard it": K4, 1 January 2027.)
 u64 keep_right()
 {
     if (ask(slots_file, 80, slots_file, 0, 0, 0, 0, 0)) return 0;
     u64 used_ = keep_(K_USED); u64 i = 0;
     while (i < used_) {
-        u64 n = 0;
+        u64 n = 0; hurry_heard();
         while (i + n < used_ && n < SLOTS_ONCE && (get64(keep_slot(i + n)) & (slot_now() | slot_listed())) == slot_now()) n++;
         if (!n) { i++; continue; }
         if (big_moves(slots_file, i * PAGE, slots_box, n * PAGE, 0) != n * PAGE) return 0;
@@ -115,6 +117,7 @@ u64 keep_list(u8 *name, u64 from)
     put64((u64)h + L_ALL, all); put64((u64)h + L_TOOK, esc_ms(from)); add_date(h + L_DATE); note_clean(h + PAGE);
     u64 went = pipe_write(path); if (went) pipe_put(h, 2 * PAGE); give(h); if (!went) return 0;
     for (u64 i = 0; i < used_ && !pipe_bad; i++) {
+        if (!(i & 4095)) hurry_heard();
         u8 l[16]; u64 q = get64(keep_slot(i)); fill(l, 0, 16);
         if (q & slot_now()) { put64((u64)l, slot_number(q) + 1); put64((u64)l + 8, get64(keep_slot(i) + 8)); }
         pipe_put(l, 16);

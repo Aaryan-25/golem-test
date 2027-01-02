@@ -1,8 +1,8 @@
 # A note for GitHub's computers: the real Windows 10 (Microsoft's own 90 day trial, fetched from Microsoft's link, never kept or uploaded) installs itself in a room. It publishes nothing. Only for this branch.
-name: Windows 10 in a room
-on: { push: { branches: [mantle-job-10] } }
+name: Windows 10 in a room, only the first 25 minutes
+on: { push: { branches: [mantle-job-10-quick] } }
 permissions: { contents: read }
-concurrency: { group: windows, cancel-in-progress: true }
+concurrency: { group: windows-quick, cancel-in-progress: true }
 jobs:
   try:
     runs-on: ubuntu-24.04
@@ -11,20 +11,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "without Golem, BIOS", plain: "1", uefi: "", more: "" }
-          - { name: "without Golem, UEFI", plain: "1", uefi: "1", more: "" }
-          - { name: "room, BIOS 1", plain: "", uefi: "", more: "" }
-          - { name: "room, BIOS 2", plain: "", uefi: "", more: "" }
-          - { name: "room, BIOS 3", plain: "", uefi: "", more: "" }
-          - { name: "room, BIOS 4", plain: "", uefi: "", more: "" }
-          - { name: "room, BIOS 5", plain: "", uefi: "", more: "" }
-          - { name: "room, UEFI 1", plain: "", uefi: "1", more: "" }
-          - { name: "room, UEFI 2", plain: "", uefi: "1", more: "" }
-          - { name: "room, UEFI 3", plain: "", uefi: "1", more: "" }
-          - { name: "room, UEFI 4", plain: "", uefi: "1", more: "" }
-          - { name: "room, UEFI 5", plain: "", uefi: "1", more: "" }
+          - { name: "BIOS 1", plain: "", uefi: "", more: "" }
+          - { name: "UEFI 1", plain: "", uefi: "1", more: "" }
+          - { name: "BIOS 2", plain: "", uefi: "", more: "" }
+          - { name: "UEFI 2", plain: "", uefi: "1", more: "" }
+          - { name: "BIOS 3", plain: "", uefi: "", more: "" }
+          - { name: "UEFI 3", plain: "", uefi: "1", more: "" }
+          - { name: "BIOS 4", plain: "", uefi: "", more: "" }
+          - { name: "UEFI 4", plain: "", uefi: "1", more: "" }
+          - { name: "BIOS 5", plain: "", uefi: "", more: "" }
+          - { name: "UEFI 5", plain: "", uefi: "1", more: "" }
+          - { name: "BIOS 6", plain: "", uefi: "", more: "" }
+          - { name: "UEFI 6", plain: "", uefi: "1", more: "" }
+          - { name: "BIOS 7", plain: "", uefi: "", more: "" }
+          - { name: "UEFI 7", plain: "", uefi: "1", more: "" }
     name: ${{ matrix.name }}
-    env: { PLAIN: "${{ matrix.plain }}", UEFI: "${{ matrix.uefi }}", MORE: "${{ matrix.more }}" }
+    env: { TELLS: "1", PLAIN: "${{ matrix.plain }}", UEFI: "${{ matrix.uefi }}", MORE: "${{ matrix.more }}" }
     steps:
       - id: cpu
         run: lscpu | grep "Model name"; sudo chmod 666 /dev/kvm || true; if [ -n "$PLAIN" ] || grep -q vmx /proc/cpuinfo; then echo go=1 >> $GITHUB_OUTPUT; else echo "SKIP, not an Intel"; fi
@@ -32,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
       - if: steps.cpu.outputs.go
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h / /mnt
+          df -h / /mnt; (sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet &) >/dev/null 2>&1
           sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc mtools dosfstools fdisk qemu-system-x86 qemu-utils ovmf ntfs-3g p7zip-full wimtools genisoimage python3-pil >/dev/null
       - if: steps.cpu.outputs.go
         name: the CD
@@ -40,8 +42,8 @@ jobs:
       - if: steps.cpu.outputs.go
         name: the test
         run: |
-          if [ -z "$PLAIN" ]; then python3 builder/noguides.py; sh builder/build.sh out >/dev/null; fi
-          set -o pipefail; sudo -E python3 -u test/rooms/windows-real.py out/golem6.img "$HOME/cd" /tmp/pics 300 2>&1 | tee /tmp/said
+          if [ -z "$PLAIN" ]; then python3 builder/noguides.py; python3 test/rooms/tells.py .; sh builder/build.sh out >/dev/null; fi
+          set -o pipefail; sudo -E python3 -u test/rooms/windows-real.py out/golem6.img "$HOME/cd" /tmp/pics 25 2>&1 | tee /tmp/said
       - if: always() && steps.cpu.outputs.go
         uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.name }}", path: "/tmp/pics/*.png", if-no-files-found: ignore }
+        with: { name: "${{ matrix.name }}", path: "/tmp/pics/*.*", if-no-files-found: ignore }

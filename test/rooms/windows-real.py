@@ -1,5 +1,5 @@
 # windows-real.py IMAGE CDFOLDER PICTURES MINUTES: the real Windows 10 installs itself in a room, restarts, and goes on, on a pretend PC whose processor can really make rooms (an Intel computer with KVM): the real firmware, the real mantle.efi.
-# CDFOLDER: what windows-cd.sh made (the same UEFI=1 for both, if the room shall have a UEFI). MORE="second wall yes": more lines for the room's settings. PLAIN=1: the same CD on an ordinary QEMU, without Golem: does the CD work at all, and how long does it take?
+# CDFOLDER: what windows-cd.sh made (the same UEFI=1 for both, if the room shall have a UEFI). MORE="second wall yes": more lines for the room's settings. TELLS=1: IMAGE was built from a copy changed by tells.py, and what that Mantle says goes into PICTURES/tells.txt. PLAIN=1: the same CD on an ordinary QEMU, without Golem: does the CD work at all, and how long does it take?
 # Nobody believes the screen: when Windows has switched itself off, its disk is put together from Golem's files and opened with Linux' own NTFS, and what Windows wrote there is read: FIRST START, STARTED AGAIN, ALL WRITTEN.
 # "WINDOWS 1" = all three. It ends with SKIP where the computer can't make rooms. A picture each minute lies in PICTURES. Needs root (loop, mount) and about 30 GB.
 import os, re, shutil, subprocess, sys, time
@@ -42,7 +42,7 @@ else:
         if n.startswith("win10.iso"): shutil.move(cd + "/" + n, M + "/mantle/disks/" + n)
     open(M + "/mantle/rooms/win.txt", "w").write("disk win10.img win10.iso\r\nmemory 2048\r\nnew disk %d\r\ndisk stays yes\r\nbig picture yes\r\nnewer network card yes\r\n%s%s" % (GB, "uefi yes\r\n" if uefi else "", "".join(l.strip() + "\r\n" for l in os.environ.get("MORE", "").split("|") if l)))
     must("umount %s; losetup -d %s" % (M, loop))
-    p = PC(big, base=("-machine", "q35", "-m", "5000", "-vga", "none", "-device", "VGA,xres=1360,yres=768"), stick=("-device", "ide-hd,drive=d,bootindex=0")); p.wait("golem> ", 200); p.cmd("auto off"); p.buf = b""; p.send("mantle start win\r")
+    p = PC(big, base=("-machine", "q35", "-m", "5000", "-vga", "none", "-device", "VGA,xres=1360,yres=768", *(["-debugcon", "file:%s/tells.txt" % out] if os.environ.get("TELLS") else [])), stick=("-device", "ide-hd,drive=d,bootindex=0")); p.wait("golem> ", 200); p.cmd("auto off"); p.buf = b""; p.send("mantle start win\r")
 t0 = time.time(); shots = 0; last = b""; same = 0; why = "the time is over"; over = 0
 def pump(t):
     e = time.time() + t

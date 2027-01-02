@@ -28,7 +28,7 @@
 typedef unsigned long long u64;
 typedef unsigned char u8;
 
-enum { VERSION = 77 };
+enum { VERSION = 78 };
 
 // golem: makes the PC work without you thinking about it (from Mask: Simple Trick)
 #include "golem/tools.c"           // the small tools

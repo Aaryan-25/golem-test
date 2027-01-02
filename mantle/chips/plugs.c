@@ -42,6 +42,14 @@ u64 plugs_outside(u64 place_, u64 how)
     if (pci_outside(place_, how)) return 1;
     return 0;
 }
+// plugs_answer: does a part answer at this place by being asked each time? Then no page may stay there. (The newer interrupt
+// chips, also while they're off, and the newer network card. The picture's memory is shown as pages of its own.)
+u64 plugs_answer(u64 place_)
+{
+    if (has_apic() && (apic_place(place_) || board_place(place_))) return 1;
+    u64 p = 0; if (card_on()) p = pci_place(PCI_NET, 0);
+    return p && place_ >= p && place_ < p + CARD_SIZE;
+}
 // plugs_start: all parts, as after switching on.
 void plugs_start()
 {

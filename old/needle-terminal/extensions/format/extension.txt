@@ -1,9 +1,0 @@
-name: format
-about: Tidies code with the formatter for its language, if it's installed (clang-format, black, stylua, shfmt, prettier …): Ctrl+Shift+I, or every time you save (a setting). Which formatter for which ending is a setting too.
-kind: lua
-run: init.lua
-version: 1
-author: Needle
-key: ctrl+shift+i
-setting: on_save = false | Format the page every time it's saved.
-setting: seconds = 3 | whole number 1 to 60 | How long a formatter may take.

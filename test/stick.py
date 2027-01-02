@@ -5,8 +5,8 @@
 import hashlib, os, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pc import PC
 OUT = os.path.abspath(sys.argv[1]); W = os.environ.get("WORK", "/tmp/stick"); os.makedirs(W, exist_ok=True); DISK, STICK = W + "/disk.img", W + "/stick.img"
-STEPS = [int(x) for x in os.environ.get("STEPS", "1,2,3,4,5,6,7").split(",")]
-TOKEN = b"github_pat_" + b"11ABCDEFG0" * 8 + b"zz"; WORD = "three plain words"; WIFI = b"WIFI2" + b"\x04Home" + bytes(28) + b"K" * 32
+STEPS = [int(x) for x in os.environ.get("STEPS", "1,2,3,4,5,6,7,8").split(",")]
+TOKEN = b"github_pat_" + b"11ABCDEFG0" * 8 + b"zz"; WORD = "three plain words"; WIFI = b"WIFI2" + b"\x04Home" + bytes(28) + b"K" * 32; BLUE = (b"\x11\x22\x33\x44\x55\x66" + b"S" * 16 + b"\1\0\1" + b"Loops\0").ljust(64, b"\0").ljust(256, b"\0")      # (his headphones, and their key)
 def sh(c): return subprocess.run(c, shell=True, check=True, capture_output=True).stdout
 def names(img, at="1M"): return sorted(x.strip() for x in sh("mdir -/ -b -i %s@@%s ::/" % (img, at)).decode().split("\n") if x.strip() and not x.strip().endswith("/"))
 def file(img, name, at="1M"): return subprocess.run(["mtype", "-i", img + "@@" + at, "::/" + name], capture_output=True).stdout
@@ -28,21 +28,21 @@ if 1 in STEPS:
     sh("printf 'label: gpt\\nstart=2048, size=1228800, type=C12A7328-F81F-11D2-BA4B-00C93EC93B, name=\"GOLEM6\"\\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=\"GOLEM ROOMS\"\\n' | sed s/00C93EC93B/00A0C93EC93B/ | sfdisk -q " + DISK)
     sh("truncate -s 600M %s/a; mkfs.fat -F 32 -n GOLEM6 %s/a; truncate -s 1190M %s/b; mkfs.fat -F 32 -n 'GOLEM ROOMS' %s/b; rm -rf %s/t; mkdir %s/t; mcopy -s -i %s/golem6.img@@1M ::/* %s/t/; mcopy -s -i %s/a %s/t/* ::/; mmd -i %s/b ::/mantle ::/mantle/disks ::/mantle/saves" % (W, W, W, W, W, W, OUT, W, W, W, W))
     sh("dd if=%s/a of=%s bs=1M seek=1 conv=notrunc; dd if=%s/b of=%s bs=1M seek=601 conv=notrunc; rm %s/a %s/b" % (W, DISK, W, DISK, W, W))
-    put(DISK, "token.txt", TOKEN + b"\r\n"); put(DISK, "golem/token-wifi.txt", WIFI); put(DISK, "notes.txt", b"my own text\n"); put(DISK, "golem/log.txt", b"2026-12-26_1000-00  an old line\n"); put(DISK, "mantle/disks/big.img", b"B" * 5000, "601M")
+    put(DISK, "token.txt", TOKEN + b"\r\n"); put(DISK, "golem/token-wifi.txt", WIFI); put(DISK, "golem/token-blue.txt", BLUE); put(DISK, "notes.txt", b"my own text\n"); put(DISK, "golem/log.txt", b"2026-12-26_1000-00  an old line\n"); put(DISK, "mantle/disks/big.img", b"B" * 5000, "601M")
     put(STICK, "x", b"") if False else None
     p = pc(second=True); p.wait("golem> ", 240); see(p.cmd("info", t=60), "started as")
     see(p.cmd("install pendrive", "Which one?"), "QEMU", "1 GB", "nothing that Golem can read"); see(p.cmd("9"), "Nothing was written"); assert not any(open(STICK, "rb").read())
     p.cmd("install pendrive", "Which one?"); p.buf = b""; p.send("1"); p.wait("GitHub token too?"); p.send("y"); p.wait("new password"); p.send("short\r"); p.wait("too short"); p.send(WORD + "\r"); p.wait("once more"); p.send("something else\r"); p.wait("weren't the same"); p.buf = b""; p.wait("new password") if False else time.sleep(1)
-    p.send(WORD + "\r"); p.wait("once more"); p.send(WORD + "\r"); p.wait("Wi-Fi networks and their", 120); p.send("y"); p.wait("Type exactly this"); assert not any(open(STICK, "rb").read()), "written before the sentence"
+    p.send(WORD + "\r"); p.wait("once more"); p.send(WORD + "\r"); p.wait("Wi-Fi networks and their", 120); p.send("y"); p.wait("headphones you paired too?"); p.send("y"); p.wait("Type exactly this"); assert not any(open(STICK, "rb").read()), "written before the sentence"
     p.send("erase the whole disk\r"); see(p.wait("golem> "), "Nothing was written"); assert not any(open(STICK, "rb").read())
-    p.cmd("install pendrive", "Which one?"); p.buf = b""; p.send("1"); p.wait("GitHub token too?"); p.send("y"); p.wait("new password"); p.send(WORD + "\r"); p.wait("once more"); p.send(WORD + "\r"); p.wait("Wi-Fi networks and their", 120); p.send("y"); p.wait("Type exactly this"); t0 = time.time()
+    p.cmd("install pendrive", "Which one?"); p.buf = b""; p.send("1"); p.wait("GitHub token too?"); p.send("y"); p.wait("new password"); p.send(WORD + "\r"); p.wait("once more"); p.send(WORD + "\r"); p.wait("Wi-Fi networks and their", 120); p.send("y"); p.wait("headphones you paired too?"); p.send("y"); p.wait("Type exactly this"); t0 = time.time()
     p.send("erase the whole pendrive\r"); t = p.wait("golem> ", 900); print("made in %.0f s" % (time.time() - t0)); see(t, "all compared", "GOLEM IS ON THE PENDRIVE"); p.off()
     all_ = open(STICK, "rb").read(); assert TOKEN not in all_ and WORD.encode() not in all_ and TOKEN[20:40] not in all_, "the token lies open on it"
     assert file(DISK, "token.txt").strip() == TOKEN and file(DISK, "notes.txt") == b"my own text\n"
     n = names(STICK); d = names(DISK); print(len(n), "files on it"); low = [x.lower() for x in n]
     for x in ("::/golem/mainframe", "::/golem/token-locked.bin", "::/golem/token-wifi.txt", "::/efi/boot/bootx64.efi", "::/golem/start.c", "::/guides/guides.txt", "::/golem.c", "::/lantern/newest.efi"): assert x in low, x
     for x in ("token.txt", "notes.txt", "log.txt", "settings.txt", "tasks", "reports", "mantle/rooms"): assert not any(x in y for y in low), x
-    assert not [x for x in d if x.lower().endswith(".c") and x not in n], "a script is missing"; assert file(STICK, "golem/token-wifi.txt") == WIFI
+    assert not [x for x in d if x.lower().endswith(".c") and x not in n], "a script is missing"; assert file(STICK, "golem/token-wifi.txt") == WIFI and file(STICK, "golem/token-blue.txt") == BLUE
     sh("dd if=%s of=%s/part bs=1M skip=1 status=none; fsck.fat -n %s/part; rm %s/part" % (STICK, W, W, W)) if False else None
     shutil.copy(STICK, W + "/stick-new.img"); shutil.copy(DISK, W + "/disk-new.img"); print("OK 1: the pendrive is made, with only Golem on it")
 def fresh(): shutil.copy(W + "/stick-new.img", STICK); shutil.copy(W + "/disk-new.img", DISK)
@@ -78,3 +78,10 @@ if 7 in STEPS:
     fresh(); a = print_(STICK); sh("mmd -i %s@@1M ::/pendrive ::/pendrive/golem ::/pendrive/lantern" % DISK); put(DISK, "pendrive/golem/trying", b"trying\n"); put(DISK, "pendrive/lantern/trying", b"trying\n"); put(DISK, "golem/failed", b"x") if False else None
     b = open(STICK, "rb").read(); sh("mcopy -o -i %s@@1M %s/golem.efi ::/golem/newest.efi; mcopy -o -i %s@@1M %s/golem.efi ::/golem/before.efi" % (STICK, OUT, STICK, OUT)); p = pc(stick=True); t = p.wait("golem> ", 240); see(p.cmd("info", t=60), "the one before the newest"); p.off(); low = [x.lower() for x in names(DISK)]
     assert "::/pendrive/golem/failed" in low and "::/golem/failed" not in low and "::/golem/trying" not in low; print("OK 7: one that never came up is set aside, and the Golem on the disk doesn't notice")
+if 8 in STEPS:
+    # a pendrive that was made before it knew of headphones: they come along at the next start, once. A file of another length doesn't
+    for what, comes in ((BLUE, True), (BLUE[:200], False)):
+        fresh(); sh("mdel -i %s@@1M ::/golem/token-blue.txt" % STICK); sh("mdel -i %s@@1M ::/golem/token-blue.txt" % DISK); put(DISK, "golem/token-blue.txt", what)
+        p = pc(stick=True); p.wait("golem> ", 240); p.off(); there = "::/golem/token-blue.txt" in [x.lower() for x in names(STICK)]
+        assert there == comes and (not there or file(STICK, "golem/token-blue.txt") == BLUE), "the headphones"
+    print("OK 8: headphones come along to a pendrive that has none")

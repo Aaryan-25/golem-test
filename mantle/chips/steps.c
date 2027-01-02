@@ -78,20 +78,18 @@ u64 decode_code(u64 p, u64 *piece)
     if (p < room_size) { if (piece[0] > room_size - p) piece[0] = room_size - p; return ram(p); }
     return uefi_flash(p);                                  // (it ends where a page ends, and a piece never goes over a page)
 }
-// decode: read one order of the room, find out what it does with a place that isn't memory, and what the room expects next. This
-// is needed because the processor only tells us where, not what.
-u64 decode(u64 first, u64 last)
+// decode_way: does the room run with 16, 32 or 64 bits now?
+void decode_way()
 {
-    decode_first = first; decode_last = last; decode_reads = 0; decode_writes = 0; decode_n = 0;
-    decode_bad = 0; decode_rex = 0; decode_again = 0; decode_signed = 0; decode_later = 0;
-    decode_how = 0; decode_with = 0; decode_kind = 0;
-    // (it wasn't an order: the processor was just telling the room of something, and its stack lies there)
-    if (noted(HALF_TOLD) >> 31 & 1) return 0;
     u64 cs = noted(0x4816); decode_bits = 16; if (cs >> 14 & 1) decode_bits = 32;
     if (cs >> 13 & 1 && noted(R_LONG) >> 10 & 1) decode_bits = 64;
-    // its bytes: at most 15, and they may lie across two pages
+}
+// decode_fetch: the bytes of the order at which the room stands: at most 15, and they may lie across two pages. The answer: how
+// many could be read.
+u64 decode_fetch()
+{
     u64 at = noted(R_RIP); if (decode_bits < 64) at = (noted(0x6808) + at) & 0xffffffff;
-    u64 got = 0;
+    u64 got = 0; decode_n = 0; decode_bad = 0;
     while (got < 15) {
         u64 p = decode_find(at + got, 0);
         if (p == not_there()) break;
@@ -101,6 +99,18 @@ u64 decode(u64 first, u64 last)
         if (!lies) break;
         copy(decode_bytes + got, (u8 *)lies, piece); got = got + piece;
     }
+    return got;
+}
+// decode: read one order of the room, find out what it does with a place that isn't memory, and what the room expects next. This
+// is needed because the processor only tells us where, not what.
+u64 decode(u64 first, u64 last)
+{
+    decode_first = first; decode_last = last; decode_reads = 0; decode_writes = 0; decode_n = 0;
+    decode_bad = 0; decode_rex = 0; decode_again = 0; decode_signed = 0; decode_later = 0;
+    decode_how = 0; decode_with = 0; decode_kind = 0;
+    // (it wasn't an order: the processor was just telling the room of something, and its stack lies there)
+    if (noted(HALF_TOLD) >> 31 & 1) return 0;
+    decode_way(); u64 got = decode_fetch();
     // the bytes that may stand in front: other size, other memory part, repeat, extra byte
     u64 other = 0; u64 other_place = 0; u64 seg = 9; u64 op = 0; u64 more = 1;
     while (more && !decode_bad) {

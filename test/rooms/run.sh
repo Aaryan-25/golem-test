@@ -12,6 +12,7 @@
 # NET=3 LONG=400 run.sh SECONDS mantle/linux/linux.bin: "mantle net test" and "mantle shared test" with the Linux that we ship (mantle/trials/link.c). LONG = how many pretend seconds each may take (115 on a real PC).
 # NET=5 LONG=120 FAR=60 LOSE=0 run.sh SECONDS mantle/linux/linux.bin: how fast is the internet in a room (lines "SPEED"), and how well does the room rest meanwhile ("REST")? FAR, LOSE, LOOK=5000: see world.c. NET=6 FAR=60 run.sh SECONDS: the door alone, without a room. SLOW=100: a pretend processor many times as fast (so many turns of an empty loop are a millionth of a second), so that waiting counts more than working.
 # DISKS=ata, cd, shared (with DISK=ata.img or cd.iso and that file), big (with DISK=ubuntu-keys.img of debian.sh, 1200 seconds), stays (the same disk and time: a room whose disk stays), readonly (the same disk, 240 seconds), chip, long (20 GB), saves or forged (saves written by hand; without): the drives and the saves (test/rooms/drives.sh says how).
+# EARLY=10 with linux.bin: somebody presses the arrow up so many times while Linux begins (after the first 800 letters it says).
 # LIVE=/tmp/x.txt: what the room says through its serial port goes there while it runs.
 # PIC=out DISK=x.img run.sh SECONDS x.img: the same for pictures: PICMANY=2 shots of the pretend screen, PICSTEP=1000 pretend milliseconds apart, as out-0.png, out-1.png ...; PICKEYS=abc: typed before the last one (no spaces; ~ = Enter); PICMOUSE=20: the mouse moves 20 times before each.
 # MEASURE=1 run.sh SECONDS linux.bin: mantle measure. MEASURE=2 DISK=x.img LONG=140 run.sh SECONDS x.img: only how well the processor rests with that disk. (On a pretend PC the times mean orders, not seconds.)
@@ -38,6 +39,8 @@
 set -e
 L=$(realpath "${2:-/dev/null}"); export L; here=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cp "$here/boot.asm" "$here/fake.c" "$here/heavy.c" "$here/drives.c" "$here/world.c" "$here/realkeys.c" /usr/share/seabios/bios.bin "$W"; PIC=${PIC:+$(realpath -m "$PIC")}; cd "$W"; echo c > go.rc
 python3 "$here/../../builder/pack.py" "$here/../.." mantle.c mantle_all.c tree
+[ -n "$EARLY" ] && sed -i "s/said\[said_size\] = (u8)letter;/& { static u64 early; if (said_size == 800 \&\& !early) { early = 1; for (u64 i = 0; i < $EARLY; i++) far_key(72); } }/; s/^void serial_say(u64 letter)$/void far_key(u64 n);\n&/" mantle_all.c
+sed -i "s/^u64 fresh_as;/u64 fresh_as = ${FAULTS:-2};/" mantle_all.c      # FAULTS=1, 5: as a processor with the two faults of mantle/keeping/fresh.c (5: without its own order for it). Otherwise as the Dell
 [ -n "$LIVE" ] && sed -i 's/said\[said_size\] = (u8)letter;/& live(letter);/' mantle_all.c
 [ -n "$PORTS" ] && sed -i 's/^u64 port_in(u64 port, u64 bytes)$/u64 port_many[65536]; u64 port_in(u64 port, u64 bytes) { port_many[port \& 65535]++; u64 port_in_(u64 port, u64 bytes); return port_in_(port, bytes); }\nu64 port_in_(u64 port, u64 bytes)/; s/^    how_it_ended(); show((u8 \*)"        after ");/    for (u64 k = 0; k < 12; k++) { u64 m = 0; for (u64 i = 0; i < 65536; i++) if (port_many[i] > port_many[m]) m = i; show((u8 *)" port "); show_hex(m, 4); show((u8 *)" x "); show_number(port_many[m]); port_many[m] = 0; } show((u8 *)"\\n");\n&/' mantle_all.c
 [ -n "$WHO" ] && python3 - <<'P'

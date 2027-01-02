@@ -35,7 +35,7 @@ u64 quiet_look() { quiet = 1; u64 can = look(); quiet = 0; if (!can) look(); ret
 // all_back: the paper for what a room says, the orders, and the list of saves: back to the firmware.
 void all_back()
 {
-    give(said); said = 0;
+    pages_give((u64)said, SAID_ROOM + 8); said = 0;
     if (orders) ask(boot, 72, orders, 0, 0, 0, 0, 0);
     orders = 0; give(saves_list); saves_list = 0;
 }

@@ -11,6 +11,9 @@ void e9(u64 c) { __asm__ volatile("outb %%al, $0xe9" :: "a"(c)); }
 void e9_hex(u64 v) { u64 on = 0; for (u64 i = 16; i; i--) { u64 d = v >> (i - 1) * 4 & 15; if (d || on || i == 1) { on = 1; e9("0123456789abcdef"[d]); } } }
 u64 e9_had[1024];
 // what: a word; n: which one; v: a number beside it; said once for each word and n
+// the last 900 things around clocks and interrupts, one after the other: what, which, how much, when. They're said with the dump
+enum { RING_ = 900 }; u64 ring_[RING_ * 4]; u64 ring_n;
+void rings_(u64 a, u64 b, u64 c) { u64 *r = ring_ + ring_n % RING_ * 4; r[0] = a; r[1] = b; r[2] = c; r[3] = order(DO_TICKS, 0, 0, 0); ring_n++; }
 void tells(u64 kind, u8 *what, u64 n, u64 v) {
     u64 k = (n << 8 | kind) + 1; u64 h = k * 0x9e3779b97f4a7c15 >> 54; u64 i = 0; while (i < 64 && e9_had[(h + i) & 1023] && e9_had[(h + i) & 1023] != k) i++;
     if (i == 64 || (kind < 200 && e9_had[(h + i) & 1023] == k)) return; e9_had[(h + i) & 1023] = k;
@@ -20,6 +23,10 @@ void tells(u64 kind, u8 *what, u64 n, u64 v) {
 change("chips/parts.c", ("u64 port_in(u64 port, u64 bytes)\n", SAY + "u64 port_in(u64 port, u64 bytes)\n"), ("    u64 v = 0; if (plugs_in(port, bytes, &v)) return v;", "    tells(10, \"port asked\", port, bytes); u64 v = 0; if (plugs_in(port, bytes, &v)) return v;"),
        ("ports_refused++; tried_door(port); if (bytes == 1)", 'ports_refused++; tells(1, "port read, nothing there", port, bytes); tried_door(port); if (bytes == 1)'),
        ("    ports_refused++; tried_door(port);\n}", '    ports_refused++; tells(2, "port written, nothing there", port, value); tried_door(port);\n}'))
+change("chips/calendar.c", ("    n = n & 127; v = v & 255; u64 b = clk(K_B); clock_goes();", "    n = n & 127; v = v & 255; u64 b = clk(K_B); clock_goes(); rings_('K', n, v);"))
+change("chips/calendar.c", ("    if (n == 12) { clock_beats();", "    if (n == 12) { rings_('C', clk(K_C), b); clock_beats();"))
+change("chips/apic.c", ("    if (n == 0) n = 2;\n    u64 l = board(B_LINES + n * 8);", "    if (n == 0) n = 2;\n    u64 l = board(B_LINES + n * 8); rings_('P', n, l);"), ("    if (at == A_DONE) { apic_done(); return; }", "    if (at != A_TPR) rings_('A', at, v);\n    if (at == A_DONE) { apic_done(); return; }"),
+       ("    board_put(where_, l); board_put(B_WAS, 0);", "    board_put(where_, l); board_put(B_WAS, 0); rings_('B', w, v);"), ("void apic_told(u64 n) { ", "void apic_told(u64 n) { rings_('T', n, 0); "))
 change("making/room.c", ("        if (!number_says(get32(boxes + 8))) {\n            tried_numbers++;", '        if (!number_says(get32(boxes + 8))) {\n            tells(3, "number asked, refused", get32(boxes + 8), 0); tried_numbers++;'),
        ("get32(boxes) | get32(boxes + 16) << 32)) {\n            tried_numbers++;", 'get32(boxes) | get32(boxes + 16) << 32)) {\n            tells(4, "number changed, refused", get32(boxes + 8), get32(boxes) | get32(boxes + 16) << 32); tried_numbers++;'),
        ("    if (why == 48) {\n", '    if (why == 48) {\n        u64 at_ = noted(WHY_PLACE); u64 pic_ = pci_place(PCI_PICTURE, 0); if (at_ >= room_size && !(pic_ && at_ >= pic_ && at_ < pic_ + 0x2000000) && at_ >> 12 != 0xfee00 && at_ >> 12 != 0xfec00) tells(5, "outside its memory", at_ >> 12, more);\n'),
@@ -30,6 +37,7 @@ u64 e9_8(u64 x) { u64 p = room_place(x); if (p == nowhere() || p + 8 > room_size
 // it circles at one place with interrupts off: its orders around there, its boxes, and its stack. (Then the bytes can be looked for in the system's own file)
 void e9_dump() {
     u64 ip = noted(R_RIP); u64 sp = noted(R_RSP); tells(200, "== DUMP at", ip, sp);
+    for (u64 i = 0; i < RING_ && i < ring_n; i++) { u64 *r = ring_ + (ring_n - 1 - i) % RING_ * 4; e9('\\n'); e9('r'); e9(' '); e9(r[0]); e9(' '); e9_hex(r[1]); e9(' '); e9_hex(r[2]); e9(' '); e9_hex((ticks() - r[3]) * 1000 / ticks_ms); } e9('\\n');
     for (u64 i = 0; i < 16; i++) tells(200, "box", i, get64(boxes + i * 8)); tells(200, "box cr4", noted(R_CR4), noted(R_CR0)); tells(200, "box cr8", apic_is(A_TPR), room_ticks());
     // (the Windows of windows-cd.sh, 19041.1288, circles in HaliHaltSystem, 4b94b0 from its beginning. Why it stopped itself stands in KiBugCheckData, c2b2e0 from there, and its timers hang in a row at c4bf00. Names and places: Microsoft's own symbols)
     if ((ip & 0xfff) >= 0x4b0 && (ip & 0xfff) < 0x550) { u64 b_ = (ip & 0xfffffffffffff000) - 0x4b9000; for (u64 i = 0; i < 6; i++) tells(200, "why Windows stopped", i, e9_8(b_ + 0xc2b2e0 + i * 8));

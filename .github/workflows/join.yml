@@ -1,6 +1,6 @@
 # A note for GitHub's computers: FILM in EYE (job 17, 2 January 2027). It publishes nothing. Only for this branch, which goes again afterwards.
-name: Film
-on: { push: { branches: [mantle-job-17] } }
+name: Film, real Intels
+on: { push: { branches: [mantle-job-17-real] } }
 permissions: { contents: read }
 jobs:
   try:
@@ -10,26 +10,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "the dice 1", good: "", run: "bash test/rooms/film-seniors.sh 1001 60" }
-          - { name: "the dice 2", good: "", run: "bash test/rooms/film-seniors.sh 2002 60" }
           - { name: "planted faults", good: "FILM PLANTS 1", run: "PLANT=1 bash test/rooms/film-seniors.sh" }
-          - { name: "the page", good: "FILM-PAGE 1", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/film-page.py out/golem6.img /tmp/pics" }
-          - { name: "the page, with a made-up film", good: "FILM-PAGE 1", run: "bash test/film-made.sh /tmp/m; cd /tmp/m; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; MADE=1 python3 test/film-page.py out/golem6.img /tmp/pics" }
-          - { name: "own compiler", good: "", run: "python3 test/compiler.py" }
-          - { name: "pictures of a room (F7)", good: "SHOT 1", run: "bash test/rooms/shot-seniors.sh 1 300" }
-          - { name: "the page WATCH", good: "WATCH-PAGE 1", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/watch-page.py out/golem6.img /tmp/pics" }
-          - { name: "dice of the rooms", good: "NATIVE 1", run: "bash test/rooms/native.sh 170000 1000" }
-          - { name: "orders, hatch, esc", good: "", run: "b=0; for t in decode hatch esc; do bash test/rooms/$t.sh > /tmp/one 2>&1 && w=good || { w=BAD; b=1; }; echo \"$w $t\"; tail -12 /tmp/one; done; exit $b" }
-          - { name: "rooms and walls", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
-          - { name: "rooms and walls, second wall", good: "OK: rooms", run: "SECOND=1 bash test/rooms/run.sh 900" }
-          - { name: "go on, save, pulled out", good: "ATTACK 1", run: "WHAT=11 ATTACK=1 bash test/rooms/run.sh 1500" }
-          - { name: "danger mode", good: "", run: "python3 builder/noguides.py; python3 test/danger.py" }
-          - { name: "real Intel 0", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "the dice 1", good: "", run: "bash test/rooms/film-seniors.sh 3003 40" }
+          - { name: "real Intel 0", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
           - { name: "real Intel 1", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
-          - { name: "real Intel 2", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 2", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
           - { name: "real Intel 3", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
-          - { name: "real Intel 4", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 4", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
           - { name: "real Intel 5", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 6", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 7", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 8", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 9", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 10", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 11", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 12", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 13", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 14", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 15", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 16", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "real Intel 17", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

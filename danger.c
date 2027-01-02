@@ -48,6 +48,7 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/chips/calendar.c"        // the room's clock: what the room reads and writes there
 #include "mantle/chips/decode.c"          // reading the room's orders: finding them, and the place they mean
 #include "mantle/chips/steps.c"           // reading the room's orders: which one it is, and doing it
+#include "mantle/chips/row.c"             // rows of bytes to a port, or from one: which place is meant
 #include "mantle/drives/ide.c"            // the room's disk chip: its doors, and what it answers
 #include "mantle/drives/carry.c"          // the room's disk chip: carrying what was read and written
 #include "mantle/drives/orders.c"         // the room's disk chip: its orders

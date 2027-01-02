@@ -9,6 +9,8 @@ P = {
     "bank": ("the picture's window may be moved past its memory", [("bank = card_big(V_BANK) % picture_banks(); }", "bank = card_big(V_BANK); }"), ("else if (!bl && dx < picture_banks()) {", "else if (!bl) {"), ("if (n == 5 && v < picture_banks()) card_big_put", "if (n == 5) card_big_put")]),
     # a real fault until 2 January 2027: F5 in a room with a big picture stopped the whole PC
     "asleep": ("the picture asks the notebook while the room maker is off", [("if (!engine_on || picture_is != K_BIG", "if (picture_is != K_BIG")]),
+    # job 14, 2 January 2027: F7 believes where the room says that a line of its picture lies
+    "shot": ("a picture taken with F7 believes where a line lies", [("u64 at = picture_place(y); if (!at) continue;", "u64 at = picture_mem(picture_from + y * picture_line);")]),
     "boxes": ("a big disk forgets that a box was given away", [("if (was && was <= big_chunks(drive_(d, D_SIZE))) put32(big_where(d, was - 1), 0);", "")]),
 }
 if len(sys.argv) < 3: print(" ".join(P)); sys.exit()

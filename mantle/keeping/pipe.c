@@ -70,8 +70,12 @@ u64 pipe_get(u8 *to, u64 n)
     }
     return 1;
 }
-// pipe_close: close it.
-void pipe_close() { if (pipe_file) { close(pipe_file); give(pipe_box); } pipe_box = 0; pipe_file = 0; }
+// pipe_close: close it. Its box held pieces of a room, so it's wiped before it goes back.
+void pipe_close()
+{
+    if (pipe_file) { close(pipe_file); if (pipe_box) fill(pipe_box, 0, PIPE_ROOM); give(pipe_box); }
+    pipe_box = 0; pipe_file = 0;
+}
 // pipe_whole: read a file to its end. Is the fingerprint, its last 8 bytes, right? pipe_all is its size then.
 u64 pipe_whole(u8 *path)
 {

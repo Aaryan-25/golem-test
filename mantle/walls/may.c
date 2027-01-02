@@ -14,6 +14,7 @@
 //     hide the date no            yes = its clock says 1 January 2020, and goes on from there
 //     true shape no               yes = its picture keeps its shape, with black at the sides. no = it fills the whole screen (mantle/view/stretch.c)
 //     big picture no              yes = its picture card has 16 MB instead of 4, for pictures up to 1920 by 1200 (mantle/chips/extra.c)
+//     picture key no              yes = F7 takes a picture of the room, from outside (mantle/view/shot.c). The room isn't told. no = F7 is the room's own key
 //     uefi no                     yes = it has a UEFI instead of a BIOS, for new Windows and new Linux (mantle/making/uefi.c). It gets 128 MB at least
 //     new disk 8                  its own disk isn't there yet: 8 GB, made when it starts for the first time (1 to 64)
 //     second wall no              yes = Mantle sits in a small room itself while it answers this one (mantle/walls/second.c)
@@ -67,11 +68,13 @@ u64 may_new_card() { return may_is(MA_NEW_CARD) == 1; }
 u64 may_old_chips() { return may_is(MA_OLD_CHIPS) == 1; }
 // may_no_power: do its tables keep quiet about the processor, and its ways to save power?
 u64 may_no_power() { return may_is(MA_NO_POWER) == 1; }
-// may_second: does Mantle sit in the small room while it answers this one (mantle/walls/second.c)? 2 = and without the
-// processor's rights (mantle/walls/porter.c).
-u64 may_second() { u64 v = may_is(MA_SECOND); if (v > 1) return 2; return v; }
+// may_second: does Mantle sit in the small room while it answers this one (mantle/walls/second.c)?
+u64 may_second() { return may_is(MA_SECOND) != 0; }
 // may_shape: does its picture keep its shape?
 u64 may_shape() { return may_is(MA_SHAPE) == 1; }
+// may_pictured: may you take pictures of it with F7? (Nothing that the room gets, or hears of. So also in a room with everything
+// off.)
+u64 may_pictured() { return may_is(MA_PICTURED) == 1; }
 // may_big_next: does the next room get the big picture card? (Asked once, when its memory is taken. After that the memory itself
 // says it: extra_more.)
 u64 may_big_next() { return get64((u64)may_next + MA_BIG) == 1; }
@@ -112,7 +115,7 @@ u64 may_fits(u8 *m, u64 size)
     u8 name[60]; copy(name, m + MA_NAME, 59); name[59] = 0; if (get64((u64)m + MA_VIRUS)) return 0;
     if (!name[0]) return 1;
     u8 now[60]; may_whose(name, now); copy(name, now, 60);
-    u8 was[360]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
+    u8 was[MA_ROOM]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
     if (there && get64((u64)may_next + MA_MEMORY)) most = get64((u64)may_next + MA_MEMORY);
     u64 fine = size <= most * 1048576 && !get64((u64)may_next + MA_VIRUS); copy(may_next, was, MA_ROOM); return fine;
 }
@@ -124,7 +127,7 @@ u64 may_by_word() { return room_note && get64(room_note + NOTE_EXTRA) && !may_na
 // may_both: a save is loaded, and the settings have changed since: from both, take what allows less.
 void may_both(u8 *from, u64 word)
 {
-    u8 was[360]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
+    u8 was[MA_ROOM]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
     // (the room may have another name today)
     u8 now[60]; now[0] = 0; if (was[MA_NAME]) may_whose(was + MA_NAME, now); copy(was + MA_NAME, now, 60);
     may_read(was + MA_NAME); u64 n = (u64)may_next;
@@ -138,7 +141,7 @@ void may_both(u8 *from, u64 word)
     if (get64(w + MA_NO_WRITE)) put64(n + MA_NO_WRITE, 1);
     if (get64(w + MA_NO_DRAW)) put64(n + MA_NO_DRAW, 1);
     if (get64(w + MA_NO_DATE)) put64(n + MA_NO_DATE, 1);
-    if (get64(w + MA_SECOND) > get64(n + MA_SECOND)) put64(n + MA_SECOND, get64(w + MA_SECOND));
+    if (get64(w + MA_SECOND)) put64(n + MA_SECOND, 1);
     // these three are no rights: the system in the save has read its tables long ago, and knows its picture card. So they stay as
     // they were
     put64(n + MA_BIG, get64(w + MA_BIG) == 1);

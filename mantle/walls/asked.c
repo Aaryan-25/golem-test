@@ -34,7 +34,7 @@ u64 asked_drive(u64 d) { return d < NO_DRIVE && drive_(d, D_AT) && drive_big(d);
 
 // WAYS OUT. Only the small side knows what the keys mean. But F12, a held Esc, and a pulled pendrive must always work, also if
 // that Mantle was tricked. So the big side remembers what it handed out: if the rounds aren't over soon after that, it ends them
-// itself (second_goes). And F5, F9 and F10 only count if they were really pressed.
+// itself (second_goes). And F5, F7, F9 and F10 only count if they were really pressed.
 // (What it remembers: mantle/walls/hatch.c.)
 // asked_sees: this key goes to the small side.
 void asked_sees(u64 k)
@@ -43,7 +43,8 @@ void asked_sees(u64 k)
         if (t - asked_esc_last > 120 * ticks_ms) asked_esc = 0;
         asked_esc++; asked_esc_last = t; if (asked_esc > 20) k = HELD;
     }
-    if (k != F5 && k != F9 && k != F10 && k != F12 && k != HELD && k != HURRY) return;
+    if (k == F7 && !may_pictured()) return;                // (then it's the room's)
+    if (k != F5 && k != F7 && k != F9 && k != F10 && k != F12 && k != HELD && k != HURRY) return;
     asked_key = k; if (!asked_out) asked_out = t;
 }
 // hatch_does: the question that lies in the box. Its numbers are taken out once, and after that only these are looked at.

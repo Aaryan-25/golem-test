@@ -1,0 +1,58 @@
+# A note for GitHub's computers: F7, a picture of a room from outside (2 January 2027), and the older tests with it. It publishes nothing. Only for this branch.
+name: Picture of a room
+on: { push: { branches: [mantle-job-14] } }
+permissions: { contents: read }
+concurrency: { group: picture, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "own compiler", good: "", run: "python3 test/compiler.py" }
+          - { name: "picture", good: "SHOT 1", run: "bash test/rooms/shot-seniors.sh 1000 1500" }
+          - { name: "picture, planted faults", good: "SHOT PLANTS 1", run: "PLANT=1 bash test/rooms/shot-seniors.sh" }
+          - { name: "each mend by itself", good: "", run: "b=0; for t in test/rooms/*-seniors.sh test/rooms/pieces.sh test/part/token-left.sh test/part/doors.sh; do [ -f $t ] || continue; if bash $t > /tmp/one 2>&1; then w=good; else w=BAD; b=1; fi; echo \"$w $t: $(tail -1 /tmp/one | cut -c1-150)\"; [ $w = good ] || tail -40 /tmp/one; done; exit $b" }
+          - { name: "orders, hatch, esc", good: "", run: "b=0; for t in decode hatch esc; do bash test/rooms/$t.sh > /tmp/one 2>&1 && w=good || { w=BAD; b=1; }; echo \"$w $t\"; tail -12 /tmp/one; done; exit $b" }
+          - { name: "dice, memory in one piece", good: "NATIVE 1", run: "bash test/rooms/native.sh 810000 2000" }
+          - { name: "dice, memory in pieces", good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 820000 2000" }
+          - { name: "planted faults", good: "NIGHT good", run: "CLANG=clang-18 bash test/rooms/night.sh planted" }
+          - { name: "rooms and walls", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
+          - { name: "rooms and walls, second wall", good: "OK: rooms", run: "SECOND=1 bash test/rooms/run.sh 900" }
+          - { name: "damaged saves", good: "OK: attack", run: "WHAT=2 ATTACK=5 ROOMS=100 bash test/rooms/run.sh 2000" }
+          - { name: "go on, save, pulled out", good: "OK: attack", run: "WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
+          - { name: "Linux, internet, shared folder", good: "OK: net", run: "NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
+          - { name: "danger mode", good: "", run: "python3 builder/noguides.py; python3 test/danger.py" }
+          - { name: "the page with the saves", good: "SAVES-PAGE 1", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/saves-page.py out/golem6.img" }
+          - { name: "another name for a room", good: "RENAME 1", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/rename-room.py out/golem6.img" }
+          - { name: "real Intel, picture 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 3", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 4", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 5", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 6", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 7", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 8", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 9", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 10", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, picture 11", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
+          - { name: "real Intel, rooms from Lantern 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/lantern-real.py out/golem6.img /tmp/pics" }
+          - { name: "real Intel, rooms from Lantern 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/lantern-real.py out/golem6.img /tmp/pics" }
+          - { name: "real Intel, rooms from Lantern 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/lantern-real.py out/golem6.img /tmp/pics" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc libclang-rt-18-dev bochs bochsbios bochs-term seabios vgabios mtools dosfstools fdisk qemu-system-x86 ovmf busybox-static cpio zstd grub-pc-bin python3-cryptography python3-pil python3-numpy file >/dev/null; sudo chmod 666 /dev/kvm || true
+      - name: the test
+        shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}" }
+        run: |
+          [[ "$RUN" == *ATTACK=* ]] && sed -i 's/^    if (!checker_run()) {/    show((u8 *)"one step: "); show_number(may(N_STOPS, 27)); show((u8 *)"\\n");\n&/' mantle/making/lie.c
+          set -o pipefail; bash -c "$RUN" 2>&1 | tail -c 60000 | tee /tmp/said; r=${PIPESTATUS[0]}
+          IFS='|'; for g in $GOOD; do grep -aqF "$g" /tmp/said || { echo "MISSING: $g"; r=1; }; done; exit $r
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: "/tmp/pics/*.png", if-no-files-found: ignore }

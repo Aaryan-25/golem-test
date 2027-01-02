@@ -42,7 +42,7 @@ u64 rest_inside()
 }
 
 u64 with_screen;                                           // 1 = the room has a screen and keys now
-u64 room_key;                                              // the key of Mantle's own that ended it: Esc, F5, F9 or F10
+u64 room_key;                                              // the key of Mantle's own that ended it: Esc, F5, F7, F9 or F10
 void screen_draw(u64 all);                                 // further down: mantle/view/screen.c
 u64 screen_keys();                                         // the same: 1 = it was a key for Mantle
 

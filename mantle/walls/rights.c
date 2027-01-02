@@ -7,11 +7,11 @@
 
 enum { MA_KNOWN = 0, MA_MEMORY = 8, MA_INTERNET = 16, MA_SOUND = 24, MA_THROW = 32, MA_VIRUS = 40, MA_UEFI = 56, MA_NAME = 64, MA_DISK = 128,
     MA_SHARED = 192, MA_NO_WRITE = 256, MA_NO_DRAW = 264, MA_NO_DATE = 272, MA_MINUTES = 280, MA_NEW_CARD = 288, MA_STAYS = 296,
-    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_BIG = 336, MA_SECOND = 344, MA_SIZE = 352,
-        MA_ROOM = 360,
+    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_BIG = 336, MA_SECOND = 344, MA_PICTURED = 360,
+        MA_SIZE = 368, MA_ROOM = 376,
         MA_LONGEST = 40,
     MA_DISKS = 58 };
-u8 may_next[360];                                          // for the room that is made next. All zeros = nothing is allowed
+u8 may_next[376];                                          // for the room that is made next. All zeros = nothing is allowed
 // next_is: one of the rights of the room that is made next.
 u64 next_is(u64 what) { return get64((u64)may_next + what); }
 
@@ -98,14 +98,13 @@ void may_line(u8 *t)
     if (starts(t, (u8 *)"disk read only")) put64(m + MA_NO_WRITE, get64(m + MA_NO_WRITE) || !same(t + 14, (u8 *)" no"));
     if (starts(t, (u8 *)"letters only")) put64(m + MA_NO_DRAW, get64(m + MA_NO_DRAW) || !same(t + 12, (u8 *)" no"));
     if (starts(t, (u8 *)"hide the date")) put64(m + MA_NO_DATE, get64(m + MA_NO_DATE) || !same(t + 13, (u8 *)" no"));
-    if (starts(t, (u8 *)"second wall")) {                  // (1 = yes, 2 = full. Said twice: the stronger one)
-        u64 v = !same(t + 11, (u8 *)" no"); if (same(t + 11, (u8 *)" full")) v = 2;
-        if (v > get64(m + MA_SECOND)) put64(m + MA_SECOND, v);
-    }
+    if (starts(t, (u8 *)"second wall")) put64(m + MA_SECOND, get64(m + MA_SECOND) || !same(t + 11, (u8 *)" no"));
     if (starts(t, (u8 *)"newer network card")) put64(m + MA_NEW_CARD, same(t + 18, (u8 *)" yes"));
     // (these two only say how the pretend PC is made. Nothing gets more or less safe by them, so only a clear yes counts)
     if (starts(t, (u8 *)"hide the newer interrupt chip")) put64(m + MA_OLD_CHIPS, same(t + 29, (u8 *)" yes"));
     if (starts(t, (u8 *)"hide the power saving")) put64(m + MA_NO_POWER, same(t + 21, (u8 *)" yes"));
+    // (yours, not the room's: may you take pictures of it with F7?)
+    if (starts(t, (u8 *)"picture key ")) put64(m + MA_PICTURED, yes_no(t + 12, get64(m + MA_PICTURED)));
     if (starts(t, (u8 *)"uefi")) put64(m + MA_UEFI, same(t + 4, (u8 *)" yes"));
     if (starts(t, (u8 *)"true shape")) put64(m + MA_SHAPE, same(t + 10, (u8 *)" yes"));
     if (starts(t, (u8 *)"big picture")) {                  // (said twice, once yes and once no: no)
@@ -222,9 +221,9 @@ void may_text(u8 *t, u64 m)
     may_say(t, (u8 *)"hide the newer interrupt chip", get64(m + MA_OLD_CHIPS) == 1);
     may_say(t, (u8 *)"hide the power saving", get64(m + MA_NO_POWER) == 1);
     may_say(t, (u8 *)"true shape", get64(m + MA_SHAPE) == 1);
-    if (get64(m + MA_SECOND) > 1) add(t, (u8 *)"second wall full\r\n");
-    else may_say(t, (u8 *)"second wall", get64(m + MA_SECOND) == 1);
+    may_say(t, (u8 *)"second wall", get64(m + MA_SECOND) == 1);
     may_say(t, (u8 *)"big picture", get64(m + MA_BIG) == 1);
+    may_say(t, (u8 *)"picture key", get64(m + MA_PICTURED) == 1);
     if (get64(m + MA_UEFI) == 1) add(t, (u8 *)"uefi yes\r\n");
     if (get64(m + MA_GB)) { add(t, (u8 *)"new disk "); add_number(t, get64(m + MA_GB), 0); add(t, (u8 *)"\r\n"); }
     if (get64(m + MA_NEW_CARD) == 1) add(t, (u8 *)"newer network card yes\r\n");

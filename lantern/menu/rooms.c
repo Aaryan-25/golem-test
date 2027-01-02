@@ -104,7 +104,7 @@ u64 rooms_disks(u8 *folder_, u64 n)
 // (Each number belongs to one right only: the menu, SETTINGS and the word @may all go by it. 13 and 14 were made on the same
 // night by two helpers, both as 13.)
 enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHT_BIG = 13, RIGHT_UEFI = 14,
-    RIGHT_SECOND = 15, RIGHTS_ALL = 16 };
+    RIGHT_SECOND = 15, RIGHT_NOBODY = 16, RIGHT_PICTURED = 17, RIGHTS_ALL = 18 };
 // right_name: what the file calls this right.   right_word: the word in the menu.   right_says: what stands under it.
 u8 *right_name(u64 i)
 {
@@ -120,6 +120,7 @@ u8 *right_name(u64 i)
     if (i == RIGHT_SHAPE) return (u8 *)"true shape";
     if (i == RIGHT_SECOND) return (u8 *)"second wall";
     if (i == RIGHT_BIG) return (u8 *)"big picture";
+    if (i == RIGHT_PICTURED) return (u8 *)"picture key";
     if (i == RIGHT_MEMORY) return (u8 *)"memory";
     if (i == RIGHT_SIZE) return (u8 *)"new disk";
     if (i == RIGHT_UEFI) return (u8 *)"uefi";
@@ -140,6 +141,7 @@ u8 *right_word(u64 i)
     if (i == RIGHT_SHAPE) return (u8 *)"TRUE SHAPE";
     if (i == RIGHT_SECOND) return (u8 *)"SECOND WALL";
     if (i == RIGHT_BIG) return (u8 *)"BIG PICTURE";
+    if (i == RIGHT_PICTURED) return (u8 *)"PICTURE KEY";
     if (i == RIGHT_MEMORY) return (u8 *)"MEMORY";
     if (i == RIGHT_SIZE) return (u8 *)"DISK";
     if (i == RIGHT_UEFI) return (u8 *)"UEFI";
@@ -183,14 +185,16 @@ u8 *right_says(u64 i, u64 is)
         return (u8 *)"its picture fills the whole screen";
     }
     if (i == RIGHT_SECOND) {
-        if (next_is(MA_SECOND) == 2)
-            return (u8 *)"the small room, and Mantle has none of the processor's rights in it. Being tried: it isn't ready for a virus. From its next start on";
-        if (is) return (u8 *)"Mantle sits in a small room itself while it answers this one. Enter: FULL, and without the processor's rights. Both are being tried";
+        if (is) return (u8 *)"Mantle sits in a small room itself while it answers this one. Being tried: it isn't ready for a virus. From its next start on";
         return (u8 *)"Mantle can reach everything in the PC while it answers this room, as always. Enter: put it in a small room too";
     }
     if (i == RIGHT_BIG) {
         if (is) return (u8 *)"its picture card has 16 MB, for pictures up to 1920 by 1200. From its next start on";
         return (u8 *)"its picture card has 4 MB, for pictures up to 1024 by 768 in full colour. Enter: 16 MB, from its next start on";
+    }
+    if (i == RIGHT_PICTURED) {
+        if (is) return (u8 *)"F7 takes a picture of it, from outside: the room can't forbid it, and isn't told. It lies in mantle/pictures";
+        return (u8 *)"F7 is the room's own key. Enter: let it take a picture of the room, from outside";
     }
     if (i == RIGHT_UEFI) {
         if (is) return (u8 *)"it starts as a new PC does, for new Windows and new Linux. From its next start on, with 128 MB or more";
@@ -212,8 +216,9 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
-    if (i == RIGHT_SECOND) return next_is(MA_SECOND) != 0;
+    if (i == RIGHT_SECOND) return next_is(MA_SECOND) == 1;
     if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
+    if (i == RIGHT_PICTURED) return next_is(MA_PICTURED) == 1;
     if (i == RIGHT_UEFI) return next_is(MA_UEFI) == 1;
     return next_is(MA_THROW) == 1;
 }
@@ -246,12 +251,13 @@ u64 rooms_firm()
 u64 right_there(u64 i)
 {
     if (i == RIGHT_SIZE) return rooms_no_disk();
+    if (i == RIGHT_NOBODY) return 0;                       // (kept for the real sound, which is being built)
     if (i == RIGHT_UEFI) return rooms_firm();
     return 1;
 }
 // right_at: which right stands at place k? They stand on two pages, or the words would be too small to read: PERMISSIONS has what
 // matters for every room (page 0), and MORE the rest (page 1). RIGHTS_ALL = there are no more.
-u8 right_row[16] = { 9, 12, 0, 10, 6, 4, 13, 11, 5, 3, 1, 2, 14, 15, 7, 8 };
+u8 right_row[18] = { 9, 12, 0, 10, 6, 4, 13, 11, 17, 16, 5, 3, 1, 2, 14, 15, 7, 8 };
 enum { RIGHTS_FIRST = 6 };
 u64 right_at(u64 page_, u64 k)
 {
@@ -321,7 +327,6 @@ void rooms_rights(u8 *name, u64 page_)
             continue;
         }
         u64 is = right_is(i); u8 *on_ = (u8 *)" OFF"; if (is) on_ = (u8 *)" ON";
-        if (i == RIGHT_SECOND && next_is(MA_SECOND) == 2) on_ = (u8 *)" FULL";
         rooms_word(right_word(i), on_, d, name, right_says(i, is));
     }
 }
@@ -523,7 +528,6 @@ u64 rooms_do(u8 *does)
     else rooms_on++;                                       // (behind START)
     if (i == RIGHT_MEMORY) add_number(how, memory_next(right_memory()), 0);
     else if (i == RIGHT_SIZE) add_number(how, size_next(next_is(MA_GB)), 0);
-    else if (i == RIGHT_SECOND && next_is(MA_SECOND) == 1) add(how, (u8 *)"full");      // (off, on, full)
     else if (right_is(i)) add(how, (u8 *)"no"); else add(how, (u8 *)"yes");
     if (!may_set(name, right_name(i),
         how)) return rooms_sorry((u8 *)"It couldn't be written: is the disk full, or was the file made by an odd editor?");

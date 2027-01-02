@@ -76,6 +76,7 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/view/page.c"             // a room with letters: painted, over the whole screen
 #include "mantle/view/screen.c"           // the room's screen on ours, and your keys into the room
 #include "mantle/making/first.c"          // the first rooms: hello, the wall, the freeze guard
+#include "mantle/view/shot.c"             // a picture of the room, taken from outside
 #include "mantle/view/typing.c"           // a room to type in: screen, keys, clock, Esc, saves
 #include "mantle/making/lie.c"            // the lie: does a program notice that it's in a pretend PC?
 #include "mantle/making/linux.c"          // a small Linux in a room
@@ -86,7 +87,6 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/bios/keys.c"             // the BIOS of a room: keys, the mouse, and the time
 #include "mantle/bios/bios.c"             // the BIOS of a room: switching on, and which call is which
 #include "mantle/making/uefi.c"           // rooms with a UEFI: its flash, its tables, its window
-#include "mantle/walls/porter.c"           // the second wall, half B: Mantle answers without the processor's rights
 #include "mantle/walls/second.c"           // the second wall: the small room in which Mantle sits while it answers
 #include "mantle/making/golem.c"          // rooms with a UEFI: Golem in a room, on a disk made for it
 #include "mantle/making/name.c"           // another name for a room

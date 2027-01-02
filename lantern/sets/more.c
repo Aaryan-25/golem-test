@@ -78,6 +78,7 @@ void sets_updates()
     row((u8 *)"How much | record | g | # 64 4096 64 KB | 512 | Eye's record of who talked to whom may get so big. Then it begins a new one, and keeps the one before. With a time limit all are kept until they are too old. |");
     row((u8 *)"Keep it for | record-keep | g | # 1 999 1 | 1 | So many of what the next line says, such as 30 minutes (it needs a unit there). Older things are wiped, from Eye and from the disk. |");
     row((u8 *)"Counted in | record-unit | g | by-size seconds minutes hours days weeks months years forever | by-size | By size: no time limit, only the size above counts. Forever: nothing is ever thrown away. Ten minutes or less: nothing is written to the disk. |");
+    row((u8 *)"Count the traffic | traffic | g | off on | off | Every byte that leaves this PC or comes in, with its place on the internet and who it was. EYE gets the page TRAFFIC. Off: nothing is counted. | | traffic");
     row((u8 *)"On photos | eye-photos | l | off on | on | On a photo that a task takes, the words inside the eye name what was touched. Off: they don't. |");
     page((u8 *)"6 ABOUT");
     row((u8 *)"Golem | about-golem | i | | | The one on this disk or pendrive now. | 0");

@@ -36,6 +36,7 @@ enum { VERSION = 79 };
 #include "golem/screen.c"          // the screen and the keys
 #include "golem/ears.c"            // what talks to what, written down
 #include "golem/files.c"           // files on the pendrive
+#include "golem/traffic.c"         // the table of everything that goes out to the internet or comes in
 #include "golem/keeps/wishes.c"           // the numbers that you can change in SETTINGS
 #include "golem/keeps/diary.c"            // ... and kept on the pendrive
 #include "golem/code/scripts.c"           // the scripts, all in one text
@@ -44,10 +45,12 @@ enum { VERSION = 79 };
 #include "golem/code/guides.c"            // the guides in one text: is it whole, and what is in it?
 #include "golem/online/way.c"             // the small tools of the internet: big numbers, waiting, and the way out with a key
 #include "golem/online/usb.c"             // the phone at the USB port: talking to it, and RNDIS, its language
+#include "golem/online/count.c"           // counting what really leaves, and what really comes
 #include "golem/online/packets.c"         // packets in and out, and who has which address (IP and ARP)
 #include "golem/online/names.c"           // an address for ourselves (DHCP), and the addresses of others (DNS)
 #include "golem/online/tcp.c"             // TCP: one connection, in which nothing gets lost
 #include "golem/online/online.c"          // going online, and the command net
+#include "golem/online/told.c"            // the command traffic: the table as text
 #include "golem/seal/prints.c"            // fingerprints: SHA-256 and SHA-384
 #include "golem/seal/dice.c"              // numbers nobody can guess
 #include "golem/seal/halves.c"            // X25519: two half-keys make one key

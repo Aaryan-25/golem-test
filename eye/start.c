@@ -34,7 +34,7 @@ void eye_recall()
     owner_on = get64(s + 56); files_side = get64(s + 64); file_on = get64(s + 72); file_top = get64(s + 80);
     copy(search, (u8 *)s + 88, 40);
     eye_open_ = get64(s + 136); look_x = get64(s + 144); look_y = get64(s + 152); eye_clock = get64(s + 160);
-    rest_ms = get64(s + 168);
+    rest_ms = get64(s + 168); if (eye_page == PAGE_TRAFFIC && !traffic_page()) eye_page = 0;
     // (the code was read anew: the numbers mean other names now, so begin at the first row, and that one stands in the middle)
     find_names(); if (c >= def_count) return;
     if (on < row_count) { name_on = on; name_top = top_; }
@@ -49,7 +49,7 @@ u64 eye_says(u64 wants)
     ask(screen, 64, screen, 1, 0, 0, 0, 0);
     pointer_end(); give((u8 *)pairs); list_end(names_list); give((u8 *)users); give((u8 *)uses);
     list_end(some_list); give(about); list_end(marks_list);
-    borrowed_end(); give((u8 *)home_x); give((u8 *)home_y); give(home_part); give(health_text); give((u8 *)watch);
+    borrowed_end(); traffic_end(); give((u8 *)home_x); give((u8 *)home_y); give(home_part); give(health_text); give((u8 *)watch);
     if (key_timer) ask(boot, 112, key_timer, 0, 0, 0, 0, 0);
     if (busy_timer) ask(boot, 112, busy_timer, 0, 0, 0, 0, 0);
     rest_end();
@@ -76,6 +76,7 @@ void page_start()
     if (eye_page == 2 && ears_changed(files_number, 0)) { read_files(); files_number = get64(ears + EAR_HEARD); hear(); }
  if (eye_page == 0) live_start(); if (eye_page == 1) strings_start(); if (eye_page == 2) files_start_();
     if (eye_page == PAGE_BORROWED) borrowed_start();
+    else if (eye_page == PAGE_TRAFFIC) traffic_start();
     else if (eye_page > 2) health_start();
 }
 
@@ -96,12 +97,14 @@ u64 one_picture()
     if (eye_page == 2 && live_gone != get64(ears + EAR_GONE)) {
         live_gone = get64(ears + EAR_GONE); hear(); files_start_(); stale = 1;
     }
+    if (eye_page == PAGE_TRAFFIC && traffic_news()) { stale = 1; moving = 1; }
     if (eye_page && stale) {
         u8 *was = page; page = under; spot_count = 0;
         if (eye_page == 1 && rename_now) rename_draw();
         else if (eye_page == 1) strings_draw();
         else if (eye_page == 2) files_draw();
         else if (eye_page == PAGE_BORROWED) borrowed_draw();
+        else if (eye_page == PAGE_TRAFFIC) traffic_draw();
         else health_draw();
         page = was; stale = 0;
     }
@@ -184,6 +187,8 @@ u64 spot_click()
     // (a file: the second click opens it in Needle)
     if (w == S_FILE) { if (files_side && file_on == n) return F2; files_side = 1; file_on = n; return 0; }
     if (w == S_BORROWED) borrowed_on = n;
+    if (w == S_TRAFFIC) trf_on = n;
+    if (w == S_SHELF) { trf_shelf = n; trf_top = 0; trf_on = 0; traffic_look(); }
     if (w == S_PART) health_on = n;
     return 0;
 }
@@ -215,6 +220,7 @@ u64 spot_tell()
     else if (w == S_OWNER) { add(l, (u8 *)"word "); add(l, owner_name(n)); }
     else if (w == S_FILE) { add(l, (u8 *)"file "); add(l, (u8 *)file_at(some_files[n])); }
     else if (w == S_BORROWED) { add(l, (u8 *)"file "); add(l, borrowed_script()); }
+    else if (w == S_TRAFFIC || w == S_SHELF) add(l, (u8 *)"word traffic");
     else if (w == S_PART) { add(l, (u8 *)"part "); health_part(l + length(l), n); }
     else add(l, (u8 *)"word eye");
     return 1;
@@ -242,6 +248,7 @@ u64 quiet_key(u64 most)
         if (k) return k;
         // (something happened while the eye slept: it wakes)
         if (!eye_page && seen_number != get64(ears + EAR_HEARD)) return 1001;
+        if (eye_page == PAGE_TRAFFIC && traffic_changed()) return 1001;
         if ((!eye_page || eye_page == 2) && live_gone != get64(ears + EAR_GONE)) return 1001;
         time = time + 60;
     }
@@ -317,7 +324,7 @@ u64 efi_main(u64 handle, u64 table)
             }
             continue;
         }
-        if (eye_page > 2 && eye_page != PAGE_BORROWED) {   // the pages about this PC
+        if (eye_page == 3 || eye_page == 4) {              // the pages about this PC
             if (k == 9) { eye_page = 7 - eye_page; page_start(); continue; }
             does = health_key(k);
             if (does == 4) {
@@ -326,9 +333,11 @@ u64 efi_main(u64 handle, u64 table)
             if (does == 1) { desk[DESK_LINE] = 0; eye_page = 0; eye_remember(); return eye_says(WANTS_NEEDLE); }
             continue;
         }
-        // Tab: LIVE, STRINGS, FILES, BORROWED, and round again
+        // Tab: LIVE, STRINGS, FILES, BORROWED, TRAFFIC if it's counted, and round again
         if (k == 9) {
-            if (eye_page == 2) eye_page = PAGE_BORROWED; else if (eye_page == PAGE_BORROWED) eye_page = 0; else eye_page++;
+            if (eye_page == 2) eye_page = PAGE_BORROWED;
+            else if (eye_page == PAGE_BORROWED && traffic_page()) eye_page = PAGE_TRAFFIC;
+            else if (eye_page == PAGE_BORROWED || eye_page == PAGE_TRAFFIC) eye_page = 0; else eye_page++;
             page_start(); continue;
         }
         if (eye_page == 0) {
@@ -337,6 +346,7 @@ u64 efi_main(u64 handle, u64 table)
         }
         else if (eye_page == 1) does = strings_key(k, rows_);
         else if (eye_page == PAGE_BORROWED) does = borrowed_key(k);
+        else if (eye_page == PAGE_TRAFFIC) does = traffic_key(k);
         else does = files_key(k, rows_ - 12);
         if (does == 1) { desk[DESK_LINE] = 0; eye_remember(); return eye_says(WANTS_NEEDLE); }
         if (does == 3 && needle_line()) { eye_remember(); return eye_says(WANTS_NEEDLE); }

@@ -20,7 +20,8 @@
 // THE EARS: first a page about them, then the newest 4096 things that happened, each 128 bytes.
 enum { EAR_COUNT = 8, EAR_SAVED = 16, EAR_HEARD = 24, EAR_NAME = 32, EAR_ROOM = 64, EAR_STATE = 72, EAR_TENTH = 512,
     EAR_PAGE = 520, EAR_WROTE = 528, EAR_LIMIT = 536, EAR_GONE = 544,
-    EAR_PC = 552, EAR_PC_KIND = 560, EAR_PULLED = 568, EAR_FIRST = 1024, ROOM_GROWS = 240, ROOM_LISTS = 248,
+    EAR_PC = 552, EAR_PC_KIND = 560, EAR_PULLED = 568, EAR_TRAFFIC = 576, EAR_GUEST = 584, GUEST_MOST = 23, EAR_FIRST = 1024,
+        ROOM_GROWS = 240, ROOM_LISTS = 248,
         ROOM_FIRST = 256,
     ROOM_GROWS_MARK = 0x4c49535453 };
 //   8 how many there were   16 how many of them are on the pendrive   24 the same as 8, but repeats count too   32 the name of the
@@ -30,6 +31,8 @@ enum { EAR_COUNT = 8, EAR_SAVED = 16, EAR_HEARD = 24, EAR_NAME = 32, EAR_ROOM = 
 //   536 the time limit, in seconds (0 = none)   544 everything before this number was wiped, because it was too old
 //   Golem on a pendrive of its own (golem/keeps/home.c): 552 the firmware's name for the place on the PC where your files are (0 = they
 //   are where Golem is)   560 what kind of place that is   568 1 = the pendrive was pulled out
+//   576 the table of the internet's traffic (golem/traffic.c; 0 = it isn't counted)   584 the name of the room that runs, as long as
+//   Mantle is open: 23 letters and a 0 (mantle/keeping/heard.c)
 enum { E_WHEN = 0, E_SIZE = 8, E_TIMES = 16, E_NUMBER = 24, E_WHO = 32, E_DID = 48, E_WHAT = 64, EAR_SIZE = 128,
     EAR_MOST = 4096 };
 enum { PC_DISK = 1, PC_MEMORY = 2 };                       // the kinds of place

@@ -106,13 +106,13 @@ u64 carry_now(u64 n)
     if (!online) return 0;
     if (what == 2 && size >= 14 && size <= 1514) {
         if (air && air_full()) return 2;
-        copy(out + 44, p, size); send_ethernet(size);
+        copy(out + 44, p, size); count_guest = 1; send_ethernet(size); count_guest = 0;
         return 1;
     }
     if (what == 3) {
         // (Wi-Fi: only a look into memory. A phone: the firmware asks it over the cable, and waits up to 5 thousandths of a
         // second)
-        only_look = 1; u64 came = next_packet(); only_look = 0;
+        only_look = 1; count_guest = 1; u64 came = next_packet(); count_guest = 0; only_look = 0;
         if (came && packet_size <= size) { copy(p, packet, packet_size); put64(n + 16, packet_size); return 1; }
     }
     return 0;

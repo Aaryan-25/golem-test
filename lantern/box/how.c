@@ -74,6 +74,7 @@ void how_rest()
     how((u8 *)"photo | send a photo of this screen | Sends what you see now to golem-reports. Not if your token or a Wi-Fi name is on it.");
     how((u8 *)"log | what tasks and updates did, and when | The diary of tasks and updates. The newest is at the end.");
     how((u8 *)"net | try the internet, step by step | Goes online step by step, and says where it stops. With a name behind it, it tries that website.");
+    how((u8 *)"traffic | what left this PC and what came in | Every place on the internet, the biggest first: who talked to it, how many bytes went out and came in. Only if \"Count the traffic\" is on in SETTINGS. EYE has it as a page.");
     how((u8 *)"auto | is it on? | Auto fetches tasks and updates while nobody types, and joins the Wi-Fi. It's on at every start.");
     how((u8 *)"auto on | switch it on | Tasks and updates come by themselves, ten seconds after your last key.");
     how((u8 *)"auto off | off, until the next start | Nothing comes by itself until you type auto on, or start the laptop again.");

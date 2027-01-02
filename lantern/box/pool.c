@@ -86,6 +86,7 @@ void pool_commands()
     cmd((u8 *)"photo | g | | send a photo of this screen");
     cmd((u8 *)"log | g | | what tasks and updates did, and when");
     cmd((u8 *)"net | g | [NAME] | try the internet, step by step");
+    cmd((u8 *)"traffic | g | | what left this PC and what came in, and who did it");
     cmd((u8 *)"auto | g | [on, off, now] | tasks and updates by themselves");
     cmd((u8 *)"list | g | [FOLDER] | what is on the pendrive");
     cmd((u8 *)"show | g | FILE | read a file");

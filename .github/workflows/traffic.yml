@@ -1,0 +1,58 @@
+# A note for GitHub's computers: job 19, TRAFFIC in EYE (2 January 2027), and the older tests it could break. It publishes nothing. Only for this branch.
+name: Traffic
+on: { push: { branches: [mantle-job-19] } }
+permissions: { contents: read }
+concurrency: { group: mantle-job-19, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {"name": "the dice, and planted faults", "good": "TRAFFIC 1", "run": "bash test/part/traffic.sh 12", "real": 0}
+          - {"name": "beside the cable", "good": "TRAFFIC-PC 1", "run": "python3 builder/noguides.py; python3 -u test/traffic.py", "real": 0}
+          - {"name": "off, as it comes", "good": "off: nothing is counted", "run": "python3 builder/noguides.py; OFF=1 python3 -u test/traffic.py", "real": 0}
+          - {"name": "own compiler", "good": "OK: the compiler|OK: bridge", "run": "python3 builder/tidy.py --look && python3 test/compiler.py && python3 test/rooms/bridge.py", "real": 0}
+          - {"name": "the real internet", "good": "OK: the real internet works", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/internet.py out/golem6.img", "real": 0}
+          - {"name": "every command", "good": "", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/every.py out/golem6.img", "real": 0}
+          - {"name": "below zero", "good": "", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ROOMS=1 python3 test/minus.py out/golem6.img", "real": 0}
+          - {"name": "the phone pulled out", "good": "", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/unplug.py out/golem6.img", "real": 0}
+          - {"name": "each mend by itself", "good": "", "run": "b=0; for t in test/rooms/*-seniors.sh test/rooms/pieces.sh test/part/token-left.sh test/part/doors.sh; do [ -f $t ] || continue; if bash $t > /tmp/one 2>&1; then w=good; else w=BAD; b=1; fi; echo \"$w $t: $(tail -1 /tmp/one | cut -c1-150)\"; [ $w = good ] || tail -40 /tmp/one; done; exit $b", "real": 0}
+          - {"name": "dice of the rooms", "good": "NATIVE 1", "run": "bash test/rooms/native.sh 1900000 1500", "real": 0}
+          - {"name": "rooms and walls", "good": "OK: rooms", "run": "bash test/rooms/run.sh 900", "real": 0}
+          - {"name": "second wall, rooms and walls", "good": "OK: rooms", "run": "SECOND=1 bash test/rooms/run.sh 1500", "real": 0}
+          - {"name": "Linux, internet, shared folder", "good": "OK: net", "run": "NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin", "real": 0}
+          - {"name": "danger mode", "good": "", "run": "python3 builder/noguides.py; python3 test/danger.py", "real": 0}
+          - {"name": "tasks, reports, updates, impostor", "good": "", "run": "python3 builder/noguides.py; sudo -E python3 test/carapace.py /tmp/p", "real": 0}
+          - {"name": "real Intel, a room's traffic 0", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, a room's traffic 1", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, a room's traffic 2", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, a room's traffic 3", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, a room's traffic 4", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, a room's traffic 5", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, a room's traffic 6", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, a room's traffic 7", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, second wall, a room's traffic 0", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sed -i 's/^u64 second_always; /u64 second_always = 1; /' mantle/walls/second.c; grep -q 'second_always = 1' mantle/walls/second.c || exit 3; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, second wall, a room's traffic 1", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sed -i 's/^u64 second_always; /u64 second_always = 1; /' mantle/walls/second.c; grep -q 'second_always = 1' mantle/walls/second.c || exit 3; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, second wall, a room's traffic 2", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sed -i 's/^u64 second_always; /u64 second_always = 1; /' mantle/walls/second.c; grep -q 'second_always = 1' mantle/walls/second.c || exit 3; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, second wall, a room's traffic 3", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sed -i 's/^u64 second_always; /u64 second_always = 1; /' mantle/walls/second.c; grep -q 'second_always = 1' mantle/walls/second.c || exit 3; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, second wall, a room's traffic 4", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sed -i 's/^u64 second_always; /u64 second_always = 1; /' mantle/walls/second.c; grep -q 'second_always = 1' mantle/walls/second.c || exit 3; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+          - {"name": "real Intel, second wall, a room's traffic 5", "good": "TRAFFIC-REAL 1", "run": "python3 builder/noguides.py; sed -i 's/^u64 second_always; /u64 second_always = 1; /' mantle/walls/second.c; grep -q 'second_always = 1' mantle/walls/second.c || exit 3; sh builder/build.sh out >/dev/null; python3 -u test/rooms/traffic-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics", "real": 1}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc libclang-rt-18-dev bochs bochsbios bochs-term seabios vgabios mtools dosfstools fdisk qemu-system-x86 ovmf busybox-static cpio zstd grub-pc-bin python3-cryptography python3-pil file >/dev/null; sudo chmod 666 /dev/kvm || true
+      - name: the test
+        shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}", REAL: "${{ matrix.real }}" }
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          if [ "$REAL" = 1 ] && ! grep -q vmx /proc/cpuinfo; then echo "TRIED NOTHING: this computer isn't an Intel"; exit 0; fi
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh
+          set -o pipefail; bash -c "$RUN" 2>&1 | tail -c 60000 | tee /tmp/said; r=${PIPESTATUS[0]}
+          IFS='|'; for g in $GOOD; do grep -aqF "$g" /tmp/said || { echo "MISSING: $g"; r=1; }; done; echo "VERDICT $r"; exit $r
+      - if: ${{ always() && contains(matrix.name, 'traffic') }}
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: /tmp/pics/*.png, retention-days: 3, if-no-files-found: ignore }

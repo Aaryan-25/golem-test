@@ -187,6 +187,12 @@ u64 measure_rest(u8 *name, u64 seconds)
     show((u8 *)"  while it waits for a key, the processor rests ");
     show_number(rest_ticks * 100 / t); show((u8 *)"% of the time, and is woken ");
     show_number((stops_for[69] + woke) * ticks_ms * 1000 / t); show_line((u8 *)" times a second");
+    if (second_at) {
+        u64 asked_ = 0; for (u64 i = 0; i < ASK_KINDS; i++) asked_ = asked_ + hatch_asked[i];
+        show((u8 *)"  the second wall stood all the time: "); show_number(asked_);
+        show((u8 *)" questions through its hatch, and ");
+        show_number(second_calls); show_line((u8 *)" times the PC itself wanted something");
+    }
     how_it_ended(); room_end();
     return up;
 }

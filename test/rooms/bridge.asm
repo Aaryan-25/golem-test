@@ -18,6 +18,8 @@ bits 64
 %define AT 104
 %define PLACE 112
 %define MORE 120
+%define LIMIT 128
+%define CALLS 136
 ; IN: the big side goes into the small room. It comes back here behind its own call, when the small room asks for something, or stumbled.
 in_: pushfq
  push rbx
@@ -28,7 +30,7 @@ in_: pushfq
  push r13
  push r14
  push r15
- cli                            ; nothing interrupts on the small side
+ cli                            ; nothing interrupts on the way (on the small side it's allowed again: "back" brings its own flags)
  mov NUM(BIG_RSP),rsp
  lidt NUM(SMALL_LIST)           ; its own list for mishaps
  mov rax,NUM(SMALL_CR0)
@@ -42,6 +44,7 @@ in_: pushfq
 times 128-($-in_) int3
 ; OUT: the small room asks for something. rax = 0 when the answer is there.
 out_: pushfq
+ cli
  push rbx
  push rbp
  push rsi
@@ -60,8 +63,8 @@ big: mov NUM(WHY),rcx
  mov cr4,rax
  mov rax,NUM(BIG_CR0)
  mov cr0,rax
+ mov rsp,NUM(BIG_RSP)           ; (first our own pile, then our own list: the small side says where its pile is, and the firmware's list writes onto the pile it finds)
  lidt NUM(BIG_LIST)
- mov rsp,NUM(BIG_RSP)
 back: xor eax,eax
  pop r15
  pop r14
@@ -102,6 +105,111 @@ s%+i:
 times 336+16*(i+1)-($-in_) int3
 %assign i i+1
 %endrep
+; THE PC WANTS SOMETHING while the small side works (numbers 32 to 255: the firmware's clock, the Wi-Fi ...). The firmware isn't in the small tree. So each such interrupt is carried to it:
+; go to the big tree, onto Golem's own pile, and call the firmware's piece for that number, exactly as the processor would have done it. So its clock goes on, and with it the PC's alarm clock.
+; When it's back: did the small side work longer than LIMIT allows? Then it goes round in circles, and that's a mishap like any other (number 255): out, and the room is over.
+; The processor put where the small side was onto a pile that is only for this (the third one in the page for piles).
+carry_: xchg rax,[rsp]          ; (each little call below leaves its own place here: that tells the number)
+ push rcx
+ push rdx
+ push rbx
+ push rbp
+ push rsi
+ push rdi
+ push r8
+ push r9
+ push r10
+ push r11
+ push r12
+ push r13
+ push r14
+ push r15
+ cld
+ lea rcx,[rel calls_]
+ sub rax,rcx
+ xor edx,edx
+ mov ecx,5
+ div ecx
+ lea ebx,[rax+31]               ; the number
+ mov rbp,rsp
+ mov rax,NUM(BIG_CR3)
+ mov cr3,rax
+ mov rsp,NUM(BIG_RSP)
+ and rsp,-16
+ mov rax,NUM(BIG_CR4)
+ mov cr4,rax
+ mov rax,NUM(BIG_CR0)
+ mov cr0,rax
+ lidt NUM(BIG_LIST)
+ inc qword NUM(CALLS)
+ shl ebx,4                      ; its line in the firmware's list
+ movzx eax,word NUM(BIG_LIST)
+ lea ecx,[rbx+15]
+ cmp ecx,eax
+ ja .none
+ mov r12,NUM(BIG_LIST+2)
+ add r12,rbx
+ mov eax,[r12+4]
+ test ah,0x80
+ jz .none
+ movzx ecx,word [r12]
+ and eax,0xffff0000
+ or eax,ecx
+ mov ecx,[r12+8]
+ shl rcx,32
+ or rax,rcx
+ mov r13,rsp
+ mov edx,ss
+ push rdx
+ push r13
+ pushfq
+ or qword [rsp],0x200
+ mov edx,cs
+ push rdx
+ lea rcx,[rel .done]
+ push rcx
+ jmp rax
+.done: cli
+.none: rdtsc
+ shl rdx,32
+ or rax,rdx
+ cmp rax,NUM(LIMIT)
+ ja .late
+ lidt NUM(SMALL_LIST)
+ mov rax,NUM(SMALL_CR0)
+ mov cr0,rax
+ mov rax,NUM(SMALL_CR4)
+ mov cr4,rax
+ mov rsp,rbp
+ mov rax,NUM(SMALL_CR3)
+ mov cr3,rax
+ pop r15
+ pop r14
+ pop r13
+ pop r12
+ pop r11
+ pop r10
+ pop r9
+ pop r8
+ pop rdi
+ pop rsi
+ pop rbp
+ pop rbx
+ pop rdx
+ pop rcx
+ pop rax
+ iretq
+.late: mov rax,[rbp+15*8]
+ mov NUM(AT),rax
+ xor eax,eax
+ mov NUM(PLACE),rax
+ mov ecx,256+255
+ jmp big
+times 1216-($-in_) int3
+calls_:
+%rep 224
+ call near carry_
+%endrep
 %else
 ; THE TWO ORDERS THAT LOOK FIRST. They lie in the page with the small room's orders, at 1024, and the table of lines that may be written at 2048.
 ; write a line of the notebook: only if the table has a 1 for it
@@ -112,11 +220,21 @@ w_: mov eax,ecx
  jae no_
  bt dword [rel w_ + 1024],eax
  jnc no_
- vmwrite rcx,rdx
+ cmp ecx,0x4002
+ je one_
+ cmp ecx,0x4012
+ je two_
+ cmp ecx,0x4826
+ je three_
+ cmp ecx,0x6800
+ je four_
+ cmp ecx,0x6804
+ je five_
+do_: vmwrite rcx,rdx
  setbe al
  movzx eax,al
  ret
-times 64-($-w_) int3
+times 128-($-w_) int3
 ; change one of the processor's own numbers: only the room's own for quick calls, and "a part is broken: I know"
 n_: lea eax,[rcx+0x3fffff7f]   ; (minus c0000081)
  cmp eax,3
@@ -131,4 +249,31 @@ yes_: mov rax,rdx
  wrmsr
  ret
 no_: ud2
+; three lines of the notebook of which only a part may be changed. What the rest must be, Golem's side wrote behind these orders (at 512 and 520).
+; 4002, what stops the room: only "tell me when it can listen" (4) and "after one step" (8000000). Never whether the wall stands, or whether ports are watched.
+one_: mov eax,edx
+ xor eax,[rel w_ + 512]
+ and eax,0xf7fffffb
+ jnz no_
+ jmp do_
+; 4012, how to go in: only "64 bits or not" (512)
+two_: mov eax,edx
+ xor eax,[rel w_ + 520]
+ and eax,0xfffffdff
+ jnz no_
+ jmp do_
+; 4826, whether the room rests: only 0 and 1. (With 3 it would wait for another processor to call, for ever)
+three_: cmp rdx,1
+ ja no_
+ jmp do_
+; 6800, its first main switches: never "do without the fast store" (60000000): the processor would leave that on for us
+four_: test edx,0x60000000
+ jnz no_
+ jmp do_
+; 6804, its other main switches: those that Golem keeps (which ones: at 528) must be as they are (at 536)
+five_: mov rax,rdx
+ and rax,[rel w_ + 528]
+ cmp rax,[rel w_ + 536]
+ jne no_
+ jmp do_
 %endif

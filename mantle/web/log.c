@@ -105,6 +105,13 @@ u64 log_name_good(u8 *n)
     while (i < 25 && (is_number(n[i]) || n[i] == '-' || n[i] == '_')) i++;
     return i > 9 && i < 25 && !n[i];
 }
+// log_places: which file it is, and how many were filled, is only for the big side of the second wall to say. 0 = remember it, 1
+// = put it back (mantle/walls/second.c, second_places).
+u8 log_kept[48];
+void log_places(u64 back)
+{
+    u8 *p = (u8 *)extra(L_FILES); if (back) copy(p, log_kept, 48); else copy(log_kept, p, 48);
+}
 // log_writes: the log goes to its file. That file only ever gets longer.
 void log_writes()
 {

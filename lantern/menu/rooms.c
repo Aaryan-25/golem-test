@@ -10,9 +10,9 @@
 //   NEW ROOM      choose the system, then what it may do, then it starts
 // A word that could do nothing now isn't there: GO ON without any room that can go on, SAVES without a room.
 //
-// Each room has a menu of its own: GO ON or START, THROW AWAY, PERMISSIONS, DELETE. And one for its permissions: Enter on such a
-// word turns it round, in the room's file (mantle/walls/rights.c). Only one room can wait. If you choose another, a small menu
-// asks first: save the one that waits, or throw it away?
+// Each room has a menu of its own: GO ON or START, THROW AWAY, PERMISSIONS, RENAME, DELETE. And one for its permissions: Enter on
+// such a word turns it round, in the room's file (mantle/walls/rights.c). Only one room can wait. If you choose another, a small
+// menu asks first: save the one that waits, or throw it away?
 // What the words do:
 //   @may 0 NAME     turn number 0 round (see right_name)      @may 9 NAME   the next step of memory      @may < NAME   of the disk's size
 //   @drop NAME      delete the room: its settings and its last moment, after a yes          @new DISK     make a room that starts from this disk
@@ -102,9 +102,9 @@ u64 rooms_disks(u8 *folder_, u64 n)
 // The things a room may do, by number: how the file calls them, the word in the menu, and what it says under it. (0 to 9 stand in
 // SETTINGS too, lantern/sets/more.c; that page only knows numbers of one digit.)
 // (Each number belongs to one right only: the menu, SETTINGS and the word @may all go by it. 13 and 14 were made on the same
-// night by two helpers, both as 13. 15 is kept for the second wall, which is on another branch still: right_there says no)
+// night by two helpers, both as 13.)
 enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHT_BIG = 13, RIGHT_UEFI = 14,
-    RIGHT_REAL = 16, RIGHTS_ALL = 17 };
+    RIGHT_SECOND = 15, RIGHT_REAL = 16, RIGHTS_ALL = 17 };
 // right_name: what the file calls this right.   right_word: the word in the menu.   right_says: what stands under it.
 u8 *right_name(u64 i)
 {
@@ -118,6 +118,7 @@ u8 *right_name(u64 i)
     if (i == 8) return (u8 *)"hide the power saving";
     if (i == RIGHT_SHARED) return (u8 *)"shared";
     if (i == RIGHT_SHAPE) return (u8 *)"true shape";
+    if (i == RIGHT_SECOND) return (u8 *)"second wall";
     if (i == RIGHT_REAL) return (u8 *)"real sound";
     if (i == RIGHT_BIG) return (u8 *)"big picture";
     if (i == RIGHT_MEMORY) return (u8 *)"memory";
@@ -138,6 +139,7 @@ u8 *right_word(u64 i)
     if (i == 8) return (u8 *)"PLAIN CPU";
     if (i == RIGHT_SHARED) return (u8 *)"SHARING";
     if (i == RIGHT_SHAPE) return (u8 *)"TRUE SHAPE";
+    if (i == RIGHT_SECOND) return (u8 *)"SECOND WALL";
     if (i == RIGHT_REAL) return (u8 *)"REAL SOUND";
     if (i == RIGHT_BIG) return (u8 *)"BIG PICTURE";
     if (i == RIGHT_MEMORY) return (u8 *)"MEMORY";
@@ -182,6 +184,10 @@ u8 *right_says(u64 i, u64 is)
         if (is) return (u8 *)"its picture keeps its shape, with black at the sides";
         return (u8 *)"its picture fills the whole screen";
     }
+    if (i == RIGHT_SECOND) {
+        if (is) return (u8 *)"Mantle sits in a small room itself while it answers this one. Being tried: it isn't ready for a virus. From its next start on";
+        return (u8 *)"Mantle can reach everything in the PC while it answers this room, as always. Enter: put it in a small room too";
+    }
     if (i == RIGHT_REAL) {
         if (is) return (u8 *)"it has a sound card, but no microphone: it can't hear you. From its next start on";
         return (u8 *)"it has no sound card. Enter: give it one, from its next start on";
@@ -210,6 +216,7 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
+    if (i == RIGHT_SECOND) return next_is(MA_SECOND) == 1;
     if (i == RIGHT_REAL) return next_is(MA_REAL) == 1;
     if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
     if (i == RIGHT_UEFI) return next_is(MA_UEFI) == 1;
@@ -245,7 +252,6 @@ u64 right_there(u64 i)
 {
     if (i == RIGHT_SIZE) return rooms_no_disk();
     if (i == RIGHT_UEFI) return rooms_firm();
-    if (i == 15) return 0;
     return 1;
 }
 // right_at: which right stands at place k? They stand on two pages, or the words would be too small to read: PERMISSIONS has what
@@ -349,6 +355,8 @@ void rooms_one(u8 *name)
             (u8 *)"its last moment goes, as if you pulled its plug. The next time it starts from its disk");
         rooms_word((u8 *)"PERMISSIONS", none, (u8 *)">MAY ", name, (u8 *)"what it may do, and how much memory it gets");
     }
+    if (can && !locked) rooms_word((u8 *)"RENAME", none, (u8 *)"?mantle room name ", name,
+        (u8 *)"type the new name behind it. Its saves come along. The file of its disk keeps its name");
     rooms_word((u8 *)"DELETE", none, (u8 *)"@drop ", name,
         (u8 *)"the room is gone: what it may do, and its last moment. The file of its disk, and what you saved with F5, stay");
     if (can && !locked) { rooms_may(name, last, when); rooms_first(name); }

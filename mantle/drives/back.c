@@ -244,7 +244,7 @@ void disk_new_mark(u8 *disk)
 // disk_goes_back: the room stops for good. If its disk stays, what it wrote goes into it now.
 void disk_goes_back()
 {
-    back_lost = 0;
+    back_lost = 0; if (spoiled) return;                    // (Mantle was caught at the second wall: nothing of it is kept)
     u64 d = DRIVE_DISK; if (!room_note || !get64(room_note + NOTE_EXTRA) || !may_stays() || !drive_(d, D_AT)) return;
     // (those two have no file)
     u8 *disk = drive_name(d); if (!disk[0] || same(disk, (u8 *)"linux") || same(disk, (u8 *)"golem")) return;

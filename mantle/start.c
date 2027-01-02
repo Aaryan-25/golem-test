@@ -110,6 +110,7 @@ u64 room_test()
 // efi_main: Mantle begins here. Golem opens it with a line on the desk; it does that one thing, and leaves its answer there.
 u64 efi_main(u64 handle, u64 table)
 {
+    if (small_side) small_begins();  // (this is the small room of the second wall: it never comes back from there)
     self = handle; system_table = table; boot = get64(table + 96); runtime = get64(table + 88); screen_join();
     if (!files_start()) return 1;
     desk = (u8 *)get64(me + 56); if (get32(me + 48) < 8192 || !desk || !same_bytes(desk, (u8 *)"NEEDLE-1", 8)) return 1;
@@ -145,15 +146,17 @@ u64 efi_main(u64 handle, u64 table)
     // (Golem says "pulled" when the pendrive is out and a room waits: save it, show nothing, and close)
     if (same(words, (u8 *)"pulled")) room_words = (u8 *)"keep";
     u64 by_name = room_words && (room_words == words || same(room_words, (u8 *)"go") || starts(room_words, (u8 *)"go ")
-        || starts(room_words, (u8 *)"throw ") || same(room_words, (u8 *)"keep") || starts(room_words, (u8 *)"give "));
+        || starts(room_words, (u8 *)"throw ") || starts(room_words, (u8 *)"name ") || same(room_words, (u8 *)"keep")
+        || starts(room_words, (u8 *)"give "));
     if (by_name) {
         said = (u8 *)pages_for(SAID_ROOM + 8);
-        if (said && orders_start() && quiet_look()) {
+        // (another name for a room only touches files: that needs no Intel)
+        if (said && orders_start() && (starts(room_words, (u8 *)"name ") || quiet_look())) {
             play = plays; u64 w = get64((u64)desk + DESK_WAITING);
             if (room_words == words) w = go_room(w, words + 6); else go_words(w, room_words, &w);
             play = 0; put64((u64)desk + DESK_WAITING, w);
             // (it waits: Lantern comes over its picture. The words that only answer something stay where they were typed)
-            if (w && room_words[0] != 'k' && room_words[0] != 'g') wants = 4;
+            if (w && room_words[0] != 'k' && room_words[0] != 'g' && room_words[0] != 'n') wants = 4;
             if (w && starts(room_words, (u8 *)"go")) wants = 4;
         }
     }

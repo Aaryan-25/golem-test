@@ -40,6 +40,7 @@ set -e
 L=$(realpath "${2:-/dev/null}"); export L; here=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cp "$here/boot.asm" "$here/fake.c" "$here/heavy.c" "$here/drives.c" "$here/world.c" "$here/heard.c" "$here/realkeys.c" /usr/share/seabios/bios.bin "$W"; PIC=${PIC:+$(realpath -m "$PIC")}; cd "$W"; echo c > go.rc
 python3 "$here/../../builder/pack.py" "$here/../.." mantle.c mantle_all.c tree
 [ -n "$EARLY" ] && sed -i "s/said\[said_size\] = (u8)letter;/& { static u64 early; if (said_size == 800 \&\& !early) { early = 1; for (u64 i = 0; i < $EARLY; i++) far_key(72); } }/; s/^void serial_say(u64 letter)$/void far_key(u64 n);\n&/" mantle_all.c
+[ -n "$SECOND" ] && sed -i "s/^u64 second_always; /u64 second_always = 1; /" mantle_all.c      # (SECOND=1: every room gets the second wall)
 sed -i "s/^u64 fresh_as;/u64 fresh_as = ${FAULTS:-2};/" mantle_all.c      # FAULTS=1, 5: as a processor with the two faults of mantle/keeping/fresh.c (5: without its own order for it). Otherwise as the Dell
 [ -n "$LIVE" ] && sed -i 's/said\[said_size\] = (u8)letter;/& live(letter);/' mantle_all.c
 [ -n "$PORTS" ] && sed -i 's/^u64 port_in(u64 port, u64 bytes)$/u64 port_many[65536]; u64 port_in(u64 port, u64 bytes) { port_many[port \& 65535]++; u64 port_in_(u64 port, u64 bytes); return port_in_(port, bytes); }\nu64 port_in_(u64 port, u64 bytes)/; s/^    how_it_ended(); show((u8 \*)"        after ");/    for (u64 k = 0; k < 12; k++) { u64 m = 0; for (u64 i = 0; i < 65536; i++) if (port_many[i] > port_many[m]) m = i; show((u8 *)" port "); show_hex(m, 4); show((u8 *)" x "); show_number(port_many[m]); port_many[m] = 0; } show((u8 *)"\\n");\n&/' mantle_all.c
@@ -74,6 +75,7 @@ for i in range(n):
     v,a,r,f=struct.unpack_from('<IIII',p,h+24+os_+i*40+8)
     if p[h+24+os_+i*40:][:8].rstrip(b'\0') in (b'.pdata',b'.xdata',b'.reloc'): continue      # (nobody here reads those, and they lie behind all the empty places)
     m[a:a+min(r,v)]=p[f:f+min(r,v)]
+k=struct.unpack_from('<I',p,h+84)[0]; m[:k]=p[:k]      # (the head of the program: mantle/walls/second.c reads there what its parts are)
 print('image',hex(base),size,'of it not empty',len(m.rstrip(b'\0'))); m=m.rstrip(b'\0'); assert len(m)<0xf0000      # (it lies in the first MB of the pretend disk; boot.asm)
 m+=bytes(-len(m)%512)
 subprocess.check_call(['nasm','-f','bin','-DENTRY=%d'%(base+e),'-DSECS=%d'%(len(m)//512),'boot.asm','-o','boot.bin'])

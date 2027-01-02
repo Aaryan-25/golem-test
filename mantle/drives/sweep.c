@@ -89,7 +89,9 @@ u64 big_put_away(u64 d, u64 b)
         i++;
         while (i < 16 && bits >> i & 1 && ((new_ && !get32(big_piece(d, first + i)))
             || (!new_ && get32(big_piece(d, first + i)) == place_ + i - from))) i++;
-        u64 n = i - from; if (!big_changed(d, (place_ - 1) * PAGE, (u8 *)big_box_at(d, b) + from * PAGE, n * PAGE, 1)) return 0;
+        // (each page of the disk has one place in that file at most. More is a list that somebody spoiled)
+        u64 n = i - from; if (new_ && place_ - 1 + n > disk_pages(drive_(d, D_SIZE))) return 0;
+        if (!big_changed(d, (place_ - 1) * PAGE, (u8 *)big_box_at(d, b) + from * PAGE, n * PAGE, 1)) return 0;
         for (u64 k = 0; k < n; k++) {
             put32(big_piece(d, first + from + k), place_ + k);
             bits = bits & (0xffff ^ (u64)1 << (from + k));

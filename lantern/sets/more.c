@@ -120,7 +120,7 @@ void sets_room(u8 *name)
         if (i == RIGHT_MEMORY) add(sets, (u8 *)"64-MB 128-MB 256-MB 512-MB 1024-MB | 64-MB | ");
         else if (i == RIGHT_SIZE) add(sets, (u8 *)"2-GB 4-GB 8-GB 16-GB 32-GB 64-GB | 8-GB | ");
         else add(sets, (u8 *)"no yes | no | ");
-        // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =, 14 is >, 16 is @)
+        // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =, 14 is >, 15 is ?, 16 is @)
         u8 one[2]; one[0] = (u8)('0' + i); one[1] = 0;
         add(sets, none); add(sets, (u8 *)" | "); add(sets, one); add(sets, (u8 *)" ");
         add(sets, name); add(sets, (u8 *)"\n");

@@ -78,17 +78,27 @@ void rounds_go(u64 most, u64 from)
         else if (t - looked_ > ticks_ms * 20) { looked_ = t; if (key_looks() == ESC) ended = E_YOU; }
     }
 }
+// (further down: mantle/walls/second.c)
+u64 second_start(); void second_stop(); void second_hangs(); void second_says();
+void second_goes(u64 job, u64 most, u64 from);
 // room_run: let it run, at most so many thousandths of a second (0 = no end). Esc stops it.
 // (hatch_test: only for tests: the rounds ask through the hatch, but without a small room: mantle/walls/hatch.c)
 void room_run(u64 most)
 {
-    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks(); big_clean(); tune_opens();
+    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks(); u64 looked = from; big_clean();
+    tune_opens();
     order(DO_BIG_OUT, my_big, kinds_big, 0);
     while (1) {
-        small_side = hatch_test; rounds_go(most, from); small_side = 0;
+        // (with the second wall: the same rounds, in the small room)
+        if (second_at) second_goes(1, most, from); else { small_side = hatch_test; rounds_go(most, from); small_side = 0; }
         // (the room wants to restart, or fell over its own mistakes: a real PC restarts then)
-        if ((ended != E_AGAIN && ended != E_CRASHED) || !bios_again()) break;
-        ended = E_NONE;
+        if (ended != E_AGAIN && ended != E_CRASHED) break;
+        second_hangs(); if (ended == E_WALL || !bios_again()) break;
+        ended = E_NONE; second_fresh = 1;
+        // (a room that restarts again and again within thousandths of a second: the rounds never get as far as your keys, or the
+        // time. So both are looked at here too)
+        u64 t = ticks(); if (most && t - from > most * ticks_ms) { ended = E_HUNG; break; }
+        if (with_screen && t - looked > ticks_ms * 33) { looked = t; if (screen_keys()) { ended = E_YOU; break; } }
     }
     // (E_HUNG: only the time was over, and mostly it goes on at once)
     order(DO_BIG_IN, my_big, kinds_big, 0); if (ended != E_HUNG) { speaker_stops(); tune_stops(); }
@@ -128,8 +138,10 @@ u64 room_lives;                                            // 1 = a room began, 
 // room_make: a new room: so much memory, and a small program at place 1000 (hex).   room_end: throw it away.
 u64 room_make(u64 size, u8 *program_, u64 n)
 {
-    refused = 0; refused_at = 0; ports_refused = 0; said_size = 0; cr4_was = 0; engine_on = 0; with_screen = 0; pages_taken = 0;
-    if (!note_new() || !extra_take() || !may_put() || !memory_take(size) || !wall_start() || !engine_start()) return 0;
+    spoiled = 0; refused = 0; refused_at = 0; ports_refused = 0; said_size = 0; cr4_was = 0;
+    engine_on = 0; with_screen = 0; pages_taken = 0;
+    if (!note_new() || !extra_take() || !may_put() || !memory_take(size) || !wall_start() || !engine_start()
+        || !second_start()) return 0;
     copy((u8 *)room_at + PAGE, program_, n);
     put16(boxes + 1024, 0x37f); put32(boxes + 1024 + 24, 0x1f80);      // the big boxes, as they are in a PC just switched on
     numbers_start(); write_golem(); write_room(PAGE); write_switches(); chips_go_on(); plugs_start();
@@ -140,7 +152,7 @@ u64 room_make(u64 size, u8 *program_, u64 n)
 u64 room_wake()
 {
     cr4_was = 0; engine_on = 0; pages_taken = 0;
-    if (!wall_start() || !engine_start()) return 0;
+    if (spoiled || !wall_start() || !engine_start() || !second_start()) return 0;
     write_golem(); write_room(PAGE); write_switches(); note_to_book(); chips_go_on(); plugs_wake();
     put64(room_note + NOTE_KEPT, 0); room_lives = 1; heard_room((u8 *)"went on with"); return 1;
 }
@@ -149,9 +161,9 @@ void room_pause()
 {
     speaker_stops(); tune_stops(); picture_close();
     if (engine_on) {
-        book_to_note(); chips_stop(); heard_room((u8 *)"stopped");
+        second_hangs(); book_to_note(); chips_stop(); heard_room((u8 *)"stopped");
     }
-    engine_stop(); wall_stop(); door_stops();
+    second_stop(); engine_stop(); wall_stop(); door_stops();
     if (room_note) shared_back();
 }
 void disk_goes_back();                                     // further down: mantle/drives/back.c
@@ -159,10 +171,10 @@ void room_end()
 {
     speaker_stops(); tune_stops(); picture_close();
     if (engine_on) {
-        fresh_edge(); watch_golem(); fast_golem();
+        second_hangs(); fresh_edge(); watch_golem(); fast_golem();
     }
     if (room_lives) heard_room((u8 *)"ended");
-    room_lives = 0; engine_stop(); wall_stop(); door_stops(); may_farewell(); disk_goes_back(); memory_wipe();
+    room_lives = 0; second_stop(); engine_stop(); wall_stop(); door_stops(); may_farewell(); disk_goes_back(); memory_wipe();
     note_wipe();
 }
 
@@ -177,9 +189,11 @@ void how_it_ended()
     if (ended == E_REFUSED) show((u8 *)"the processor refused it");
     if (ended == E_UNKNOWN) show((u8 *)"it wanted something Mantle doesn't know yet");
     if (ended == E_AGAIN) show((u8 *)"it wanted to restart");
+    if (ended == E_WALL) show((u8 *)"Mantle was stopped at the second wall");
     if (ended == E_BROKEN) show((u8 *)"THE PROCESSOR SAYS THAT A PART OF THIS PC IS BROKEN. It isn't the room's fault");
     show((u8 *)"; reason "); show_number(ended_why & 0xffff); show((u8 *)", stopped and answered ");
     show_number(rounds); show_line((u8 *)" times)");
+    if (ended == E_WALL) { show((u8 *)"        "); second_says(); }
     if (ended == E_BROKEN && broken_row < 99) {
         show((u8 *)"        (which part: row "); show_number(broken_row);
         show((u8 *)" of its notes says "); show_hex(broken_says, 16); show((u8 *)")\n");

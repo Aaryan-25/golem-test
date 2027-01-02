@@ -1,6 +1,7 @@
 // mantle/keeping/load.c: saves: bringing a room back
 // (It belongs to mantle/keeping/note.c, which says what all of it is about.)
 
+void log_loaded();                                         // further down: mantle/web/log.c
 u64 cd_floppy();                                           // further down: mantle/bios/disks.c
 void cd_news();                                            // further down: mantle/drives/given.c
 u64 was_from(u8 *disk, u64 mark, u64 now); u64 was_back(u8 *disk, u64 from);      // further down: mantle/drives/was.c
@@ -98,7 +99,7 @@ u64 load_from(u8 *path)
     source_close();
     // (the pendrive was pulled out in the middle, or there's no memory: then there's no room any more)
     if (good_) {
-        may_put();
+        may_put(); log_loaded();
         if (cd_gone) cd_news();
         if (source_last && !before) source_keeps();
     } else {

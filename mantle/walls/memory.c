@@ -21,6 +21,18 @@ u64 page_new()
     fill((u8 *)p, 0, PAGE); pages_taken[pages_count] = p; pages_count++; return p;
 }
 
+// pages_for: whole clean pages for so many bytes, beside each other. 0 = there aren't any.   pages_give: wipe them, and give them
+// back.
+u64 pages_for(u64 n)
+{
+    u64 p = 0; n = (n + PAGE - 1) / PAGE; if (!n || ask(boot, 40, 0, 2, n, (u64)&p, 0, 0)) return 0;
+    fill((u8 *)p, 0, n * PAGE); return p;
+}
+void pages_give(u64 p, u64 n)
+{
+    n = (n + PAGE - 1) / PAGE; if (p) { fill((u8 *)p, 0, n * PAGE); ask(boot, 48, p, n, 0, 0, 0, 0); }
+}
+
 u64 room_at, room_size;                                    // where the room's memory really is, and how big
 u64 wall_top, rubbish;                                     // the first table of the tree, and the page of rubbish
 // (ordinary: memory the processor may keep in its fast store (48), whatever the room's own trees of pages say about it (64).
@@ -247,6 +259,7 @@ u64 refused; u64 refused_at;                               // how many times the
 // there's no memory left.
 u64 outside(u64 place_, u64 how)
 {
+    if (small_side) return hatch(ASK_OUTSIDE, place_, how, 0);
     refused++; refused_at = place_; if (how & 4) return 0;
     u64 l = wall_line(place_);
     if (!l) return 0;

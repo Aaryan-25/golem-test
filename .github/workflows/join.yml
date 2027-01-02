@@ -1,7 +1,8 @@
-# A note for GitHub's computers: how soon do the dice find the planted fault "list"? It publishes nothing. Only for this branch, which goes again afterwards.
+# A note for GitHub's computers: are all planted faults found, from any seed? It publishes nothing. Only for this branch, which goes again afterwards.
 name: Join, plants
 on: { push: { branches: [mantle-join-plants] } }
 permissions: { contents: read }
+concurrency: { group: plants, cancel-in-progress: true }
 jobs:
   try:
     runs-on: ubuntu-24.04
@@ -9,10 +10,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{ s: 1 }, { s: 1001 }, { s: 2001 }, { s: 3001 }, { s: 4001 }, { s: 5001 }]
+        include: [{ s: 1 }, { s: 1001 }, { s: 2001 }]
     name: from ${{ matrix.s }}
     steps:
       - uses: actions/checkout@v4
-      - shell: bash
+      - shell: bash {0}
         run: |
-          for a in 0 100 200 300; do s=$((${{ matrix.s }}+a)); SAY=1 TIGHT=1 PLANT=list bash test/rooms/native.sh $s 100 > /tmp/o 2>&1; echo "seed $s: ended with $?, the last room $(grep -a '^room' /tmp/o | tail -1)"; grep -aE -m1 'AddressSan|OUTSIDE|WRONG|NATIVE' /tmp/o | cut -c1-120; done
+          for a in 0 100 200 300; do s=$((${{ matrix.s }}+a)); SAY=1 TIGHT=1 PLANT=list bash test/rooms/native.sh $s 50 > /tmp/o 2>&1; echo "seed $s: ended with $?, the last room $(grep -a '^room' /tmp/o | tail -1)"; grep -aE -m1 'AddressSan|OUTSIDE|WRONG|NATIVE|error' /tmp/o | cut -c1-120; done

@@ -77,8 +77,8 @@ u64 set_change(u64 i, u64 up)
 }
 
 // ---- The page WI-FI (lantern/pages/air.c), and what is only to read
-// set_row gets line i of page p: its name, its value, what it's for, and what Enter does. Only the pages WI-FI (p = 3) and
-// BLUETOOTH (p = 4) are made this way, because its lines come and go.
+// set_row gets line i of page p: its name, its value, what it's for, and what Enter does. Only the pages WI-FI (p = 3),
+// BLUETOOTH (4) and the one with the saves (5) are made this way, because its lines come and go.
 u8 set_name[100]; u8 set_value[200]; u8 *set_says; u8 *set_does;
 // row_put: fill in the line that is asked for: name, value, explanation, and what Enter does.
 void row_put(u8 *name, u8 *value, u8 *says, u8 *does)
@@ -120,8 +120,14 @@ void set_about(u64 i)
     if (i == 9) add_date(t);
     if (i == 20) add(t, (u8 *)"off, and locked");
 }
-u64 air_row(u64 i); u64 blue_row(u64 i);  // further down: lantern/pages/air.c and blue.c: the pages WI-FI and BLUETOOTH
-// set_row: row i of a page that has its rows from somewhere else: today the pages WI-FI (3) and BLUETOOTH (4).
-u64 set_row(u64 p, u64 i) { if (p == 3) return air_row(i); if (p == 4) return blue_row(i); return 0; }
+u64 air_row(u64 i); u64 blue_row(u64 i); u64 saves_row(u64 i);      // further down: lantern/pages/air.c, blue.c and saves.c
+// set_row: row i of a page that has its rows from somewhere else: the pages WI-FI (3), BLUETOOTH (4) and SAVED WITH F5 (5).
+u64 set_row(u64 p, u64 i)
+{
+    if (p == 3) return air_row(i);
+    if (p == 4) return blue_row(i);
+    if (p == 5) return saves_row(i);
+    return 0;
+}
 // set_count: how many lines that page has.
 u64 set_count(u64 p) { u64 n = 0; while (set_row(p, n)) n++; return n; }

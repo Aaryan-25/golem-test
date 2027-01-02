@@ -152,6 +152,7 @@ u64 outside_one_step() { if (!may(N_STOPS, 27)) return 0; note_(0x4002, noted(0x
 // outside_over: the pages that were lent for a moment are taken away again. What the room wrote onto them is thrown away.
 void outside_over()
 {
+    if (small_side) { hatch(ASK_STEPPED, 0, 0, 0); return; }
     note_(0x4002, noted(0x4002) & 0xf7ffffff); fill((u8 *)rubbish, 255, PAGE);
     while (outside_count) {
         outside_count--; put64(outside_lines[outside_count], 0);

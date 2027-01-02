@@ -79,6 +79,7 @@ enum { VERSION = 65 };
 #include "lantern/desk.c"          // what Golem and Lantern share
 #include "lantern/pages/air.c"            // the page WI-FI
 #include "lantern/pages/blue.c"           // the page BLUETOOTH
+#include "lantern/pages/saves.c"          // the page SAVED WITH F5
 #include "lantern/sets/board.c"           // the page SETTINGS, as a game menu
 #include "lantern/start/words.c"          // every text on the screen, and when it's written
 #include "lantern/start/clock.c"          // the stopwatch, and waiting for the next picture or a key

@@ -40,7 +40,7 @@ u64 lantern_says(u64 wants)
     give((u8 *)new_x); give((u8 *)new_y); give(new_word); give(new_deep); give(pool); give(tips);
     give((u8 *)spider_x); give((u8 *)spider_y); give(grid); give((u8 *)row_left);
     give((u8 *)row_right); give(menu_text); give(peek); give((u8 *)to_pixels);
-    give((u8 *)watch);
+    give((u8 *)watch); give(saved_all);
     if (busy_timer) ask(boot, 112, busy_timer, 0, 0, 0, 0, 0);
     if (key_timer) ask(boot, 112, key_timer, 0, 0, 0, 0, 0);
     rest_end();

@@ -30,6 +30,8 @@ static void put8x(u64 at,u8 v){*(u8*)at=v;}
 // the slow pendrive: each byte that is read costs a ten thousandth of a thousandth of a second
 static u64 (*fast_)(A); static u64 readslow(A){u64 r=fast_(a,b,c,d,e,f,g,h,i,j);clock_+=get64(b)*ticks_ms/10000;return r;}
 static u64 openslow(A){u64 r=fopen_(a,b,c,d,e,f,g,h,i,j);if(!r){u64*x=(u64*)get64(b);if(x[4]!=(u64)readslow){fast_=(void*)x[4];x[4]=(u64)readslow;}}return r;}
+// the order itself, in 32 bits with pages: "fetch 1 or 2 bytes from the port" (many: again and again). It lies at 20000, and that page is there. (Mantle reads it since 2 January 2027, and believes nothing that the processor writes about it: mantle/chips/row.c)
+static void order_at(u64 m,int many,int bytes){u8*c=(u8*)m+0x20000;int n=0;if(many)c[n++]=0xf3;if(bytes==2)c[n++]=0x66;c[n++]=0x6c+(bytes==2);put32(m+0x10000,0x12007);put32(m+0x12000+0x20*4,0x20007);nb[R_RIP]=0x20000;nb[0x6808]=0;nb[ORDER_LENGTH]=n;nb[HALF_TOLD]=0;}
 int main(int n,char**v){
  for(int i=0;i<64;i++)B[i]=(u64)yes_;B[5]=(u64)pages;B[6]=(u64)pfree;B[8]=(u64)pool;B[9]=(u64)pfree;B[31]=(u64)stall_;B[40]=(u64)find_;G[2]=(u64)blt_;G[3]=(u64)G_mode;G_mode[1]=(u64)G_about;put32((u64)G_about+4,1366);put32((u64)G_about+8,768);B[19]=(u64)no_;
  C[1]=(u64)out_;for(int i=2;i<9;i++)C[i]=(u64)yes_;C[9]=(u64)M;K[1]=(u64)no_;R[3]=(u64)when_;T[8]=(u64)C;T[6]=(u64)K;T[12]=(u64)B;T[11]=(u64)R;RT[1]=(u64)fopen_;root=(u64)RT;
@@ -48,7 +50,7 @@ int main(int n,char**v){
   room_size=(u64)2<<30; u8*big=mmap(0,room_size,3,MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE,-1,0); if(big==MAP_FAILED){puts("no memory");return 2;} ram_many=1;ram_at[0]=room_at=(u64)big;ram_from[0]=0;room_first=room_size;
   u8*last=big+room_size-1; last[0]=0x11; nb[R_CR0]=0x80000031;nb[0x2806]=0;nb[R_CR3]=0x10000;nb[R_CR4]=0;nb[0x440e]=1<<7;nb[R_FLAGS]=2;nb[0x4816]=0xc09b;nb[0x4800]=0xffffffff;nb[0x4814]=0xc093;nb[0x6806]=0;put64(boxes+8,1);put64(boxes+56,0x400000);
   ide_out(0x1f6,0xe0,1);ide_out(0x1f2,1,1);ide_out(0x1f3,3,1);ide_out(0x1f4,0,1);ide_out(0x1f5,0,1);ide_out(0x1f7,0x20,1);
-  u64 went=many_bytes(0x1f0,1,1<<3|1<<4); u64 next=ide_in(0x1f0,2)&255; printf("the order: %s; the room's last byte is %02x (it was 11); the disk's next byte is %02x (a0 is the first)\n",went?"over, or the room was told":"no such memory",last[0],(int)next);
+  order_at(room_at,0,1); u64 went=many_bytes(0x1f0,1,1<<3|1<<4); u64 next=ide_in(0x1f0,2)&255; printf("the order: %s; the room's last byte is %02x (it was 11); the disk's next byte is %02x (a0 is the first)\n",went?"over, or the room was told":"no such memory",last[0],(int)next);
   // the same with pages for the last piece: the decoder must find every byte there
   put32((u64)big+0x10000+511*4,0x11007); put32((u64)big+0x11000+1023*4,0x7ffff007); u64 lost=0; for(u64 i=0;i<4096;i++)if(decode_find(0x7ffff000+i,0)==not_there())lost++; printf("bytes of the room's last page that count as not there: %d\n",(int)lost);
   return last[0]!=0x11||next!=0xa0||lost; }
@@ -58,7 +60,7 @@ int main(int n,char**v){
   for(int many=0;many<2;many++)for(int k=0;k<8;k++){ u64 user=k<4; u64 page=0x400000+k%4*0x1000; u8*to=(u8*)room_at+0x30000+k%4*0x1000; to[0]=0x11;
    nb[R_CR0]=0x80010031;nb[0x2806]=0;nb[R_CR3]=0x10000;nb[R_CR4]=0;nb[0x440e]=1<<7;nb[R_FLAGS]=2|3<<12;nb[0x4818]=user?0xc0f3:0xc093;nb[0x4816]=user?0xc0fb:0xc09b;nb[0x4800]=0xffffffff;nb[0x4814]=0xc093;nb[0x6806]=0;nb[PUT_IN]=0;put64(boxes+8,4);put64(boxes+56,page);put64(boxes+128,0);
    ide_out(0x1f6,0xe0,1);ide_out(0x1f2,1,1);ide_out(0x1f3,3,1);ide_out(0x1f4,0,1);ide_out(0x1f5,0,1);ide_out(0x1f7,0x20,1);
-   u64 may=k==2||k==4||k==6; many_bytes(0x1f0,2,1|1<<3|1<<4|many<<5); u64 wrote=to[0]==0xa0; u64 told=(nb[PUT_IN]&0xffffffff)==0x80000b0e&&get64(boxes+128)==page&&nb[0x4018]==(k%4!=3)+2+user*4;
+   u64 may=k==2||k==4||k==6; order_at(room_at,many,2); many_bytes(0x1f0,2,1|1<<3|1<<4|many<<5); u64 wrote=to[0]==0xa0; u64 told=(nb[PUT_IN]&0xffffffff)==0x80000b0e&&get64(boxes+128)==page&&nb[0x4018]==(k%4!=3)+2+user*4;
    if(wrote!=may||(!may&&!told)){bad=1;printf("%s, %s: %s\n",user?"an ordinary program":"the system",k%4==0?"the system's page":k%4==1?"a page only for reading":k%4==2?"an ordinary page":"a page that isn't there",wrote?"WRITTEN":told?"refused":"not told why");} }
   puts(bad?"the room's own walls don't hold":"the room's own walls hold"); return bad; }
  if(w==6){ // 1 MB, and every third piece written on. One child for each step

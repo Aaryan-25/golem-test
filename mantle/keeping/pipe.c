@@ -10,11 +10,15 @@ u8 save_path_[120];
 // (on whichever part it is; a new one on the second, if there is one: mantle/drives/disk.c)
 // save_path: the whole name of a save, wherever it lies.
 u8 *save_path(u8 *name) { return path_both(save_path_, (u8 *)"saves", name); }
+// (A save takes longer than the 5 seconds that Golem waits for an answer if the pendrive is pulled out just now. So every piece
+// that goes through the pipe listens too: hurry_heard, mantle/view/screen.c.)
+u64 hurry_heard();
 // pipe_empty: write what's in the box onto the pendrive.
 void pipe_empty()
 {
     u8 n[8]; put64((u64)n, pipe_have); if (!pipe_have) return;
-    alarm_clock(60);  // (a big room takes minutes on a slow pendrive. Each piece that goes through says: we're still alive)
+    // (a big room takes minutes on a slow pendrive. Each piece that goes through says: we're still alive)
+    hurry_heard(); alarm_clock(60);
     if (!pipe_bad && (ask(pipe_file, 40, pipe_file, (u64)n, (u64)pipe_box, 0, 0, 0) || get64((u64)n) != pipe_have)) pipe_bad = 1;
     pipe_mark = marks_on(pipe_mark, pipe_box, pipe_have); pipe_all = pipe_all + pipe_have; pipe_have = 0;
 }
@@ -52,7 +56,7 @@ u64 pipe_get(u8 *to, u64 n)
     while (n) {
         if (pipe_at == pipe_have) {
             if (!pipe_file) return 0;
-            alarm_clock(60); u8 s[8]; put64((u64)s, PIPE_ROOM);
+            alarm_clock(60); hurry_heard(); u8 s[8]; put64((u64)s, PIPE_ROOM);
             if (ask(pipe_file, 32, pipe_file, (u64)s, (u64)pipe_box, 0, 0, 0)) return 0;
             pipe_have = get64((u64)s); pipe_at = 0;
             if (!pipe_have || pipe_have > PIPE_ROOM) {

@@ -1,6 +1,7 @@
 // mantle/keeping/load.c: saves: bringing a room back
 // (It belongs to mantle/keeping/note.c, which says what all of it is about.)
 
+void log_loaded();                                         // further down: mantle/web/log.c
 u64 cd_floppy();                                           // further down: mantle/bios/disks.c
 void cd_news();                                            // further down: mantle/drives/given.c
 u64 was_from(u8 *disk, u64 mark, u64 now); u64 was_back(u8 *disk, u64 from);      // further down: mantle/drives/was.c
@@ -9,12 +10,13 @@ u64 was_from(u8 *disk, u64 mark, u64 now); u64 was_back(u8 *disk, u64 from);    
 // Its settings come along, but a save is only a file: the room gets only what they AND today's settings allow
 // (mantle/walls/may.c).
 // That is worked out before anything of it is plugged in.
+// (parts_: how big that extra memory is, mantle/chips/extra.c)
 // line_fits: may a line of the saved wall lead to this place? It must lie in the room's memory, its extra memory or its disk,
 // and nowhere else.
-u64 line_fits(u64 p, u64 size, u64 disk_size)
+u64 line_fits(u64 p, u64 size, u64 disk_size, u64 parts_)
 {
     if (p % PAGE) return 0;
-    if (p >= of_extra()) return p - of_extra() < EXTRA_SIZE;
+    if (p >= of_extra()) return p - of_extra() < parts_;
     if (p >= of_disk()) return p - of_disk() < disk_size;
     return p < size;
 }
@@ -34,11 +36,16 @@ u64 load_from(u8 *path)
     // (a floppy that came from a CD has no name)
     u64 disk_size = get64((u64)f + NOTE_DISK + D_SIZE); u8 *disk_is = f + NOTE_DISK + D_NAME;
     u64 from_cd = disk_size && !disk_is[0];
+    // (pages of the big picture card only fit if the room has one. Its rights say so, and those may come last: so first note the
+    // highest page, and ask at the end)
+    u64 highest = 0;
     for (u64 i = 0; good_ && i < lines_; i++) {
-        good_ = source_line(line, 1) && line_fits(get64((u64)line), size, disk_size);
+        good_ = source_line(line, 1) && line_fits(get64((u64)line), size, disk_size, EXTRA_SIZE + PICTURE_MORE);
+        if (good_ && get64((u64)line) > highest) highest = get64((u64)line);
         if (good_ && get64((u64)line) == of_extra() + X_MAY) copy(rights, line + 8, MA_SIZE);
     }
-    source_close(); if (good_) good_ = may_fits(rights, size);
+    source_close(); if (highest >= of_extra() + EXTRA_SIZE && get64((u64)rights + MA_BIG) != 1) good_ = 0;
+    if (good_) good_ = may_fits(rights, size);
     if (!good_) { give(f); give(line); return 0; }
     // Its disk and its CD: the same files must still be there, and be the same. (They're put into a note of their own; if that
     // goes wrong, the room there is now goes on.)
@@ -76,23 +83,23 @@ u64 load_from(u8 *path)
         u8 *new_ = drives + d * D_STEP; copy((u8 *)drive_note(d), new_, D_NAME);
         copy((u8 *)drive_note(d) + D_BOXES, new_ + D_BOXES, D_OWN_END - D_BOXES);
     }
-    put64(room_note + NOTE_EXTRA, 0); fill((u8 *)room_note + NOTE_KEEP, 0, 16); big_clean();
+    put64(room_note + NOTE_EXTRA, 0); put64(room_note + NOTE_MORE, 0); fill((u8 *)room_note + NOTE_KEEP, 0, 16); big_clean();
     good_ = extra_take() && memory_take(size);
     if (good_) put64(room_note + NOTE_MEMORY, room_at);
     // (first the older pieces, then the save's own over them. Both come through the same pipe, so one after the other)
     if (good_ && before) good_ = was_back(drive_name(DRIVE_DISK), before);
     if (good_) good_ = source_open(path, f);
     for (u64 i = 0; good_ && i < lines_; i++) {
-        good_ = source_line(line, 0) && line_fits(get64((u64)line), size, disk_size); if (!good_) break;
+        good_ = source_line(line, 0) && line_fits(get64((u64)line), size, disk_size, extra_all()); if (!good_) break;
         u64 p = get64((u64)line);
-        if (p >= of_extra()) copy((u8 *)extra(p - of_extra()), line + 8, PAGE);
+        if (p >= of_extra()) copy((u8 *)extra_piece(p - of_extra()), line + 8, PAGE);
         else if (p < of_disk()) copy((u8 *)ram(p), line + 8, PAGE);
         else good_ = drive_in(DRIVE_DISK, p - of_disk(), line + 8, drive_piece(DRIVE_DISK, (p - of_disk()) / PAGE));
     }
     source_close();
     // (the pendrive was pulled out in the middle, or there's no memory: then there's no room any more)
     if (good_) {
-        may_put();
+        may_put(); log_loaded();
         if (cd_gone) cd_news();
         if (source_last && !before) source_keeps();
     } else {

@@ -20,6 +20,7 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 
 #include "drivers/touch/finger.c"         // your finger on the touchpad
 #include "mantle/chips/orders.c"          // the processor's own orders for rooms
+#include "mantle/walls/hatch.c"           // the hatch in the second wall: what Mantle needs from outside
 #include "mantle/chips/look.c"            // can this PC make rooms?
 #include "mantle/walls/memory.c"          // the room's memory, and the wall around it
 #include "mantle/keeping/notebook.c"      // the notebook where the processor reads how the room is
@@ -48,6 +49,7 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/chips/calendar.c"        // the room's clock: what the room reads and writes there
 #include "mantle/chips/decode.c"          // reading the room's orders: finding them, and the place they mean
 #include "mantle/chips/steps.c"           // reading the room's orders: which one it is, and doing it
+#include "mantle/chips/row.c"             // rows of bytes to a port, or from one: which place is meant
 #include "mantle/drives/ide.c"            // the room's disk chip: its doors, and what it answers
 #include "mantle/drives/carry.c"          // the room's disk chip: carrying what was read and written
 #include "mantle/drives/orders.c"         // the room's disk chip: its orders
@@ -86,6 +88,7 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/making/uefi.c"           // rooms with a UEFI: its flash, its tables, its window
 #include "mantle/making/golem.c"          // rooms with a UEFI: Golem in a room, on a disk made for it
 #include "mantle/making/go.c"             // into a room by its name: go on, or start it; and a file for it
+#include "mantle/walls/asked.c"           // the hatch in the second wall: Golem's side answers
 #include "mantle/walls/tricks.c"          // attacking the walls: a program of random and nasty orders
 #include "mantle/walls/wishes.c"          // attacking the walls: every wish a room can have, and broken saves
 #include "mantle/walls/attack.c"          // attacking the walls: did anything get through?

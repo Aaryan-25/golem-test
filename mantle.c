@@ -18,6 +18,7 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "golem/screen.c"          // the screen and the keys
 #include "golem/ears.c"            // what talks to what, written down
 #include "golem/files.c"           // files on the pendrive
+#include "mantle/watch/table.c"           // the list of what a room changed on its disk
 
 #include "drivers/touch/finger.c"         // your finger on the touchpad
 #include "mantle/chips/orders.c"          // the processor's own orders for rooms
@@ -42,6 +43,15 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/keeping/load.c"          // saves: bringing a room back
 #include "mantle/drives/was.c"            // a disk that stays: what was there before, so that older saves still fit
 #include "mantle/drives/back.c"           // a disk that stays: what the room wrote goes into the disk's own files; new empty disks
+#include "mantle/watch/pieces.c"           // what a room changed on its disk: piece by piece
+#include "mantle/watch/rows.c"             // what a room changed: the rows, and which of them count most
+#include "mantle/watch/ntfs.c"             // what a room changed: Windows' file system, its records
+#include "mantle/watch/names.c"            // what a room changed: Windows' file system, comparing
+#include "mantle/watch/fat.c"              // what a room changed: the older file system
+#include "mantle/watch/ext.c"              // what a room changed: Linux' file system
+#include "mantle/watch/links.c"            // what a room changed: Linux' file system, comparing
+#include "mantle/watch/parts.c"            // what a room changed: partitions, and what lies outside of them
+#include "mantle/watch/tell.c"             // what a room changed: the command, and the look at the end of a room
 #include "mantle/drives/shared.c"         // shared folders, the only way from one room to another
 #include "mantle/chips/chips.c"           // the chips every room has: lines, beats, the serial door
 #include "mantle/chips/numbers.c"         // the processor's own numbers, as the room sees them

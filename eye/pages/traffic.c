@@ -28,7 +28,7 @@ void traffic_look()
 // traffic_start: the page opens.
 void traffic_start()
 {
-    traffic_look(); if (wide_ < 1000) gaze_place(wide_ - 60, high - 60, 60); else gaze_place(wide_ - 190, high - 130, 180);
+    traffic_look(); if (wide_ < 1000) gaze_place(wide_ - 76, high - 76, 60); else gaze_place(wide_ - 190, high - 130, 180);
 }
 // traffic_news: packets went by while you look: the page is drawn anew, at most twice a second. 1 = it was.
 u64 traffic_news()

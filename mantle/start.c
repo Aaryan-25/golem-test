@@ -21,6 +21,7 @@
 //   mantle room go NAME a room with settings of its own (mantle\rooms\NAME.txt says what it may do): go on where it was, or start it. The other words: mantle/making/go.c. mantle start NAME: the same      mantle may   which are there; mantle may NAME; mantle may new NAME DISK
 //   mantle lie          would a program notice that it's in a pretend PC?
 //                       (its lines: disk, memory, internet, shared, sound, disk read only, disk stays, letters only, hide the date, minutes, throw away afterwards, virus room: mantle/walls/may.c)
+//   mantle watch        what did the room that waits change on its disk? (mantle/watch/pieces.c)      mantle watch sums   only how much
 //   mantle virus        why the virus room is still locked
 //   mantle keys         what this PC tells about Esc, short and held; no room needed      mantle keys again   after a freeze in it
 //   mantle attack       200 rooms with nasty random programs: do the walls hold?        mantle attack 5 1000    1000 others, from the number 5 on
@@ -164,6 +165,8 @@ u64 efi_main(u64 handle, u64 table)
         said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start() && quiet_look()) lie_test();
     }
+    else if (same(words, (u8 *)"watch") || same(words, (u8 *)"watch sums")) watch_command(get64((u64)desk + DESK_WAITING),
+        words[5] == 0);
     else if (same(words, (u8 *)"virus")) virus_points();
     else if (starts(words, (u8 *)"may")) may_command(words + 3);
     else if (starts(words, (u8 *)"keys")) {
@@ -265,7 +268,7 @@ u64 efi_main(u64 handle, u64 table)
     }
     else if (words[0] && !same(words, (u8 *)"check")) {
         show((u8 *)"mantle: \""); show(words);
-        show_line((u8 *)"\" isn't known. There are: check, room, disk, may, start NAME, saves, save, shared, net, get, golem, uefi, linux, browser, measure, lie, attack, virus, keys");
+        show_line((u8 *)"\" isn't known. There are: check, room, disk, may, start NAME, saves, save, shared, net, watch, get, golem, uefi, linux, browser, measure, lie, attack, virus, keys");
     }
     else mantle_work(words);
     if (shared_trouble) show_line((u8 *)"What the room wrote into its shared folder couldn't be kept: is the pendrive full?");

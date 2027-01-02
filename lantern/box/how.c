@@ -104,6 +104,7 @@ void how_rest()
     how((u8 *)"mantle room go | go on in your last room | Goes on in the room you were in last. With a name behind it, into that one.");
     how((u8 *)"mantle room keep | save the room that waits | Writes down the last moment of the room that waits. It does that by itself too, whenever Lantern comes.");
     how((u8 *)"mantle room give | a file for the room that waits | mantle room give FILE: the room finds it on its CD. Its permission SHARING must be on.");
+    how((u8 *)"mantle watch | what the room that waits changed on its disk | Every file that is new, gone or changed, and what runs by itself when the PC starts. Only if \"Watch the rooms\" is on in SETTINGS. EYE has it as the page WATCH.");
     how((u8 *)"mantle disk new | an empty disk: its name, and how many GB | Type a name, a space, and how many GB it may get, 1 to 64: mine 20. Then it stands under NEW ROOM.");
     how((u8 *)"mantle room | a room to type in | A small pretend PC. Hold Esc for half a second, or press F12: Lantern comes, and the room waits.");
     how((u8 *)"restart | start again | Starts the laptop again. It asks first.");

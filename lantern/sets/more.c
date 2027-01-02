@@ -133,6 +133,7 @@ void sets_rooms()
     page((u8 *)"5 ALL ROOMS");
     row((u8 *)"Every room | rooms | d | | | Start one, go on with the one that waits, look at the saves. | | >ROOMS");
     row((u8 *)"A new room | room-new | d | | | Choose a disk. The room gets settings of its own, with everything off, and a page here. | | >NEW ROOM");
+    row((u8 *)"Watch the rooms | watch-rooms | g | off on | off | EYE gets the page WATCH: what a program changed on a room's disk, and which files start with the PC. Golem compares the disk with how it was before. When a room is switched off, it's looked at once more by itself; with a big disk that takes some seconds. | | watch");
     // The tests of Mantle, as you can type them. Nobody is asked anything meanwhile, and what they say comes as a page.
     page((u8 *)"5 TESTS");
     row((u8 *)"A room | test-room | d | | | Makes a room, types in it, saves it, goes back to the save, and throws it away. About five seconds. | | mantle room test");

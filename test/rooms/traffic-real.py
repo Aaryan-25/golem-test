@@ -15,10 +15,6 @@ def say(ok, x):
 def pump(t):
     e = time.time() + t
     while time.time() < e: p.pump(.1)
-def until(w, t):
-    e = time.time() + t
-    while time.time() < e and w not in p.text(): p.pump(.3)
-    return w in p.text()
 def shot(name):
     p.hand("screendump %s/x.ppm" % out); time.sleep(1); from PIL import Image; Image.open(out + "/x.ppm").save("%s/%s.png" % (out, name)); os.remove(out + "/x.ppm")
 def packets():
@@ -28,10 +24,10 @@ def packets():
 BIG, SMALL = "archive.ubuntu.com", "example.com"
 try:
     p.wait("golem> ", 120); p.cmd("net " + SMALL, t=120); p.buf = b""; p.send("mantle start films\r")
-    say(until("may go to the internet", 90), "a Linux in a room, and it may go to the internet"); pump(1)
-    p.buf = b""; p.send("wget -O /tmp/a http://%s/ubuntu/dists/noble/Contents-amd64.gz & sleep 12; kill $!; ls -l /tmp; echo BI''G\r" % BIG, .05); say(until("BIG", 90), "it fetched a big file, or a good piece of it"); print(p.text()[-500:])
-    p.buf = b""; p.send("wget -O /tmp/b http://%s/; wget -T 3 -O /tmp/c http://%s:81/; echo SMA''LL\r" % (SMALL, SMALL), .05); say(until("SMALL", 90), "and a small one, and it called at a door where nobody answers"); print(p.text()[-500:])
-    shot("the-room"); p.buf = b""; p.hand("sendkey esc 1500"); pump(5); p.wait("golem> ", 60); pump(1)           # Esc: Lantern comes, and the room waits
+    pump(50); shot("linux")        # (the room draws on the screen itself: the serial line hears nothing of it. So: wait, and look at the cable afterwards)
+    p.send("wget -O /tmp/a http://%s/ubuntu/dists/noble/Contents-amd64.gz & sleep 12; kill $!; ls -l /tmp\r" % BIG, .05); pump(25)
+    p.send("wget -O /tmp/b http://%s/; wget -T 3 -O /tmp/c http://%s:81/; echo SMA''LL\r" % (SMALL, SMALL), .05); pump(20); shot("the-room")
+    p.buf = b""; p.hand("sendkey f12"); pump(12); p.wait("golem> ", 60); pump(1)           # (F12 is Esc held down: Lantern comes, and the room waits)
     t = p.cmd("traffic", t=60); pump(1); print(t); rows = []
     for l in t.split("\n"):
         x = re.match(r"\s*(\d+)\s+(\d+)  (.{18})(.{15})(\S.*?)(?:/(\d+))?(  \(.*\))?\s*$", l)
@@ -40,6 +36,8 @@ try:
     l = packets(); host = b"\x52\x55"; o = [e for e in l if e[6:8] != host]; n = [e for e in l if e[6:8] == host]; got = n[:s[3]]
     print("  at the cable: %d bytes in %d packets out, %d in %d in, and %d more that nobody has read. Golem says: %s" % (sum(map(len, o)), len(o), sum(map(len, got)), len(got), len(n) - len(got), s))
     say([sum(map(len, o)), len(o), sum(map(len, got)), len(got)] == s and "agree, to the byte" in t, "all that left and all that came in, the room's too: the same as at the cable, to the byte")
+    def from_port(port, more): return sum(len(e) for e in got if e[12:14] == b"\x08\x00" and e[23] == 6 and struct.unpack(">H", e[34:36])[0] == port and len(e) > more)
+    say(from_port(80, 0) > 500000, "the cable says it too: the room really fetched something big (%d bytes from web servers)" % from_port(80, 0))
     room = [r for r in rows if r[0] == "room films"]; say(room and room[0][1] == BIG and room[0][2] == 80 and room[0][4] > 500000, "the place that the big file came from stands on top, with its name: %s" % (room[:1],))
     say([r for r in room if r[1] == SMALL and r[2] == 80] and [r for r in rows if r[0] == "net" and r[1] == SMALL], "the small one too, once for the room and once for Golem's own net")
     say([r for r in room if r[2] == 81 and r[3] > 0], "and the call at the closed door")

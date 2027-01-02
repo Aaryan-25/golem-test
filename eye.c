@@ -17,6 +17,7 @@ enum { VERSION = 30 };
 #include "golem/ears.c"            // what talks to what, written down
 #include "golem/files.c"           // files on the pendrive
 #include "golem/traffic.c"         // the table of everything that goes out to the internet or comes in
+#include "mantle/watch/table.c"           // the list of what a room changed on its disk
 #include "golem/code/scripts.c"           // the scripts, all in one text
 #include "golem/code/programs.c"          // golem.efi, needle.efi, lantern.efi, eye.efi, spider.efi and mantle.efi, the programs
 #include "golem/code/guides.c"            // the guides in one text (does a script say what it's for? And they change with a new name)
@@ -59,5 +60,6 @@ enum { VERSION = 30 };
 #include "eye/pages/files.c"              // the page FILES
 #include "eye/pages/borrowed.c"           // the page BORROWED
 #include "eye/pages/traffic.c"            // the page TRAFFIC
+#include "eye/pages/watch.c"              // the page WATCH
 #include "eye/pages/health.c"             // the pages HEALTH and DRIVERS
 #include "eye/start.c"             // the start, and the keys

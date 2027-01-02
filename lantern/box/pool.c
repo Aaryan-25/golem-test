@@ -95,7 +95,7 @@ void pool_commands()
     cmd((u8 *)"health | c | [test, history] | how healthy every part of this PC is");
     cmd((u8 *)"eye | c | | who talks to whom, what hangs on what");
     cmd((u8 *)"spider | c | | it hunts the pointer. W A S D: run");
-    cmd((u8 *)"mantle | c | [room, room go, room keep] | rooms"); cmd((u8 *)"restart | c | | start again");
+    cmd((u8 *)"mantle | c | [room, room go, room keep, watch] | rooms"); cmd((u8 *)"restart | c | | start again");
     cmd((u8 *)"off | c | | switch the laptop off");
     cmd((u8 *)"feel | l | WORD | Matsya feels this: happy, sad, angry, teaching ...");
     cmd((u8 *)"alert | l | WORDS | the spider brings these words");

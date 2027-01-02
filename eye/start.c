@@ -35,6 +35,7 @@ void eye_recall()
     copy(search, (u8 *)s + 88, 40);
     eye_open_ = get64(s + 136); look_x = get64(s + 144); look_y = get64(s + 152); eye_clock = get64(s + 160);
     rest_ms = get64(s + 168); if (eye_page == PAGE_TRAFFIC && !traffic_page()) eye_page = 0;
+    if (eye_page == PAGE_WATCH && !watch_page()) eye_page = 0;
     // (the code was read anew: the numbers mean other names now, so begin at the first row, and that one stands in the middle)
     find_names(); if (c >= def_count) return;
     if (on < row_count) { name_on = on; name_top = top_; }
@@ -77,6 +78,7 @@ void page_start()
  if (eye_page == 0) live_start(); if (eye_page == 1) strings_start(); if (eye_page == 2) files_start_();
     if (eye_page == PAGE_BORROWED) borrowed_start();
     else if (eye_page == PAGE_TRAFFIC) traffic_start();
+    else if (eye_page == PAGE_WATCH) watch_start_();
     else if (eye_page > 2) health_start();
 }
 
@@ -105,6 +107,7 @@ u64 one_picture()
         else if (eye_page == 2) files_draw();
         else if (eye_page == PAGE_BORROWED) borrowed_draw();
         else if (eye_page == PAGE_TRAFFIC) traffic_draw();
+        else if (eye_page == PAGE_WATCH) watch_draw();
         else health_draw();
         page = was; stale = 0;
     }
@@ -189,6 +192,8 @@ u64 spot_click()
     if (w == S_BORROWED) borrowed_on = n;
     if (w == S_TRAFFIC) trf_on = n;
     if (w == S_SHELF) { trf_shelf = n; trf_top = 0; trf_on = 0; traffic_look(); }
+    if (w == S_SEEN) wat_on = n;
+    if (w == S_SEEN_KIND) { wat_shelf = n; wat_top = 0; wat_on = 0; }
     if (w == S_PART) health_on = n;
     return 0;
 }
@@ -221,6 +226,7 @@ u64 spot_tell()
     else if (w == S_FILE) { add(l, (u8 *)"file "); add(l, (u8 *)file_at(some_files[n])); }
     else if (w == S_BORROWED) { add(l, (u8 *)"file "); add(l, borrowed_script()); }
     else if (w == S_TRAFFIC || w == S_SHELF) add(l, (u8 *)"word traffic");
+    else if (w == S_SEEN || w == S_SEEN_KIND) add(l, (u8 *)"word watch");
     else if (w == S_PART) { add(l, (u8 *)"part "); health_part(l + length(l), n); }
     else add(l, (u8 *)"word eye");
     return 1;
@@ -333,11 +339,12 @@ u64 efi_main(u64 handle, u64 table)
             if (does == 1) { desk[DESK_LINE] = 0; eye_page = 0; eye_remember(); return eye_says(WANTS_NEEDLE); }
             continue;
         }
-        // Tab: LIVE, STRINGS, FILES, BORROWED, TRAFFIC if it's counted, and round again
+        // Tab: LIVE, STRINGS, FILES, BORROWED, TRAFFIC if it's counted, WATCH if it's on, and round again
         if (k == 9) {
             if (eye_page == 2) eye_page = PAGE_BORROWED;
             else if (eye_page == PAGE_BORROWED && traffic_page()) eye_page = PAGE_TRAFFIC;
-            else if (eye_page == PAGE_BORROWED || eye_page == PAGE_TRAFFIC) eye_page = 0; else eye_page++;
+            else if ((eye_page == PAGE_BORROWED || eye_page == PAGE_TRAFFIC) && watch_page()) eye_page = PAGE_WATCH;
+            else if (eye_page >= PAGE_BORROWED) eye_page = 0; else eye_page++;
             page_start(); continue;
         }
         if (eye_page == 0) {
@@ -347,7 +354,13 @@ u64 efi_main(u64 handle, u64 table)
         else if (eye_page == 1) does = strings_key(k, rows_);
         else if (eye_page == PAGE_BORROWED) does = borrowed_key(k);
         else if (eye_page == PAGE_TRAFFIC) does = traffic_key(k);
+        else if (eye_page == PAGE_WATCH) does = watch_key(k);
         else does = files_key(k, rows_ - 12);
+        // (look anew at the room that waits: Mantle does that, and then Golem opens Eye again: golem/open/others.c)
+        if (does == 5) {
+            desk[DESK_LINE] = 0; add(desk + DESK_LINE, (u8 *)"mantle watch sums"); eye_remember();
+            return eye_says(WANTS_RUN);
+        }
         if (does == 1) { desk[DESK_LINE] = 0; eye_remember(); return eye_says(WANTS_NEEDLE); }
         if (does == 3 && needle_line()) { eye_remember(); return eye_says(WANTS_NEEDLE); }
         if (does == 3) desk[DESK_LINE] = 0;

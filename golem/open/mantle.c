@@ -151,6 +151,8 @@ void mantle_open(u8 *words)
         }
         words = (u8 *)"start browser";
     }
+    // (the names of files in a room are a stranger's words: a report only gets the sums. mantle/watch/tell.c)
+    if (record && !play && same(words, (u8 *)"watch")) words = (u8 *)"watch sums";
     // Rooms that wait for your keys are never started by a task: only their tests are.
     if (record && !play && (starts(words, (u8 *)"start ") || (starts(words, (u8 *)"room") && !same(words, (u8 *)"room test"))
         || (starts(words, (u8 *)"linux") && !same(words, (u8 *)"linux test")) || starts(words, (u8 *)"save load")

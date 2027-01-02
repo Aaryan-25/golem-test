@@ -12,7 +12,7 @@
 // It's only in memory, and its place stands in the ears (EAR_FILM), so Eye finds it after Mantle has closed.
 enum { RL_MARK = 0, RL_SIZE = 8, RL_CLOCK = 16, RL_MANY = 24, RL_FIRST = 32, RL_HEAD = 40, RL_RING = 48, RL_EARLY = 56, RL_BASE = 64,
     RL_BASE_TIME = 88, RL_NOW = 96, RL_KEY = 120, RL_COLORS = 128, RL_WHEN = 136, RL_ROOM = 144, RL_LIST = 256,
-        RL_MARK_IS = 0x314d4c49464f47
+        RL_MARK_IS = 0x4d4c4946
     };
 //   0 a mark   8 how big all of it is   16 how long the room was watched, in thousandths of a second (only while it ran)   24 how
 //   many pictures are on the list   32 which one is the oldest   40 where the next lines go   48 how much room there is for lines

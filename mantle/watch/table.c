@@ -16,7 +16,7 @@
 //
 // It's only in memory, and only the last look. Its place stands in the ears (EAR_WATCH), so Eye finds it.
 enum { W_MARK = 0, W_STATE = 8, W_WHEN = 16, W_KIND = 24, W_TOLD = 32, W_MANY = 40, W_LOST = 64, W_SUMS = 88, W_ALL_ = 128, W_ODD = 136,
-    W_ROOM = 144, W_DISK = 176, W_PARTS = 240, W_ROWS = 256, W_MARK_IS = 0x31484354415754 };
+    W_ROOM = 144, W_DISK = 176, W_PARTS = 240, W_ROWS = 256, W_MARK_IS = 0x48435457 };
 //   0 a mark   8 how the look ended, below   16 when (ear_now)   24 which file systems it could read (bits: 1 NTFS, 2 FAT, 4 one
 //   it doesn't know, 8 ext, 16 Linux' journal is still open)   32 1 = the room was over, and this was its end   40 rows on each of the three shelves   64 what didn't fit,
 //   for each shelf   88 four sums, in pieces of 512 bytes: files, the file system's own, the start, no file   128 all that is

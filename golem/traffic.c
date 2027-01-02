@@ -17,7 +17,7 @@
 // It's only in memory, and only since the PC was switched on. Golem makes it when the setting "traffic" is on
 // (golem/keeps/wishes.c). Its place stands in the ears (EAR_TRAFFIC), so Eye finds it.
 enum { T_MARK = 0, T_ON = 8, T_OUT = 16, T_IN = 24, T_OUT_MANY = 32, T_IN_MANY = 40, T_CHANGES = 48, T_SINCE = 56, T_NEXT_NAME = 64,
-    T_UNSENT = 72, T_ROWS = 128, T_MARK_IS = 0x31434946465254 };
+    T_UNSENT = 72, T_ROWS = 128, T_MARK_IS = 0x46465254 };
 //   0 a mark   8 1 = it's counted now   16, 24 all bytes out and in   32, 40 all packets   48 counts up with each packet
 //   56 when it began (ear_now)   64 where the next name goes   72 packets that the driver didn't take
 enum { TR_WHO = 0, TR_NAME = 24, TR_IP = 88, TR_PORT = 96, TR_KIND = 104, TR_OUT = 112, TR_IN = 120, TR_CALLS = 128, TR_LAST = 136,

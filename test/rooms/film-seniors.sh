@@ -1,6 +1,6 @@
 #!/bin/bash
 # film-seniors.sh [SEED] [ROOMS]: FILM (film-seniors.c), with gcc's memory guards on. "FILM 1" twice = every picture of the film is what stood there, also when there's little memory.
-# PLANT=1: eight faults, one after the other; each must be found ("FILM PLANTS 1").
+# PLANT=1 (ONLY=3: only the third): eight faults, one after the other; each must be found ("FILM PLANTS 1").
 here=$(cd "$(dirname "$0")" && pwd); tree=${TREE:-$here/../..}; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cd "$W"
 python3 "$tree/builder/pack.py" "$tree" mantle.c clean.c tree; sed -i '/^u64 order(u64 which, u64 a, u64 b, u64 c)$/,/^}/c\u64 order(u64 which, u64 a, u64 b, u64 c);' clean.c
 export ASAN_OPTIONS=detect_leaks=0:quarantine_size_mb=64:allocator_may_return_null=1
@@ -10,7 +10,7 @@ if [ -z "$PLANT" ]; then cp clean.c mantle_all.c; build && all ${1:-1} ${2:-20} 
 blind=0; n=0
 # (first without any fault: a test that always says no finds everything)
 cp clean.c mantle_all.c; build && all ${SEED:-3} 6 > log 2>&1 || { echo "without a fault it isn't good either"; cat log; echo "FILM PLANTS 0"; exit 1; }
-plant() { n=$((n+1)); python3 - "$2" "$3" <<'P' || { echo "the place to plant isn't there: $1"; blind=1; return; }
+plant() { n=$((n+1)); [ -n "$ONLY" ] && [ $ONLY != $n ] && return; python3 - "$2" "$3" <<'P' || { echo "the place to plant isn't there: $1"; blind=1; return; }
 import sys
 t = open("clean.c").read(); assert t.count(sys.argv[1]) == 1, t.count(sys.argv[1]); open("mantle_all.c", "w").write(t.replace(sys.argv[1], sys.argv[2]))
 P
@@ -22,5 +22,5 @@ plant "the end of a line isn't looked at" "u64 s = 1; if (at) s = film_sum(at, l
 plant "other paints, and nobody notices" "|| colors != get64(f + RL_COLORS);" ";"
 plant "another room gets the old film" "if (f && !(waited && same((u8 *)f + RL_ROOM, who)" "if (f && !(waited"
 plant "pictures go after half a minute" "RR_TIME) > REEL_MINUTE) reel_off(f);" "RR_TIME) > REEL_MINUTE / 2) reel_off(f);"
-plant "another size, and the old lines stay" "fill(to, 0, REEL_OLD_SIZE); put64(is, kind);" "put64(is, kind);"
+plant "the lines go on behind the end of their place" "if (to + n > get64(f + RL_RING)) to = 0;" ""
 [ $n = 8 ] && [ $blind = 0 ] && echo "FILM PLANTS 1" && exit 0; echo "FILM PLANTS 0"; exit 1

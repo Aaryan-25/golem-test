@@ -26,7 +26,7 @@ def pump(t):
 def film():
     dump = os.path.abspath("memory.bin"); p.hand("pmemsave 0 %d \"%s\"" % (MB << 20, dump)); want = MB << 20; e = time.time() + 120
     while time.time() < e and (not os.path.exists(dump) or os.path.getsize(dump) < want): p.pump(.5)
-    pump(2); m = open(dump, "rb").read(); os.remove(dump); at = [i for i in range(0, len(m), 4096) if m[i:i+8] == b"GOFILM1\0"]
+    pump(2); m = open(dump, "rb").read(); os.remove(dump); at = [i for i in range(0, len(m), 4096) if m[i:i+8] == b"FILM\0\0\0\0"]
     for a in at:
         q = lambda o: struct.unpack_from("<Q", m, a + o)[0]
         if not (319488 < q(8) < 1 << 28 and q(48) == q(8) - 319488 and q(24) <= 320 and q(32) < 320): continue

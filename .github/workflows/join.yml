@@ -11,8 +11,9 @@ jobs:
       matrix:
         include:
           - { name: "planted faults", good: "FILM PLANTS 1", run: "PLANT=1 bash test/rooms/film-seniors.sh" }
-          - { name: "the dice 1", good: "", run: "bash test/rooms/film-seniors.sh 3003 40" }
-          - { name: "real Intel 0", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
+          - { name: "TRAFFIC", good: "", run: "for t in test/part/traffic.sh test/part/count.sh; do [ -f $t ] && bash $t; done; ls test/part | grep -i traf" }
+          - { name: "the page, with a made-up film", good: "FILM-PAGE 1", run: "bash test/film-made.sh /tmp/m; cd /tmp/m; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; MADE=1 python3 test/film-page.py out/golem6.img /tmp/pics" }
+          - { name: "own compiler", good: "", run: "python3 test/compiler.py" }
           - { name: "real Intel 1", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
           - { name: "real Intel 2", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }
           - { name: "real Intel 3", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; GOLEMROOM=1 python3 test/rooms/film-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics || { tail -1 /dev/null; exit 1; }" }

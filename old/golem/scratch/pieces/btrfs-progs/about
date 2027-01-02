@@ -1,3 +1,0 @@
-what: F11 the btrfs tools: saves are btrfs snapshots
-needs: 
-built-with: musl gcc zlib-static lzo-dev zstd-static

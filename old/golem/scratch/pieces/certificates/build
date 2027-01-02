@@ -1,2 +1,0 @@
-# certificates: the list of trusted websites, from Alpine.
-install -Dm644 /etc/ssl/certs/ca-certificates.crt "$DEST/etc/ssl/certs/ca-certificates.crt"

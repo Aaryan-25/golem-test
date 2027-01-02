@@ -75,7 +75,7 @@ u64 big_had(u64 d, u64 i) { return get64(big_files(d) + BIG_HAD + i * 8); }
 u64 big_beats;
 // big_moves: n bytes from (or to) this place in a file. The answer: how many really.
 u64 big_moves(u64 f, u64 at, u8 *p, u64 n, u64 writes)
-{
+{ cnt_[8 + 2 * (writes != 0)]++; cnt_[9 + 2 * (writes != 0)] += n; 
     if (!f || ask(f, 56, f, at, 0, 0, 0, 0)) return 0; u64 have = 0; u8 k[8];
     while (have < n) {
         put64((u64)k, n - have); u64 slot = 32; if (writes) slot = 40;

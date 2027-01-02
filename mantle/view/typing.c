@@ -194,7 +194,7 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
     }
     u64 since = ticks(); u64 hurry = 0; u64 late = 0; u64 calm = 0; page_away(); clear(); screen_place();
     with_screen = 1; screen_line(keys_line()); screen_draw(1);
-    ask(screen, 64, screen, 1, 0, 0, 0, 0);
+    if (!in_picture) ask(screen, 64, screen, 1, 0, 0, 0, 0);
     while (1) {
         // every ten seconds: "we're still alive", so the PC's alarm clock doesn't ring
         room_key = 0; room_run(10000); alarm_clock(60);

@@ -1,5 +1,0 @@
-#!/bin/sh
-# start: done once at start-up, before the network. Each line is one thing, so you can see and remove it.
-# The drivers fetched before (kept on the disk of an installed Golem 5) are loaded now, without the internet.
-drivers --offline >/dev/null 2>&1
-exit 0

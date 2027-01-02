@@ -396,7 +396,8 @@ void gd_about_word(u8 *does)
         gd_map((u8 *)"lantern/sets/board.c");
         return;
     }
-    if (starts(does, (u8 *)"@may") || starts(does, (u8 *)"@new") || starts(does, (u8 *)"@drop")) {
+    if (starts(does, (u8 *)"@may") || starts(does, (u8 *)"@new") || starts(does, (u8 *)"@drop")
+        || same(does, (u8 *)"%saves")) {
         gd_begins((u8 *)"user/14-rooms.md"); gd_code_head(); gd_map((u8 *)"mantle/walls/rights.c");
         gd_map((u8 *)"lantern/menu/rooms.c");
         return;

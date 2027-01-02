@@ -1,0 +1,14 @@
+# A note for GitHub's computers: counts what an Ubuntu asks of its disk in a room. It publishes nothing. Only for this branch, which goes again afterwards.
+name: Join, counting the disk
+on: { push: { branches: [mantle-join-count] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc bochs bochsbios bochs-term seabios vgabios fdisk python3-pil debootstrap zstd grub-pc-bin file >/dev/null
+      - run: |
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh
+          sudo bash test/rooms/heavy.sh /tmp/h >/dev/null 2>&1 && sudo chmod -R a+rX /tmp/h && sudo chmod a+rw /tmp/h/heavy.img && bash test/rooms/count.sh 2>&1 | tail -c 60000

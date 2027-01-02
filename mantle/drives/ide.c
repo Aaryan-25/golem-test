@@ -44,6 +44,9 @@ enum { I_FEATURE = 0, I_COUNT = 8, I_LOW = 16, I_MID = 24, I_HIGH = 32, I_DRIVE 
        I_MANY = 160, I_HEADS = 176, I_RING = 192, I_GO = 208, I_STANDS = 216, I_LIST = 224, I_QUICK = 232,
        // on the CD's cable: 1 = there's a drive, even when it's empty; 1 = the CD was changed, and the room hasn't heard of it
        I_THERE = 240, I_CHANGED = 248,
+       // the quick way, when it's too much for one go (mantle/drives/carry.c): 1 = it's in the middle of it; where the list goes
+       // on, how many of its lines are through, how much of the line it's at, and how many bytes in all
+       I_FLIES = 256, I_NEXT = 264, I_LINES = 272, I_PART = 280, I_MOVED = 288,
        I_BOX = 4096, I_BOX_SIZE = 8192, I_ANSWER = 16384, I_SIZE = 32768 };
 enum { DOES_NOTHING = 0, GIVES_BOX = 1, GIVES_DISK = 2, TAKES_DISK = 3, TAKES_PACKET = 4, GIVES_PACKET = 5, QUICK_READ = 6,
     QUICK_WRITE = 7 };
@@ -138,7 +141,7 @@ void ide_fill(u64 c)
         return;
     }
     // (a big disk comes from the pendrive, and that could be pulled out)
-    if (!drive_out(d, first * SECTOR, ide_box(c), n * SECTOR)) { ide_wrong(c, WRONG_READ); return; }
+    cnt_[4]++; cnt_[5] += n; if (!drive_out(d, first * SECTOR, ide_box(c), n * SECTOR)) { ide_wrong(c, WRONG_READ); return; }
     ide_put(c, I_AT, 0); ide_put(c, I_END, n * SECTOR); ide_put(c, I_FIRST, first + n); ide_put(c, I_LEFT, ide(c, I_LEFT) - n);
     ide_put(c, I_DOES, GIVES_DISK); ide_put(c, I_STATUS, S_BYTES); ide_line(c);
 }
@@ -158,7 +161,7 @@ void ide_store(u64 c)
         ide_wrong(c, WRONG_SECTOR);
         return;
     }
-    if (!drive_in(d, first * SECTOR, ide_box(c), n * SECTOR)) { ide_wrong(c, WRONG_READ); return; }
+    cnt_[6]++; cnt_[7] += n; if (!drive_in(d, first * SECTOR, ide_box(c), n * SECTOR)) { ide_wrong(c, WRONG_READ); return; }
     ide_put(c, I_FIRST, first + n); ide_put(c, I_LEFT, ide(c, I_LEFT) - n);
     if (ide(c, I_LEFT)) { ide_wants(c); ide_line(c); } else { ide_put(c, I_COUNT, 0); ide_done(c); }
 }

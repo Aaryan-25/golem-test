@@ -119,7 +119,7 @@ u64 page_says(u64 x, u64 writes)
     while (floors) {
         floors--; u64 low_ = 12 + floors * bits;
         u64 p = at + (x >> low_ & ((1 << bits) - 1)) * wide;
-        if (p + 8 > room_size) return 0;
+        if (p + wide > room_size) return 0;                // (a line of the old tree has 4 bytes, of the newer one 8)
         u64 l = 0; if (pae) l = get64(ram(p)); else l = get32(ram(p)); if (!(l & 1)) return 0;
         if (floors < 2) {
             says = says & l; u64 last_ = !floors || l >> 7 & 1; u64 cross = 32;

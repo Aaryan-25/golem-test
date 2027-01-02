@@ -40,7 +40,7 @@ u64 last_head(u8 *name, u8 *to, u64 n)
 void note_clean(u8 *n)
 {
     copy(n, (u8 *)room_note, PAGE); fill(n + NOTE_DATE, 0, 24); add_date(n + NOTE_DATE);
-    put64((u64)n + NOTE_MEMORY, 0); put64((u64)n + NOTE_EXTRA, 0); fill(n + NOTE_RAM, 0, 16);
+    put64((u64)n + NOTE_MEMORY, 0); put64((u64)n + NOTE_EXTRA, 0); put64((u64)n + NOTE_MORE, 0); fill(n + NOTE_RAM, 0, 16);
     fill(n + NOTE_PIECES, 0, (PIECES - 1) * 16); fill(n + NOTE_KEEP, 0, 16);
     for (u64 d = 0; d < NO_DRIVE; d++) {
         put64((u64)n + NOTE_DISK + d * D_STEP + D_AT, 0);
@@ -73,11 +73,11 @@ u64 keep_stops(u64 may_stop)
 u64 keep_all(u64 may_stop)
 {
     u8 *p = take(PAGE); if (!p) return 0;
-    u64 disk = 0; if (disk_(D_AT)) disk = disk_pages(disk_(D_SIZE)); u64 mem = room_size / PAGE; u64 parts_ = EXTRA_SIZE / PAGE;
+    u64 disk = 0; if (disk_(D_AT)) disk = disk_pages(disk_(D_SIZE)); u64 mem = room_size / PAGE; u64 parts_ = extra_all() / PAGE;
     u64 all = mem + parts_; u64 n = 0; u64 r = 1;
     for (u64 i = 0; r == 1 && i < all; i++) {
         if (i < mem) { if (!keep_page(i * PAGE, (u8 *)ram(i * PAGE), 0)) r = 0; }
-        else if (!keep_page(of_extra() + (i - mem) * PAGE, (u8 *)extra((i - mem) * PAGE), 0)) r = 0;
+        else if (!keep_page(of_extra() + (i - mem) * PAGE, (u8 *)extra_piece((i - mem) * PAGE), 0)) r = 0;
         n++; if (n % 1024 == 0) { keep_says(i, all); if (r && keep_stops(may_stop)) r = 2; }
     }
     // (its disk: only what it wrote since the last time. Those pieces may lie in the file of changes, so looking at all of them
@@ -91,12 +91,14 @@ u64 keep_all(u64 may_stop)
     give(p); if (!slots_go()) r = 0; return r;
 }
 // keep_right: read back every page that the new list needs, and that nobody has read back yet: is it right?
+// (With a big room that's some GB, and takes longer than the 5 seconds that Golem waits for an answer when the pendrive is pulled
+// out. So it listens meanwhile, and says "I heard it": K4, 1 January 2027.)
 u64 keep_right()
 {
     if (ask(slots_file, 80, slots_file, 0, 0, 0, 0, 0)) return 0;
     u64 used_ = keep_(K_USED); u64 i = 0;
     while (i < used_) {
-        u64 n = 0;
+        u64 n = 0; hurry_heard();
         while (i + n < used_ && n < SLOTS_ONCE && (get64(keep_slot(i + n)) & (slot_now() | slot_listed())) == slot_now()) n++;
         if (!n) { i++; continue; }
         if (big_moves(slots_file, i * PAGE, slots_box, n * PAGE, 0) != n * PAGE) return 0;
@@ -115,6 +117,7 @@ u64 keep_list(u8 *name, u64 from)
     put64((u64)h + L_ALL, all); put64((u64)h + L_TOOK, esc_ms(from)); add_date(h + L_DATE); note_clean(h + PAGE);
     u64 went = pipe_write(path); if (went) pipe_put(h, 2 * PAGE); give(h); if (!went) return 0;
     for (u64 i = 0; i < used_ && !pipe_bad; i++) {
+        if (!(i & 4095)) hurry_heard();
         u8 l[16]; u64 q = get64(keep_slot(i)); fill(l, 0, 16);
         if (q & slot_now()) { put64((u64)l, slot_number(q) + 1); put64((u64)l + 8, get64(keep_slot(i) + 8)); }
         pipe_put(l, 16);
@@ -131,7 +134,7 @@ u64 keep_room(u64 may_stop)
     // No table: then nobody knows what lies in the files there are. All of it goes into the other one, and the old stays whole
     // meanwhile.
     if (!keep_at()) {
-        if (!keep_make(room_size / PAGE + EXTRA_SIZE / PAGE + 4096)) return 0;
+        if (!keep_make(room_size / PAGE + extra_all() / PAGE + 4096)) return 0;
         u8 *h = take(PAGE); u64 other = 1; if (h && last_head(name, h, PAGE) && get64((u64)h + L_FILE) == 1) other = 2;
         give(h); keep_put(K_FILE, other); delete(last_file(name, other));
         fill((u8 *)keep_at() + PAGE, 255, keep_bits(keep_(K_DISK)) * PAGE);

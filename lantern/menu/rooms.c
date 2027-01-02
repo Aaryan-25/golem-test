@@ -44,8 +44,10 @@ u64 rooms_last(u8 *name, u8 *to)
         u64 f = open(p, 1, 0, 0); if (!f) continue;
         u8 size[8]; put64((u64)size, 128); u64 no = ask(f, 32, f, (u64)size, (u64)h, 0, 0, 0); close(f);
         if (no || get64((u64)size) != 128 || !same_bytes(h, (u8 *)"GOLEMLAST-1", 12)) continue;
-        // (2026-12-26_1705-33 becomes 2026-12-26 17:05)
-        h[87] = 0; copy(to, h + 64, 24);
+        // (2026-12-26_1705-33 becomes 2026-12-26 17:05. This goes into the text of the menu, so anything but a date ends here: a
+        // file from a stranger could bring a line end, and behind it a word of its own)
+        h[87] = 0; for (u64 i = 64; h[i]; i++) if (!is_number(h[i]) && h[i] != '-' && h[i] != '_') h[i] = 0;
+        copy(to, h + 64, 24);
         if (length(to) > 14) {
             to[10] = ' '; to[16] = 0; to[15] = h[78]; to[14] = h[77]; to[13] = ':';
         }
@@ -99,7 +101,10 @@ u64 rooms_disks(u8 *folder_, u64 n)
 
 // The things a room may do, by number: how the file calls them, the word in the menu, and what it says under it. (0 to 9 stand in
 // SETTINGS too, lantern/sets/more.c; that page only knows numbers of one digit.)
-enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHTS_ALL = 13 };
+// (Each number belongs to one right only: the menu, SETTINGS and the word @may all go by it. 13 and 14 were made on the same
+// night by two helpers, both as 13.)
+enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHT_BIG = 13, RIGHT_UEFI = 14,
+    RIGHTS_ALL = 15 };
 // right_name: what the file calls this right.   right_word: the word in the menu.   right_says: what stands under it.
 u8 *right_name(u64 i)
 {
@@ -113,8 +118,10 @@ u8 *right_name(u64 i)
     if (i == 8) return (u8 *)"hide the power saving";
     if (i == RIGHT_SHARED) return (u8 *)"shared";
     if (i == RIGHT_SHAPE) return (u8 *)"true shape";
+    if (i == RIGHT_BIG) return (u8 *)"big picture";
     if (i == RIGHT_MEMORY) return (u8 *)"memory";
     if (i == RIGHT_SIZE) return (u8 *)"new disk";
+    if (i == RIGHT_UEFI) return (u8 *)"uefi";
     return (u8 *)"throw away afterwards";
 }
 // right_word: the big word for what a room may do.
@@ -130,8 +137,10 @@ u8 *right_word(u64 i)
     if (i == 8) return (u8 *)"PLAIN CPU";
     if (i == RIGHT_SHARED) return (u8 *)"SHARING";
     if (i == RIGHT_SHAPE) return (u8 *)"TRUE SHAPE";
+    if (i == RIGHT_BIG) return (u8 *)"BIG PICTURE";
     if (i == RIGHT_MEMORY) return (u8 *)"MEMORY";
     if (i == RIGHT_SIZE) return (u8 *)"DISK";
+    if (i == RIGHT_UEFI) return (u8 *)"UEFI";
     return (u8 *)"USE ONCE";
 }
 // right_says: the explanation beside it, for how it is now.
@@ -171,6 +180,14 @@ u8 *right_says(u64 i, u64 is)
         if (is) return (u8 *)"its picture keeps its shape, with black at the sides";
         return (u8 *)"its picture fills the whole screen";
     }
+    if (i == RIGHT_BIG) {
+        if (is) return (u8 *)"its picture card has 16 MB, for pictures up to 1920 by 1200. From its next start on";
+        return (u8 *)"its picture card has 4 MB, for pictures up to 1024 by 768 in full colour. Enter: 16 MB, from its next start on";
+    }
+    if (i == RIGHT_UEFI) {
+        if (is) return (u8 *)"it starts as a new PC does, for new Windows and new Linux. From its next start on, with 128 MB or more";
+        return (u8 *)"it starts as an older PC does, with a BIOS. Enter: as a new one, for new Windows and new Linux";
+    }
     if (is) return (u8 *)"no saves, and when you leave it, everything in it is wiped";
     return (u8 *)"it can be saved, and it waits for you when you leave";
 }
@@ -187,6 +204,8 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
+    if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
+    if (i == RIGHT_UEFI) return next_is(MA_UEFI) == 1;
     return next_is(MA_THROW) == 1;
 }
 // right_memory: how many MB of memory the room gets. Nothing written: 64.
@@ -208,15 +227,28 @@ u64 rooms_no_disk()
     }
     return 1;
 }
+// rooms_firm: can it be chosen whether this room has a UEFI or a BIOS? Not for the two that Mantle makes itself: the small Linux
+// always starts the old way, Golem always the new one. (And not for the browser's disk, which is made for a BIOS.)
+u64 rooms_firm()
+{
+    u8 *d = may_next + MA_DISK; return !same(d, (u8 *)"linux") && !same(d, (u8 *)"golem") && !same(d, (u8 *)"browser.img");
+}
+// right_there: does this right stand there at all, for the room whose settings were read?
+u64 right_there(u64 i)
+{
+    if (i == RIGHT_SIZE) return rooms_no_disk();
+    if (i == RIGHT_UEFI) return rooms_firm();
+    return 1;
+}
 // right_at: which right stands at place k? They stand on two pages, or the words would be too small to read: PERMISSIONS has what
 // matters for every room (page 0), and MORE the rest (page 1). RIGHTS_ALL = there are no more.
-u8 right_row[13] = { 9, 12, 0, 10, 6, 4, 11, 5, 3, 1, 2, 7, 8 };
+u8 right_row[15] = { 9, 12, 0, 10, 6, 4, 13, 11, 5, 3, 1, 2, 14, 7, 8 };
 enum { RIGHTS_FIRST = 6 };
 u64 right_at(u64 page_, u64 k)
 {
-    u64 size_ = !page_ && rooms_no_disk(); u64 n = 0; u64 from = page_ * RIGHTS_FIRST; u64 end = RIGHTS_FIRST;
+    u64 n = 0; u64 from = page_ * RIGHTS_FIRST; u64 end = RIGHTS_FIRST;
     if (page_) end = RIGHTS_ALL;
-    for (u64 i = from; i < end; i++) if (right_row[i] != RIGHT_SIZE || size_) { if (n == k) return right_row[i]; n++; }
+    for (u64 i = from; i < end; i++) if (right_there(right_row[i])) { if (n == k) return right_row[i]; n++; }
     return RIGHTS_ALL;
 }
 // rooms_goes: the command that goes into this room, without its name. (Golem looks at the first word, and fetches the small Linux
@@ -224,7 +256,8 @@ u64 right_at(u64 page_, u64 k)
 u8 *rooms_goes()
 {
     u8 *d = may_next + MA_DISK;
-    if (same(d, (u8 *)"linux")) return (u8 *)"mantle linux go "; if (same(d, (u8 *)"golem")) return (u8 *)"mantle golem go ";
+    if (same(d, (u8 *)"linux")) return (u8 *)"mantle linux go "; if (same(d, (u8 *)"golem") || next_is(MA_UEFI) == 1)
+        return (u8 *)"mantle golem go ";
     return (u8 *)"mantle room go ";
 }
 // rooms_enter: the word that goes into this room: GO ON or START. If another one waits, it leads to the question first.
@@ -286,7 +319,8 @@ void rooms_rights(u8 *name, u64 page_)
 void rooms_may(u8 *name, u64 last, u8 *when)
 {
     add(menu_text, (u8 *)"\nmenu MAY "); txt(name); rooms_enter(name, last, when); rooms_rights(name, 0);
-    rooms_word((u8 *)"MORE", (u8 *)"", (u8 *)">MORE ", name, (u8 *)"its picture, sound, its clock, and what old systems need");
+    rooms_word((u8 *)"MORE", (u8 *)"", (u8 *)">MORE ", name,
+        (u8 *)"its picture, sound, its clock, and what old and new systems need");
     add(menu_text, (u8 *)"\nmenu MORE "); txt(name); rooms_rights(name, 1);
 }
 // rooms_one: the menu of one room. A locked room (one with "virus room yes", from before) only has the way out.
@@ -318,11 +352,12 @@ u64 rooms_at;                                              // where it begins in
 u64 rooms_inner;
 // rooms_cut: take the menus of the rooms away again, so they can be made anew.
 void rooms_cut() { if (rooms_at) menu_text[rooms_at] = 0; rooms_at = 0; rooms_inner = 0; }
-// saves_in: is there a save (NAME.room, made with F5) in this folder?
-u64 saves_in(u8 *folder_)
+// saves_in: is there a file in this folder whose name ends so? (A save made with F5 is NAME.room, a list of what a room did on
+// the internet is DATE.txt.)
+u64 saves_in(u8 *folder_, u8 *end)
 {
-    u64 folder = open(folder_, 1, 0, 0); u64 yes_ = 0; if (!folder) return 0;
-    while (!yes_ && next_in(folder)) { u64 n = length(found); yes_ = n > 5 && same(found + n - 5, (u8 *)".room"); }
+    u64 folder = open(folder_, 1, 0, 0); u64 yes_ = 0; u64 k = length(end); if (!folder) return 0;
+    while (!yes_ && next_in(folder)) { u64 n = length(found); yes_ = n > k && rooms_same(found + n - k, end); }
     close(folder); return yes_;
 }
 // rooms_go_on: the word GO ON: the room that waits; or, after the PC was off, the one with the newest last moment.
@@ -372,14 +407,16 @@ void rooms_menu()
 {
     rooms_cut();  // (called twice in a row, it would find its own menu, take it for yours, and never change it again)
     u64 mine = may_list(); if (mine > ROOMS_MOST) mine = ROOMS_MOST;
-    // (about 4500 letters for each room. If your own menu is that long, fewer rooms fit)
+    // (about 4900 letters for each room. If your own menu is that long, fewer rooms fit)
     u64 used_ = length(menu_text); if (menu_find((u8 *)"ROOMS") != 99 || used_ + 7000 > MENU_ROOM) return;
-    while (mine && used_ + 7000 + mine * 4500 > MENU_ROOM) mine--;
+    while (mine && used_ + 7000 + mine * 4900 > MENU_ROOM) mine--;
     rooms_at = used_; txt((u8 *)"\nmenu ROOMS"); rooms_go_on(mine);
-    if (mine) txt((u8 *)"word SAVES | >SAVES | your rooms: go on in one, throw it away, decide what it may do");
+    u64 f5 = saves_in((u8 *)"2:\\mantle\\saves", (u8 *)".room") || saves_in((u8 *)"mantle\\saves", (u8 *)".room");
+    u64 out_ = saves_in((u8 *)"mantle\\net", (u8 *)".txt"); u64 any = mine || f5 || out_;
+    if (any) txt((u8 *)"word SAVES | >SAVES | your rooms: go on in one, throw it away, decide what it may do");
     txt((u8 *)"word SHARED ROOM | >SHARED ROOM | a file of yours for the room that waits");
     txt((u8 *)"word NEW ROOM | >NEW ROOM | choose a system, decide what it may do, and start it");
-    if (mine) {
+    if (any) {
         txt((u8 *)"\nmenu SAVES"); u8 *w = rooms_waits();
         for (u64 i = 0; i < mine; i++) {
             u8 when[32]; u8 s[100]; s[0] = 0;
@@ -388,8 +425,8 @@ void rooms_menu()
             else add(s, (u8 *)"switched off: it starts from its disk");
             rooms_word(may_row(i), (u8 *)"", (u8 *)">ROOM ", may_row(i), s);
         }
-        if (saves_in((u8 *)"2:\\mantle\\saves") || saves_in((u8 *)"mantle\\saves"))
-            txt((u8 *)"word SAVED WITH F5 | mantle saves | each of them: when, how big, and what ran in it");
+        if (f5) txt((u8 *)"word SAVED WITH F5 | %saves | go on from one, rename it, copy it, delete it");
+        if (out_) txt((u8 *)"word ON THE INTERNET | mantle net show | where the last room went that was out there, and how much it sent");
     }
     rooms_inner = length(menu_text); rooms_shared();
     txt((u8 *)"\nmenu NEW ROOM"); u64 net = exists(may_file((u8 *)"browser"));
@@ -397,6 +434,7 @@ void rooms_menu()
     else txt((u8 *)"word BROWSER | @new browser.img | the internet with pictures and a mouse. The first time its disk is fetched, 47 MB");
     txt((u8 *)"word LINUX | @new linux | a small Linux, where you type");
     txt((u8 *)"word GOLEM | @new golem | Golem itself: try everything there, the real one stays as it is");
+    txt((u8 *)"word EMPTY DISK | ?mantle disk new | a new disk, without a CD. Type its name, and how many GB it may get: mine 20");
     u64 n = rooms_disks((u8 *)"2:\\mantle\\disks", 0); rooms_disks((u8 *)"mantle\\disks", n);
     for (u64 i = 0; i < mine; i++) rooms_one(may_row(i));
 }
@@ -433,6 +471,8 @@ u64 rooms_new(u8 *disk)
     if (!may_good(line, MA_DISKS)) return rooms_sorry((u8 *)"This CD's name is too long. Give it a shorter one.");
     copy(may_next + MA_DISK, line, length(line) + 1);
     // (a system on a disk of its own must be able to keep what it writes there, or it's gone when it's switched off)
+    // (and a picture card for big pictures: it only takes 12 MB more)
+    put64(m + MA_BIG, 1);
     if (cd) { put64(m + MA_STAYS, 1); put64(m + MA_GB, 8); put64(m + MA_MEMORY, 512); }
     else if (net) { put64(m + MA_INTERNET, 1); put64(m + MA_MEMORY, 512); }
     else if (img) { put64(m + MA_STAYS, 1); put64(m + MA_MEMORY, 256); }

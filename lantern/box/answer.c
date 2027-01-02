@@ -40,6 +40,15 @@ u64 side_words()
     } else {
         u8 w[64]; first_word(find, w); if (!cmd_find(w)) return 0;
         add(side_name, w); if (how_find(w)) add(side_text, how_more); else add(side_text, cmd_says);
+        // "mantle disk new mine 20": is there a line for its first three words, or its first two? That one says more
+        u8 l[70]; put_text(l, find, 60); u64 n = length(l); for (u64 i = 0; i < n; i++) l[i] = lower(l[i]);
+        while (n > length(w)) {
+            while (n && l[n - 1] == ' ') n--;
+            l[n] = 0; if (n > length(w) && how_find(l)) {
+                copy(side_name, l, n + 1); side_text[0] = 0; add(side_text, how_more); break;
+            }
+            while (n && l[n - 1] != ' ') n--;
+        }
     }
     for (u64 i = 0; side_name[i]; i++) if (side_name[i] >= 'a' && side_name[i] <= 'z') side_name[i] = (u8)(side_name[i] - 32);
     return side_text[0] != 0;

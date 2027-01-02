@@ -31,6 +31,7 @@ u64 drive_note(u64 d) { return room_note + NOTE_DISK + d * D_STEP; }
 u64 drive_(u64 d, u64 at) { return get64(drive_note(d) + at); }
 // (NOTE_KEEP: the table of its last moment, mantle/keeping/last.c. NOTE_KEPT: 1 = the moment on the pendrive is how it stands
 // now)
+u64 cnt_[16]; /* 0 quick reads 1 sectors 2 quick writes 3 sectors 4 slow reads 5 sectors 6 slow writes 7 sectors 8 firmware reads 9 bytes 10 firmware writes 11 bytes 12 cd reads 13 bytes 14 ticks in the firmware 15 ticks in quick_moves */
 enum { NOTE_PIECES = 272 };                                 // (the room's memory in pieces, up to 496: mantle/walls/memory.c)
 // piece_note: where in the room's note piece i of its memory is written down.
 u64 piece_note(u64 i) { if (!i) return room_note + NOTE_RAM; return room_note + NOTE_PIECES + (i - 1) * 16; }

@@ -10,9 +10,21 @@ u64 our_ip_, way_ip, names_ip; u8 our_card_[6]; u8 way_card[6];
 // what we say to Golem, and what it answers: 0 which word   8 a place   16 a size   24 the three addresses   48 the two card
 // numbers
 u8 carry_note[64];
+// carry_asks: the same from the small room, through the hatch in the second wall. The packet goes along in the box. Golem's side
+// looks at it again (mantle/web/again.c).
+u64 carry_asks(u64 what)
+{
+    u64 n = (u64)carry_note; u8 *p = (u8 *)get64(n + 8); u64 size = get64(n + 16);
+    if (what == 1 || what == 6) { u64 r = hatch(ASK_ONLINE, what, 0, 0); copy(carry_note + 24, box_bytes(), 36); return r; }
+    if (what == 2) { if (size > 1514) return 1; copy(box_bytes(), p, size); return hatch(ASK_SEND, size, 0, 0); }
+    if (what != 3) return 0;
+    u64 came = hatch(ASK_NEXT, 0, 0, 0); if (!came || came > size) return 0;
+    copy(p, box_bytes(), came); put64(n + 16, came); return 1;
+}
 // carry_do: ask Golem for one of these things, through the note that both know.
 u64 carry_do(u64 what)
 {
+    if (small_side) return carry_asks(what);
     if (!door_golem) return 0;
     put64((u64)carry_note, what); firmware_function go = (firmware_function)door_golem;
     return go(CARRY, (u64)carry_note, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -29,7 +41,7 @@ u64 outer_ready()
     outer_looked = now | 1;
     if (!carry_do(6)) {
         if (outer_asked && now - outer_asked < outer_wait) return 0;
-        alarm_clock(60);
+        if (!small_side) alarm_clock(60);
         if (!carry_do(1)) {
             outer_asked = door_ms() | 1;
             if (!outer_wait) outer_wait = 120000;

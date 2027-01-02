@@ -56,6 +56,9 @@ static u64 heavy_test(void){
   else if(starts(s,(u8*)"write ")||starts(s,(u8*)"check ")){u64 w=*s=='w',bad=0;s+=6;u64 k=h_number(&s);u8*p=take(PAGE);for(u64 i=0;i<k*256;i++){u64 at=(i+256)*PAGE;if(w){for(u64 q=0;q<PAGE;q+=8)put64((u64)p+q,at*0x9e3779b97f4a7c15+q);if(!drive_in(DRIVE_DISK,at,p,PAGE))bad++;}else{if(!drive_out(DRIVE_DISK,at,p,PAGE))bad++;else for(u64 q=0;q<PAGE;q+=8)if(get64((u64)p+q)!=at*0x9e3779b97f4a7c15+q){bad++;break;}}}give(p);show((u8*)"wrong pieces: ");show_number(bad);show((u8*)", in the file of changes: ");show_number(disk_(D_PLACES));show((u8*)"\n");if(bad)went=0;}
   else if(starts(s,(u8*)"log")){if(!write_file((u8*)"mantle\\net\\log.txt",(u8*)"a line",6))went=0;}
   else if(starts(s,(u8*)"text"))show_screen();
+  else if(starts(s,(u8*)"count")){static u8*w[]={"quick reads","their sectors","quick writes","their sectors","slow reads","their sectors","slow writes","their sectors","firmware reads","their bytes","firmware writes","their bytes","CD reads","their bytes"};
+   show((u8*)"COUNT");for(u64 i=0;i<14;i++){show((u8*)" | ");show(w[i]);show((u8*)" ");show_number(cnt_[i]);cnt_[i]=0;}show((u8*)"\n");how_it_ended();
+   for(u64 k=0;k<30;k++){u64 m=0;for(u64 i=0;i<4096;i++)if(who_n[i]>who_n[m])m=i;if(!who_n[m])break;show((u8*)"        reason ");show_number(who_at[m]>>48);show((u8*)" at ");show_hex(who_at[m]&0xffffffffffff,10);show((u8*)" x ");show_number(who_n[m]);show((u8*)"\n");who_n[m]=0;}for(u64 i=0;i<4096;i++){who_n[i]=0;who_at[i]=0;}for(u64 i=0;i<70;i++)stops_for[i]=0;}
   else if(starts(s,(u8*)"rest")){for(u64 i=0;i<70;i++)stops_for[i]=0;rest_ticks=0;
 #ifdef WHO
    for(u64 i=0;i<4096;i++){who_n[i]=0;who_at[i]=0;}

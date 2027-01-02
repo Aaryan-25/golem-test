@@ -452,6 +452,7 @@ u64 write_safe(u8 *name, u8 *from, u64 n)
     close(f);
     u8 *back = read_file(fresh);
     if (!back || file_size != n || !same_bytes(back, from, n)) bad = 1;
+    if (back) fill(back, 0, file_size);                    // (it may have been your token)
     give(back);
     if (bad) { delete(fresh); return 0; }
     u8 was[300]; was[0] = 0; add(was, name); add(was, (u8 *)".was"); u64 old = exists(name);

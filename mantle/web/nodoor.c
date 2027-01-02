@@ -12,6 +12,8 @@ void door_beat() { }
 void door_starts() { }
 // door_stops: nothing.
 void door_stops() { }
+// log_loaded: nothing: no list is written.
+void log_loaded() { }
 // door_nap: nothing.
 u64 door_nap() { return 0; }
 // outer_ready: never online.
@@ -19,6 +21,12 @@ u64 outer_ready() { return 0; }
 // carry_do: "Golem, do this for me" (a tone, a packet). There's no Golem.
 u8 carry_note[64];
 u64 carry_do(u64 what) { return what && 0; }
+// asked_online, asked_sends, asked_next, log_writes: the questions about the internet at the hatch of the second wall
+// (mantle/web/again.c): no.
+u64 asked_online(u64 what) { return what && 0; }
+u64 asked_sends(u64 n) { return n && 0; }
+u64 asked_next() { return 0; }
+void log_writes() { }
 // Four small tools that the newer network card counts with; the same as in mantle/web/log.c.
 // net_two: a number of two bytes with its big end first.   net_two_put: write one.
 u64 net_two(u8 *p) { return (u64)p[0] << 8 | p[1]; }

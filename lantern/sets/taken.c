@@ -2,10 +2,11 @@
 // (It belongs to lantern/sets/file.c, which says what all of it is about.)
 
 // ---- The list, taken apart
-enum { SETS_MOST = 260, PLACES_MOST = 48 };
-u64 set_at[260]; u64 set_place[260]; u64 set_is[260];      // for each row: where its line is, its page, and how it is now
+// (with eight rooms and all their rows it's about 300. One that doesn't fit isn't there, so there's room to spare)
+enum { SETS_MOST = 400, PLACES_MOST = 64 };
+u64 set_at[400]; u64 set_place[400]; u64 set_is[400];      // for each row: where its line is, its page, and how it is now
 u64 sets_many;
-u64 place_at[48]; u64 place_first[48];                     // for each page: where its line is, and its first row
+u64 place_at[64]; u64 place_first[64];                     // for each page: where its line is, and its first row
 u64 places_many;
 // set_piece: piece k of row i (0 name, 1 key, 2 kind, 3 values, 4 as it came, 5 what it means, 6 where, 7 command).
 void set_piece(u8 *to, u64 i, u64 k)

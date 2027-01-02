@@ -1,3 +1,0 @@
-what: F1 the boot loader (Limine)
-needs: 
-built-with: clang lld nasm

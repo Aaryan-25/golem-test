@@ -24,7 +24,7 @@ u64 picture_look()
     if (k == K_BIG) {
         w = card_big(V_WIDE); h = card_big(V_HIGH); line_ = card_big(V_LINE);
         from = card_big(V_FROM); long_ = w * card_big(V_BITS) / 8;
-        if (w > 1280 || h > 1024 || long_ > 5120 || w * h * card_big(V_BITS) / 8 > PICTURE_MEMORY) return 0;
+        if (!picture_fits(w, h, card_big(V_BITS))) return 0;
     }
     // For the old ones it has to be worked out from the numbers that once steered a glass tube.
     else {
@@ -63,8 +63,8 @@ u64 picture_place(u64 y)
         at = at % LAYERS;
         if (at + picture_long > LAYERS) return 0;
     }
-    if (at + picture_long > PICTURE_MEMORY) return 0;
-    return extra(X_PICTURE) + at;
+    if (at + picture_long > picture_memory()) return 0;
+    return picture_mem(at);
 }
 // The dots of a line go out through here: each one so many times.
 u64 dot_n; u64 *dot_to;

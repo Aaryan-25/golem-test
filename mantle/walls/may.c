@@ -8,6 +8,7 @@
 //     internet no                 may it go out? Only through the one door that writes everything down
 //     shared no                   yes = SHARING: it sees the one shared folder, and gets files from you on its CD (mantle/drives/given.c). A name instead = a shared folder of its own
 //     sound no                    yes = the tones of its old loudspeaker sound, quietly (mantle/chips/speaker.c)
+//     real sound no               yes = it has a sound card, for music, films and games (mantle/chips/voice.c). Never a microphone
 //     disk read only no           yes = it can't write, not even into its own copy of the disk
 //     disk stays no               yes = what it writes on its disk goes into the disk's own file when it stops, for good (mantle/drives/back.c). An installed system needs that
 //     letters only no             yes = no pictures
@@ -33,9 +34,9 @@
 // and a save too. But a save is only a file. So after loading one, Mantle reads the room's settings again, and the room gets only
 // what BOTH allow. Take a right away in the file, and all older saves of that room have lost it too.
 //
-// THE OTHER PARTS ASK HERE, each time, before they do something: may_internet(), may_sound(), may_shared() (0, or the folder's
-// name), may_memory() (0 = not said), may_throw(), may_virus(), may_not_write(), may_not_draw(), may_not_date(), may_minutes() (0
-// = as long as you like).
+// THE OTHER PARTS ASK HERE, each time, before they do something: may_internet(), may_sound(), may_real(), may_shared() (0, or the
+// folder's name), may_memory() (0 = not said), may_throw(), may_virus(), may_not_write(), may_not_draw(), may_not_date(),
+// may_minutes() (0 = as long as you like).
 // may_at: the settings of the room that is there; if there's none, those for the next one.
 u64 may_at() { if (room_note && get64(room_note + NOTE_EXTRA)) return extra(X_MAY); return (u64)may_next; }
 // may_is: one of the settings of the room that runs.
@@ -51,6 +52,8 @@ u64 may_virus() { return may_is(MA_VIRUS) != 0; }
 u64 may_internet() { return may_is(MA_INTERNET) == 1 && !may_virus() && !DANGER; }
 // may_sound: may it make sounds?
 u64 may_sound() { return may_is(MA_SOUND) == 1 && !may_virus() && !DANGER; }
+// may_real: may it have a sound card?
+u64 may_real() { return may_is(MA_REAL) == 1 && !may_virus() && !DANGER; }
 // may_throw: is it thrown away at the end?
 u64 may_throw() { return may_is(MA_THROW) == 1 || may_virus(); }
 // may_not_write: is its disk read only?
@@ -111,7 +114,7 @@ u64 may_fits(u8 *m, u64 size)
     u8 name[60]; copy(name, m + MA_NAME, 59); name[59] = 0; if (get64((u64)m + MA_VIRUS)) return 0;
     if (!name[0]) return 1;
     u8 now[60]; may_whose(name, now); copy(name, now, 60);
-    u8 was[360]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
+    u8 was[MA_ROOM]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
     if (there && get64((u64)may_next + MA_MEMORY)) most = get64((u64)may_next + MA_MEMORY);
     u64 fine = size <= most * 1048576 && !get64((u64)may_next + MA_VIRUS); copy(may_next, was, MA_ROOM); return fine;
 }
@@ -123,12 +126,13 @@ u64 may_by_word() { return room_note && get64(room_note + NOTE_EXTRA) && !may_na
 // may_both: a save is loaded, and the settings have changed since: from both, take what allows less.
 void may_both(u8 *from, u64 word)
 {
-    u8 was[360]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
+    u8 was[MA_ROOM]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
     // (the room may have another name today)
     u8 now[60]; now[0] = 0; if (was[MA_NAME]) may_whose(was + MA_NAME, now); copy(was + MA_NAME, now, 60);
     may_read(was + MA_NAME); u64 n = (u64)may_next;
     if (get64(w + MA_INTERNET) != 1) put64(n + MA_INTERNET, 0); else if (!was[MA_NAME] && word) put64(n + MA_INTERNET, 1);
     if (get64(w + MA_SOUND) != 1) put64(n + MA_SOUND, 0);
+    if (get64(w + MA_REAL) != 1) put64(n + MA_REAL, 0);
     if (get64(w + MA_STAYS) != 1) put64(n + MA_STAYS, 0);
     if (!same(was + MA_SHARED, may_next + MA_SHARED)) may_next[MA_SHARED] = 0;
     // what was promised, stays promised

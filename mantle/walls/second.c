@@ -447,8 +447,9 @@ void second_goes(u64 job, u64 most, u64 from)
         put64(n + N_WHY, 0); put64(n + N_LIMIT, now);
         firmware_function go = (firmware_function)second_at; go(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         // (the small side goes into the room, and could leave the switch of the big boxes as the room had it. Then the next order
-        // of ours that puts them away would be a mistake, and here nobody catches those)
-        if (kinds_big) order(DO_PUT_X, kinds_big, 0, 0);
+        // of ours that puts them away would be a mistake, and here nobody catches those. Only asked
+        // first: writing it is slow where this PC is a pretend one itself)
+        if (kinds_big && order(DO_GET_X, 0, 0, 0) != kinds_big) order(DO_PUT_X, kinds_big, 0, 0);
         u64 t = ticks(); second_places(1); u64 why = get64(n + N_WHY);
         if (why) {
             second_fails(why - 256, get64(n + N_AT), get64(n + N_PLACE));

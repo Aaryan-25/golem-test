@@ -325,6 +325,9 @@ static u64 beeps_test(void){
 #ifdef NET
 #include "world.c"
 #endif
+#ifdef HEAR
+#include "heard.c"
+#endif
 #ifdef HEAVY
 #include "heavy.c"
 #endif
@@ -399,6 +402,9 @@ void fake_start(void){ if(small_side)small_begins(); outb(0x3fb,3); me_row[8]=0x
 #endif
 #ifdef REALKEYS
  {said=take(SAID_ROOM+8);orders_start();look();u64 r=rk_all();show((u8*)"HOLD ");show_number(r);show((u8*)"\n");goto over;}
+#endif
+#ifdef HEAR
+ if(linux_in()){said=take(SAID_ROOM+8); orders_start(); look(); u64 r=hear_test(); show((u8*)"SOUND "); show_number(r); show((u8*)"\n");} else
 #endif
 #ifdef NET
  R[3]=(u64)w_clock; if(NET==2){said=take(SAID_ROOM+8); orders_start(); u64 r=net_attack(ATTACK+1,ROOMS); show((u8*)"NET "); show_number(r); show((u8*)"\n");} else

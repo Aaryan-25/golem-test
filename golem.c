@@ -134,6 +134,7 @@ enum { VERSION = 79 };
 #include "drivers/sound/codec.c"          // the codec: which way leads to the loudspeaker
 #include "drivers/sound/play.c"           // playing: how loud, a tone, and a WAV file
 #include "drivers/sound/sound.c"          // the command sound, and the hum of a room
+#include "drivers/sound/stream.c"         // a room's sound card: sound that goes on and on, a little at a time
 #include "drivers/blue/pipes.c"           // headphones: the secrets, the pipes, and opening channels
 #include "drivers/blue/agree.c"           // headphones: agreeing on the sound, and what the chip says meanwhile
 #include "drivers/blue/pair.c"            // headphones: calling, pairing, opening

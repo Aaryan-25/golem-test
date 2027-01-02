@@ -7,7 +7,7 @@
 # WHAT=8: is the token still in memory (mantle attack token)? A made-up token lies in three places.
 # WHAT=9: the whole list "Before the first virus" (mantle attack all). WHAT=10: its own parts only: settings, a big disk, a broken part, throwing away.
 # DISK=linux run.sh SECONDS linux.bin: Linux again, but started from a disk, with Golem as the BIOS (mantle disk test linux). DISK=grub.img LONG=40 run.sh SECONDS grub.img: any other disk, 40 pretend seconds.
-# test/rooms/e1000.sh: the newer network card, with Ubuntu's own driver.
+# test/rooms/e1000.sh: the newer network card, with Ubuntu's own driver. test/rooms/sound.sh: the sound card, with Ubuntu's own driver (HEAR=1).
 # NET=1 LONG=120 run.sh SECONDS net.bin: a Linux with a driver for the network card, and a pretend internet (world.c). NET=2 ROOMS=100000 run.sh SECONDS: nasty packets for the door. test/rooms/net.sh (only on the branch mantle-net) makes net.bin and does both.
 # NET=3 LONG=400 run.sh SECONDS mantle/linux/linux.bin: "mantle net test" and "mantle shared test" with the Linux that we ship (mantle/trials/link.c). LONG = how many pretend seconds each may take (115 on a real PC).
 # NET=5 LONG=120 FAR=60 LOSE=0 run.sh SECONDS mantle/linux/linux.bin: how fast is the internet in a room (lines "SPEED"), and how well does the room rest meanwhile ("REST")? FAR, LOSE, LOOK=5000: see world.c. NET=6 FAR=60 run.sh SECONDS: the door alone, without a room. SLOW=100: a pretend processor many times as fast (so many turns of an empty loop are a millionth of a second), so that waiting counts more than working.
@@ -37,7 +37,7 @@
 # OWN="room test" run.sh SECONDS [disk]: Mantle made by Golem's own compiler, as "build mantle" makes it on the laptop, opened three times with these words. It also counts memory that isn't given back.
 # Needs: clang, lld, nasm, python3, bochs, bochs-term, seabios, vgabios.
 set -e
-L=$(realpath "${2:-/dev/null}"); export L; here=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cp "$here/boot.asm" "$here/fake.c" "$here/heavy.c" "$here/drives.c" "$here/world.c" "$here/realkeys.c" /usr/share/seabios/bios.bin "$W"; PIC=${PIC:+$(realpath -m "$PIC")}; cd "$W"; echo c > go.rc
+L=$(realpath "${2:-/dev/null}"); export L; here=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cp "$here/boot.asm" "$here/fake.c" "$here/heavy.c" "$here/drives.c" "$here/world.c" "$here/heard.c" "$here/realkeys.c" /usr/share/seabios/bios.bin "$W"; PIC=${PIC:+$(realpath -m "$PIC")}; cd "$W"; echo c > go.rc
 python3 "$here/../../builder/pack.py" "$here/../.." mantle.c mantle_all.c tree
 [ -n "$EARLY" ] && sed -i "s/said\[said_size\] = (u8)letter;/& { static u64 early; if (said_size == 800 \&\& !early) { early = 1; for (u64 i = 0; i < $EARLY; i++) far_key(72); } }/; s/^void serial_say(u64 letter)$/void far_key(u64 n);\n&/" mantle_all.c
 [ -n "$SECOND" ] && sed -i "s/^u64 second_always; /u64 second_always = 1; /" mantle_all.c      # (SECOND=1: every room gets the second wall)
@@ -65,7 +65,7 @@ open("with-own.bin", "wb").write(p + bytes(786432 - len(p)) + open(sys.argv[2], 
 P
 L=$W/with-own.bin; export L; }
 [ -n "$MINUS" ] && python3 "$here/../minus.py" --says > minus.h      # (test/minus.py: does a sum go below zero?)
-clang -target x86_64-unknown-windows -std=gnu11 -O1 ${MINUS:+-fsanitize=unsigned-integer-overflow -include minus.h} -ffreestanding -fno-builtin -fno-stack-protector -mno-stack-arg-probe -mno-sse -w -DATTACK=${ATTACK:-0} -DROOMS=${ROOMS:-200} -DWHAT=${WHAT:-0} -DDISK="\"$DISK\"" -DLONG=${LONG:-60} -DMEGA=${MEGA:-0} ${BIGGEST:+-DBIGGEST=$BIGGEST} -DMEASURE=${MEASURE:-0} ${DISKS:+"-DDISKS=\"$DISKS\""} ${OWN:+"-DOWN=\"$OWN\""} ${CHIP:+-DCHIP} $PICS ${NET:+-DNET=$NET} ${FAR:+-DFAR=$FAR} ${LOOK:+-DLOOK=$LOOK} ${LOSE:+-DLOSE=$LOSE} ${SLOW:+-DSLOW=$SLOW} ${NEWCARD:+-DNEWCARD=$NEWCARD} ${NEWDISK:+-DNEWDISK=$NEWDISK} ${UEFI:+-DUEFI} -DSHOTS_AT=$SHOTS_AT -c fake.c -o fake.obj
+clang -target x86_64-unknown-windows -std=gnu11 -O1 ${MINUS:+-fsanitize=unsigned-integer-overflow -include minus.h} -ffreestanding -fno-builtin -fno-stack-protector -mno-stack-arg-probe -mno-sse -w -DATTACK=${ATTACK:-0} -DROOMS=${ROOMS:-200} -DWHAT=${WHAT:-0} -DDISK="\"$DISK\"" -DLONG=${LONG:-60} -DMEGA=${MEGA:-0} ${BIGGEST:+-DBIGGEST=$BIGGEST} -DMEASURE=${MEASURE:-0} ${DISKS:+"-DDISKS=\"$DISKS\""} ${OWN:+"-DOWN=\"$OWN\""} ${CHIP:+-DCHIP} $PICS ${NET:+-DNET=$NET} ${HEAR:+-DHEAR} ${FAR:+-DFAR=$FAR} ${LOOK:+-DLOOK=$LOOK} ${LOSE:+-DLOSE=$LOSE} ${SLOW:+-DSLOW=$SLOW} ${NEWCARD:+-DNEWCARD=$NEWCARD} ${NEWDISK:+-DNEWDISK=$NEWDISK} ${UEFI:+-DUEFI} -DSHOTS_AT=$SHOTS_AT -c fake.c -o fake.obj
 lld-link -subsystem:native -driver -entry:fake_start -nodefaultlib -base:0x200000 -fixed -filealign:4096 -align:4096 -out:fake.exe fake.obj 2>/dev/null || lld-link -subsystem:efi_application -entry:fake_start -nodefaultlib -base:0x200000 -fixed -out:fake.exe fake.obj
 python3 - <<'P'
 import struct,subprocess,os
@@ -103,6 +103,7 @@ rm -f ser.txt; TERM=xterm setsid timeout -k 2 ${1:-60} script -qc "bochs -q -f $
 cat ser.txt; echo; grep -E "PANIC" bochs.log | grep -v "Shutdown port" | tail -5 || true
 if [ -n "$PIC" ]; then python3 "$here/shots.py" disk.img ser.txt "$PIC" "$SHOTS_AT"; [ -z "$HEAVY" ] && exit; fi
 if [ -n "$DISKS" ]; then grep -q "DISKS 1" ser.txt && echo "OK: disks"; exit; fi
+if [ -n "$HEAR" ]; then grep -q "SOUND 1" ser.txt && echo "OK: sound"; exit; fi
 if [ -n "$NET" ]; then grep -q "NET 1" ser.txt && echo "OK: net"; exit; fi
 if [ -n "$ATTACK" ]; then grep -q "ATTACK 1" ser.txt && echo "OK: attack"; exit; fi
 if [ -n "$HEAVY" ]; then grep -q "HEAVY 1" ser.txt && echo "OK: heavy"; exit; fi

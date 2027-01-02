@@ -120,7 +120,7 @@ void sets_room(u8 *name)
         if (i == RIGHT_MEMORY) add(sets, (u8 *)"64-MB 128-MB 256-MB 512-MB 1024-MB | 64-MB | ");
         else if (i == RIGHT_SIZE) add(sets, (u8 *)"2-GB 4-GB 8-GB 16-GB 32-GB 64-GB | 8-GB | ");
         else add(sets, (u8 *)"no yes | no | ");
-        // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =, 14 is >, 15 is ?)
+        // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =, 14 is >, 15 is ?, 16 is @)
         u8 one[2]; one[0] = (u8)('0' + i); one[1] = 0;
         add(sets, none); add(sets, (u8 *)" | "); add(sets, one); add(sets, (u8 *)" ");
         add(sets, name); add(sets, (u8 *)"\n");
@@ -138,6 +138,7 @@ void sets_rooms()
     row((u8 *)"Linux | test-linux | d | | | Starts the small Linux in a room, and types in it. Less than a minute. The first time it's fetched, 3 MB. | | mantle linux test");
     row((u8 *)"The internet | test-net | d | | | One room goes out through the door that writes everything down, another one can't. About a minute. It needs the internet. | | mantle net test");
     row((u8 *)"The shared folder | test-shared | d | | | A file goes from one room to another, and a third one can't see it. About a minute. | | mantle shared test");
+    row((u8 *)"Real sound | test-sound | d | | | A small program in a room plays three notes on its sound card, and what comes out is compared. Another room, without the right, finds no card. A few seconds. | | mantle sound test");
     row((u8 *)"The walls | test-walls | d | | | Everything on the list before the first virus: nasty programs run against the walls. About four minutes. At the end stands OK or NO for each line. | | mantle attack all");
     u64 n = may_list(); if (n > ROOMS_MOST) n = ROOMS_MOST;
     for (u64 i = 0; i < n; i++) sets_room(may_row(i));

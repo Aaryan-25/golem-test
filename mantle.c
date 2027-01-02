@@ -73,6 +73,8 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/web/again.c"             // the door to the internet, looked at once more from Golem's side
 #include "mantle/chips/speaker.c"         // the old loudspeaker: which tone, and Golem plays it
 #include "mantle/chips/pci.c"             // the list of parts
+#include "mantle/chips/voice.c"           // the sound card of a room: its doors
+#include "mantle/chips/tune.c"            // the sound card of a room: playing
 #include "mantle/web/e1000.c"             // the newer network card of a room: its numbers, and sending
 #include "mantle/web/e1000in.c"           // the newer network card of a room: receiving, and its doors
 #include "mantle/chips/apic.c"            // the newer chip for lines and beats (APIC)
@@ -107,6 +109,7 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/trials/net.c"            // testing the network card of a room
 #include "mantle/trials/nasty.c"          // nasty packets against the network cards
 #include "mantle/trials/link.c"           // the internet and shared folders, tried in real rooms
+#include "mantle/trials/sound.c"          // a room that plays a little tune
 #include "mantle/trials/measure.c"        // how much slower is a room?
 #include "mantle/walls/broken.c"          // proving that the safety holds: broken settings, disks and saves
 #include "mantle/walls/proof.c"           // proving that the safety holds: what a room leaves behind, and all of it together

@@ -122,7 +122,7 @@ void step_put(u64 i, u64 what, u8 *file, u8 *other, u64 at, u64 n)
     copy((u8 *)s + 60, other, length(other)); put32(s + 116, at); u8 *z = (u8 *)s; z[120] = (u8)n;
 }
 // tables_all: how long all tables are together.
-u64 tables_all() { return T_WORDS + 663 - T_LIST; }
+u64 tables_all() { return T_WORDS + T_LONG - T_LIST; }
 // uefi_tables: our tables, written so that the room's own firmware can put them where it likes.
 void uefi_tables()
 {
@@ -132,13 +132,13 @@ void uefi_tables()
     u64 p = t + T_PARTS - T_FIRST; put32(p + 56, 0xb000); put32(p + 64, 0xb004);
     put32(p + 76, 0xb008); put64(p + 152, 0xb000); put64(p + 176, 0xb004); put64(p + 212, 0xb008);
     u8 *d = (u8 *)t + T_WORDS - T_FIRST;
-    for (u64 i = 0; i + 8 < 663; i++) {
+    for (u64 i = 0; i + 8 < T_LONG; i++) {
         if (d[i] == 0x0c && d[i + 1] < 2 && !d[i + 2] && d[i + 3] == 7 && !d[i + 4]) d[i + 3] = 1;
         if (d[i] == 0x47 && d[i + 1] == 1 && !d[i + 2] && d[i + 3] == 6 && !d[i + 4] && d[i + 5] == 6) {
             d[i + 3] = 0xb0; d[i + 5] = 0xb0;
         }
     }
-    d[9] = 0; u64 s = 0; for (u64 i = 0; i < 663; i++) s = s + d[i]; d[9] = (u8)(256 - (s & 255));
+    d[9] = 0; u64 s = 0; for (u64 i = 0; i < T_LONG; i++) s = s + d[i]; d[9] = (u8)(256 - (s & 255));
     u64 l = t + T_LIST - T_FIRST; put32(l + 36, T_PARTS - T_LIST); put32(l + 40, T_CHIPS - T_LIST);
     put32(p + 36, T_LOCK - T_LIST); put32(p + 40, T_WORDS - T_LIST);
     put64(p + 140, T_WORDS - T_LIST); u8 *c = (u8 *)p; c[9] = 0;

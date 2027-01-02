@@ -30,6 +30,7 @@ void sound_end() { sound_sleep(); delete(sound_note()); }
 // until sound_hum_end.
 enum { HUM_LOW = 40, HUM_HIGH = 8000 };
 u64 hum_awake, hum_pitch;
+u64 voice_runs;                                            // 1 = the sound card of a room plays just now (drivers/sound/stream.c)
 // hum_into: make the numbers for a tone of this pitch.
 void hum_into(u64 to, u64 pitch)  // (as tone_into, but without a division for each number: a game changes its tone often)
 {
@@ -42,10 +43,11 @@ void hum_into(u64 to, u64 pitch)  // (as tone_into, but without a division for e
 // hum_off: stop the tone.
 void hum_off() { s_put(sound_way + W_SWITCH, 1, 0); s_wait(sound_way + W_SWITCH, 1, 2, 0, 50); }
 // sound_hum_end: no more tone: let the chip sleep.
-void sound_hum_end() { if (!hum_awake) return; hum_off(); sound_end(); hum_awake = 0; hum_pitch = 0; }
+void sound_hum_end() { if (!hum_awake) return; hum_off(); sound_end(); hum_awake = 0; hum_pitch = 0; voice_runs = 0; }
 // sound_hum: a tone that goes on until the next one, for a room's beeper. The same tone again changes nothing.
 u64 sound_hum(u64 pitch)
 {
+    if (voice_runs) return 1;                              // (the sound card goes first)
     if (pitch < HUM_LOW || pitch > HUM_HIGH) pitch = 0;
     if (pitch && !hum_awake && exists(sound_off_note())) return 0;
     if (pitch == hum_pitch) return 1;

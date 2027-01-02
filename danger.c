@@ -66,6 +66,8 @@ enum { DANGER = 1 };                 // (0 in mantle.c. Where this is 1, no room
 #include "mantle/web/nodoor.c"            // where the door to the internet would be: a wall
 #include "mantle/chips/speaker.c"         // the old loudspeaker: which tone, and Golem plays it
 #include "mantle/chips/pci.c"             // the list of parts
+#include "mantle/chips/voice.c"           // the sound card of a room: its doors
+#include "mantle/chips/tune.c"            // the sound card of a room: playing
 #include "mantle/web/e1000.c"             // the newer network card of a room: its numbers, and sending
 #include "mantle/web/e1000in.c"           // the newer network card of a room: receiving, and its doors
 #include "mantle/chips/apic.c"            // the newer chip for lines and beats (APIC)

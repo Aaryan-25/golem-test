@@ -102,9 +102,9 @@ u64 rooms_disks(u8 *folder_, u64 n)
 // The things a room may do, by number: how the file calls them, the word in the menu, and what it says under it. (0 to 9 stand in
 // SETTINGS too, lantern/sets/more.c; that page only knows numbers of one digit.)
 // (Each number belongs to one right only: the menu, SETTINGS and the word @may all go by it. 13 and 14 were made on the same
-// night by two helpers, both as 13.)
+// night by two helpers, both as 13. 15 is kept for the second wall, which is on another branch still: right_there says no)
 enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHT_BIG = 13, RIGHT_UEFI = 14,
-    RIGHTS_ALL = 15 };
+    RIGHT_REAL = 16, RIGHTS_ALL = 17 };
 // right_name: what the file calls this right.   right_word: the word in the menu.   right_says: what stands under it.
 u8 *right_name(u64 i)
 {
@@ -118,6 +118,7 @@ u8 *right_name(u64 i)
     if (i == 8) return (u8 *)"hide the power saving";
     if (i == RIGHT_SHARED) return (u8 *)"shared";
     if (i == RIGHT_SHAPE) return (u8 *)"true shape";
+    if (i == RIGHT_REAL) return (u8 *)"real sound";
     if (i == RIGHT_BIG) return (u8 *)"big picture";
     if (i == RIGHT_MEMORY) return (u8 *)"memory";
     if (i == RIGHT_SIZE) return (u8 *)"new disk";
@@ -137,6 +138,7 @@ u8 *right_word(u64 i)
     if (i == 8) return (u8 *)"PLAIN CPU";
     if (i == RIGHT_SHARED) return (u8 *)"SHARING";
     if (i == RIGHT_SHAPE) return (u8 *)"TRUE SHAPE";
+    if (i == RIGHT_REAL) return (u8 *)"REAL SOUND";
     if (i == RIGHT_BIG) return (u8 *)"BIG PICTURE";
     if (i == RIGHT_MEMORY) return (u8 *)"MEMORY";
     if (i == RIGHT_SIZE) return (u8 *)"DISK";
@@ -180,6 +182,10 @@ u8 *right_says(u64 i, u64 is)
         if (is) return (u8 *)"its picture keeps its shape, with black at the sides";
         return (u8 *)"its picture fills the whole screen";
     }
+    if (i == RIGHT_REAL) {
+        if (is) return (u8 *)"it has a sound card: music, films and games. It can't hear you: there's no microphone. From its next start on";
+        return (u8 *)"it has no sound card. Enter: give it one, from its next start on";
+    }
     if (i == RIGHT_BIG) {
         if (is) return (u8 *)"its picture card has 16 MB, for pictures up to 1920 by 1200. From its next start on";
         return (u8 *)"its picture card has 4 MB, for pictures up to 1024 by 768 in full colour. Enter: 16 MB, from its next start on";
@@ -204,6 +210,7 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
+    if (i == RIGHT_REAL) return next_is(MA_REAL) == 1;
     if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
     if (i == RIGHT_UEFI) return next_is(MA_UEFI) == 1;
     return next_is(MA_THROW) == 1;
@@ -238,11 +245,12 @@ u64 right_there(u64 i)
 {
     if (i == RIGHT_SIZE) return rooms_no_disk();
     if (i == RIGHT_UEFI) return rooms_firm();
+    if (i == 15) return 0;
     return 1;
 }
 // right_at: which right stands at place k? They stand on two pages, or the words would be too small to read: PERMISSIONS has what
 // matters for every room (page 0), and MORE the rest (page 1). RIGHTS_ALL = there are no more.
-u8 right_row[15] = { 9, 12, 0, 10, 6, 4, 13, 11, 5, 3, 1, 2, 14, 7, 8 };
+u8 right_row[17] = { 9, 12, 0, 10, 6, 4, 13, 11, 16, 5, 3, 1, 2, 14, 15, 7, 8 };
 enum { RIGHTS_FIRST = 6 };
 u64 right_at(u64 page_, u64 k)
 {
@@ -407,9 +415,9 @@ void rooms_menu()
 {
     rooms_cut();  // (called twice in a row, it would find its own menu, take it for yours, and never change it again)
     u64 mine = may_list(); if (mine > ROOMS_MOST) mine = ROOMS_MOST;
-    // (about 4900 letters for each room. If your own menu is that long, fewer rooms fit)
+    // (about 5100 letters for each room. If your own menu is that long, fewer rooms fit)
     u64 used_ = length(menu_text); if (menu_find((u8 *)"ROOMS") != 99 || used_ + 7000 > MENU_ROOM) return;
-    while (mine && used_ + 7000 + mine * 4900 > MENU_ROOM) mine--;
+    while (mine && used_ + 7000 + mine * 5100 > MENU_ROOM) mine--;
     rooms_at = used_; txt((u8 *)"\nmenu ROOMS"); rooms_go_on(mine);
     u64 f5 = saves_in((u8 *)"2:\\mantle\\saves", (u8 *)".room") || saves_in((u8 *)"mantle\\saves", (u8 *)".room");
     u64 out_ = saves_in((u8 *)"mantle\\net", (u8 *)".txt"); u64 any = mine || f5 || out_;

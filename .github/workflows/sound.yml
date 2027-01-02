@@ -1,0 +1,40 @@
+# A note for GitHub's computers: real sound in a room (2 January 2027), and all older tests with it. It publishes nothing. Only for this branch, which goes again afterwards.
+name: Sound
+on: { push: { branches: [mantle-job-sound] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "sound card alone, and planted faults", good: "SOUND 1|SOUND PLANTS 1", run: "bash test/rooms/sound-seniors.sh 1000 1500 && PLANTED=1 bash test/rooms/sound-seniors.sh 1 100" }
+          - { name: "Golem's ring, to the last bit", good: "VOICE 1", run: "python3 builder/noguides.py; python3 test/drivers/voice.py . || python3 test/drivers/voice.py ." }
+          - { name: "the same, made by Golem's own compiler", good: "VOICE 1", run: "python3 builder/noguides.py; SELF=1 python3 test/drivers/voice.py . || SELF=1 python3 test/drivers/voice.py ." }
+          - { name: "the old loudspeaker", good: "HUM OVER", run: "python3 builder/noguides.py; python3 test/drivers/hum.py ." }
+          - { name: "Ubuntu plays in a room", good: "OK: sound", run: "bash test/rooms/sound.sh /tmp/u" }
+          - { name: "own compiler, sound test in a room", good: "to the last bit", run: "OWN='sound test' bash test/rooms/run.sh 900" }
+          - { name: "sound, real Intel 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 3", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 4", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 5", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 6", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 7", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 8", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+          - { name: "sound, real Intel 9", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYDISK=1 bash test/rooms/sound.sh /tmp/u >/dev/null && python3 test/rooms/sound-real.py out/golem6.img /tmp/u/ubuntu-sound.img /tmp/out.wav" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc libclang-rt-18-dev bochs bochsbios bochs-term seabios vgabios mtools dosfstools fdisk qemu-system-x86 ovmf busybox-static cpio zstd grub-pc-bin python3-cryptography python3-pil python3-numpy file >/dev/null; sudo chmod 666 /dev/kvm || true
+      - name: the test
+        shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}" }
+        run: |
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh
+          [[ "$RUN" == *ATTACK=* ]] && sed -i 's/^    if (!checker_run()) {/    show((u8 *)"one step: "); show_number(may(N_STOPS, 27)); show((u8 *)"\\n");\n&/' mantle/making/lie.c
+          set -o pipefail; bash -c "$RUN" 2>&1 | tail -c 60000 | tee /tmp/said; r=${PIPESTATUS[0]}
+          IFS='|'; for g in $GOOD; do grep -aqF "$g" /tmp/said || { echo "MISSING: $g"; r=1; }; done; exit $r

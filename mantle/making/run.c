@@ -12,6 +12,7 @@ u64 nap_(u64 rests)
     if (door_) t = ticks_ms * door_;
     // (the disk chip is in the middle of something long: it goes on a thousandth of a second later)
     if (quick_flies()) t = ticks_ms;
+    u64 voice = voice_nap(); if (voice && voice < t) t = voice;
     u64 now = room_ticks(); u64 least = ticks_ms / 50; u64 next = chip(C_BEATS + B_NEXT);
     if (beat_waits()) next = 0;
     u64 other = apic_next();
@@ -81,7 +82,7 @@ void rounds_go(u64 most, u64 from)
 // (hatch_test: only for tests: the rounds ask through the hatch, but without a small room: mantle/walls/hatch.c)
 void room_run(u64 most)
 {
-    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks(); big_clean();
+    put64(boxes + 144, !fresh_off); ended = E_NONE; ended_why = 0; rounds = 0; u64 from = ticks(); big_clean(); tune_opens();
     order(DO_BIG_OUT, my_big, kinds_big, 0);
     while (1) {
         small_side = hatch_test; rounds_go(most, from); small_side = 0;
@@ -90,7 +91,7 @@ void room_run(u64 most)
         ended = E_NONE;
     }
     // (E_HUNG: only the time was over, and mostly it goes on at once)
-    order(DO_BIG_IN, my_big, kinds_big, 0); if (ended != E_HUNG) speaker_stops();
+    order(DO_BIG_IN, my_big, kinds_big, 0); if (ended != E_HUNG) { speaker_stops(); tune_stops(); }
 }
 
 // watch_golem: the boxes that watch a place in memory (mantle/chips/orders.c): the room's away, and Golem's back in.
@@ -146,7 +147,7 @@ u64 room_wake()
 // room_pause: the room waits. Everything of it stays in memory, and Golem goes on.
 void room_pause()
 {
-    speaker_stops(); picture_close();
+    speaker_stops(); tune_stops(); picture_close();
     if (engine_on) {
         book_to_note(); chips_stop(); heard_room((u8 *)"stopped");
     }
@@ -156,7 +157,7 @@ void room_pause()
 void disk_goes_back();                                     // further down: mantle/drives/back.c
 void room_end()
 {
-    speaker_stops(); picture_close();
+    speaker_stops(); tune_stops(); picture_close();
     if (engine_on) {
         fresh_edge(); watch_golem(); fast_golem();
     }

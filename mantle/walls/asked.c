@@ -75,6 +75,10 @@ void hatch_does()
     else if (what == ASK_LOG) { if (may_internet()) log_writes(); }
     else if (what == ASK_EYE) asked_eye(a, b, c);
     else if (what == ASK_TONE) r = speaker_tells(a);
+    // (sound: only so many bytes, and whole moments. Any bytes at all may be played)
+    else if (what == ASK_VOICE) {
+        if (a > TUNE_MOST * 4 || a & 3) asked_wrong++; else { copy(tune_box, box_bytes(), a); r = tune_gives(a); }
+    }
     else asked_wrong++;
     put64(more + 24, wall_kind); put64(more + 32, wall_bank); put64(more + 40, wall_open);
     put64(hatch_box + BOX_ANSWER, r);

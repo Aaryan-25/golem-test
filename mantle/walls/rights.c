@@ -7,10 +7,10 @@
 
 enum { MA_KNOWN = 0, MA_MEMORY = 8, MA_INTERNET = 16, MA_SOUND = 24, MA_THROW = 32, MA_VIRUS = 40, MA_UEFI = 56, MA_NAME = 64, MA_DISK = 128,
     MA_SHARED = 192, MA_NO_WRITE = 256, MA_NO_DRAW = 264, MA_NO_DATE = 272, MA_MINUTES = 280, MA_NEW_CARD = 288, MA_STAYS = 296,
-    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_BIG = 336, MA_SIZE = 344, MA_ROOM = 352,
+    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_BIG = 336, MA_REAL = 352, MA_SIZE = 360, MA_ROOM = 368,
         MA_LONGEST = 40,
     MA_DISKS = 58 };
-u8 may_next[352];                                          // for the room that is made next. All zeros = nothing is allowed
+u8 may_next[368];                                          // for the room that is made next. All zeros = nothing is allowed
 // next_is: one of the rights of the room that is made next.
 u64 next_is(u64 what) { return get64((u64)may_next + what); }
 
@@ -80,6 +80,7 @@ void may_line(u8 *t)
     }
     if (starts(t, (u8 *)"internet ")) put64(m + MA_INTERNET, yes_no(t + 9, get64(m + MA_INTERNET)));
     if (starts(t, (u8 *)"sound ")) put64(m + MA_SOUND, yes_no(t + 6, get64(m + MA_SOUND)));
+    if (starts(t, (u8 *)"real sound ")) put64(m + MA_REAL, yes_no(t + 11, get64(m + MA_REAL)));
     if (starts(t, (u8 *)"disk stays ")) put64(m + MA_STAYS, yes_no(t + 11, get64(m + MA_STAYS)));
     // (not clear: then one minute. Said twice: the shorter one)
     if (starts(t, (u8 *)"minutes ")) {
@@ -181,6 +182,7 @@ void may_text(u8 *t, u64 m)
     d = (u8 *)m + MA_SHARED; add(t, (u8 *)"shared ");
     if (same(d, may_box())) add(t, (u8 *)"yes"); else if (d[0]) add(t, d); else add(t, (u8 *)"no"); add(t, (u8 *)"\r\n");
     may_say(t, (u8 *)"sound", get64(m + MA_SOUND) == 1);
+    may_say(t, (u8 *)"real sound", get64(m + MA_REAL) == 1);
     may_say(t, (u8 *)"throw away afterwards", get64(m + MA_THROW) == 1);
     if (get64(m + MA_VIRUS) == 1) may_say(t, (u8 *)"virus room", 1);
     may_say(t, (u8 *)"disk read only", get64(m + MA_NO_WRITE) == 1);
@@ -217,7 +219,7 @@ u64 may_line_is(u8 *t, u8 *what)
     if (!starts(t, what)) return 0;
     // (as in may_line)
     if (same(what, (u8 *)"internet") || same(what, (u8 *)"sound") || same(what, (u8 *)"memory")
-        || same(what, (u8 *)"disk stays")) return t[length(what)] == ' ';
+        || same(what, (u8 *)"real sound") || same(what, (u8 *)"disk stays")) return t[length(what)] == ' ';
     return 1;
 }
 // may_set: change one line of it. Everything else stays as you wrote it.

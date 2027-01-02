@@ -1,0 +1,49 @@
+# sound-real.py IMAGE ubuntu-sound.img OUT.wav: the whole way of a sound, on a pretend PC whose processor can really make rooms (an Intel computer with KVM): a Linux in a room (or the small program of "mantle sound test") -> the room's sound card -> Mantle -> Golem -> the PC's own sound chip (Intel HD Audio, pretended by QEMU) -> a file. The file is compared with what the room put in.
+# ubuntu-sound.img: ONLYDISK=1 sound.sh makes it. "SOUND-REAL 1" = good. SKIP where the computer can't make rooms.
+import os, sys, time, shutil, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/.."); from pc import PC; import numpy as np
+cpu = open("/proc/cpuinfo").read(); f = "/sys/module/kvm_intel/parameters/nested"; nested = os.path.exists(f) and open(f).read().strip() in ("Y", "1")
+print("computer:", [l for l in cpu.split("\n") if "model name" in l][0].split(":")[1].strip(), "| rooms:", " vmx" in cpu, nested, flush=True)
+if not (" vmx" in cpu and nested and os.access("/dev/kvm", os.W_OK)): print("SKIP: this computer can't make rooms"); sys.exit(0)
+img, disk, wav = sys.argv[1:4]; shutil.copy(img, "sound.img"); part = "sound.img@@1M"; wav = os.path.abspath(wav)
+def put(name, text): open("put.tmp", "w").write(text); subprocess.check_call(["mcopy", "-o", "-i", part, "put.tmp", "::/" + name])
+for d in ("golem", "mantle", "mantle/disks", "mantle/rooms"): subprocess.run(["mmd", "-D", "s", "-i", part, "::/" + d], stdin=subprocess.DEVNULL, capture_output=True)
+put("golem/loud", "100"); put("golem/auto-off", "off"); put("mantle/rooms/player.txt", "disk player.img\nmemory 256\nreal sound yes\n"); put("mantle/rooms/silent.txt", "disk player.img\nmemory 256\nsound yes\n"); subprocess.check_call(["mcopy", "-o", "-i", part, disk, "::/mantle/disks/player.img"])
+def row(n): i = np.arange(n, dtype=np.int64); return ((i * 40503) ^ ((i >> 7) * 30011) ^ (i >> 3)) & 0xffff
+def heard(name):                                         # the file as numbers
+    b = open(name, "rb").read(); r = int.from_bytes(b[24:28], "little"); b = b[44:]; return r, np.frombuffer(b[:len(b) // 4 * 4], "<i2")
+def tones(a, r):                                         # which pitch, in each twentieth of a second (0 = silence)
+    n = r // 20; out = []
+    for i in range(0, len(a) // 2 - n, n):
+        s = a[0::2][i:i + n].astype(float); out.append(int(np.abs(np.fft.rfft(s * np.hanning(n), 8 * n)).argmax() * r / n / 8 + .5) if np.abs(s).max() > 300 else 0)
+    return out
+def near(t, pitch): return sum(abs(x - pitch) < 8 for x in t)
+def pc(name): return PC("sound.img", base=("-machine", "q35", "-m", "1536"), stick=("-device", "ide-hd,drive=d,bootindex=0"), extra=("-audiodev", "wav,id=a,path=" + name + ",out.frequency=48000,out.fixed-settings=on", "-device", "ich9-intel-hda", "-device", "hda-output,audiodev=a,use-timer=off"))
+def end(p):
+    try: p.hand("quit")
+    except (OSError, AssertionError): pass
+    time.sleep(1); p.off()
+bad = 0
+def want(ok, t):
+    global bad; print(("  ok  " if ok else "  NO  ") + t, flush=True); bad += not ok
+# 1. the self-test, as he would type it
+p = pc(wav + ".1"); p.wait("golem> ", 120); p.pump(1); t = p.cmd("mantle sound test", "without the right", 90); p.pump(1); print("\n".join(l for l in p.text().split("\n") if l.strip())[-1500:]); end(p); r, a = heard(wav + ".1"); t2 = tones(a, r)
+want(" NO " not in t and "to the last bit" in t and "Did you hear" in t, "mantle sound test says that all is well"); want(near(t2, 440) >= 8 and near(t2, 554) >= 8 and near(t2, 659) >= 8, "and its three notes came out of the PC's sound chip: %s" % [x for x in t2 if x])
+# 2. a whole Linux in a room
+p = pc(wav); p.wait("golem> ", 120); p.pump(1); p.buf = b""; p.send("mantle start player\r"); e = time.time() + float(os.environ.get("SECONDS_", 100))
+try:
+    while time.time() < e: p.pump(.5)
+    p.hand("sendkey f12"); t = time.time()
+    while time.time() < t + 6: p.pump(.5)
+    print("(after F12:)", p.text()[-300:].replace("\n", " "))
+except AssertionError as x: print("THE PC STOPPED", str(x)[-500:]); bad += 1
+end(p); r, a = heard(wav); w = a.astype("<u2").tobytes(); k = w.find(row(2000).astype("<u2").tobytes()); n = 0
+if k >= 0:
+    b = np.frombuffer(w[k:], "<u2").astype(np.int64)[:288000]; same = b == row(288000)[:len(b)]; n = len(b) if same.all() else int(same.argmin())
+t = tones(a, r); print("  the file: %.1f seconds at %d; the loudest %d; pitches: %s" % (len(a) / 2 / r, r, np.abs(a.astype(int)).max() if len(a) else 0, {x: t.count(x) for x in set(t) if x and t.count(x) > 4}))
+want(n == 288000, "the row that Linux played in the room came out of the PC's sound chip, to the last bit (%d of 288000 numbers in one piece)" % n); want(36 <= near(t, 440) <= 44, "and its tone: 440 for two seconds (%d twentieths)" % near(t, 440))
+# 3. the same Linux in a room that may only beep
+p = pc(wav + ".3"); p.wait("golem> ", 120); p.pump(1); p.buf = b""; p.send("mantle start silent\r"); e = time.time() + 50
+while time.time() < e: p.pump(.5)
+end(p); r, a = heard(wav + ".3") if os.path.getsize(wav + ".3") > 44 else (48000, np.zeros(0)); want(not np.any(a), "a room without the right is silent")
+os.remove("sound.img"); print("SOUND-REAL %d" % (not bad)); sys.exit(bool(bad))

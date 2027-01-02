@@ -138,6 +138,7 @@ void sets_rooms()
     row((u8 *)"Linux | test-linux | d | | | Starts the small Linux in a room, and types in it. Less than a minute. The first time it's fetched, 3 MB. | | mantle linux test");
     row((u8 *)"The internet | test-net | d | | | One room goes out through the door that writes everything down, another one can't. About a minute. It needs the internet. | | mantle net test");
     row((u8 *)"The shared folder | test-shared | d | | | A file goes from one room to another, and a third one can't see it. About a minute. | | mantle shared test");
+    row((u8 *)"Real sound | test-sound | d | | | A small program in a room plays three notes on its sound card, and what comes out is compared. Another room, without the right, finds no card. A few seconds. | | mantle sound test");
     row((u8 *)"The walls | test-walls | d | | | Everything on the list before the first virus: nasty programs run against the walls. About four minutes. At the end stands OK or NO for each line. | | mantle attack all");
     u64 n = may_list(); if (n > ROOMS_MOST) n = ROOMS_MOST;
     for (u64 i = 0; i < n; i++) sets_room(may_row(i));

@@ -112,7 +112,8 @@ void voice_anew(u64 b)
 // voice_switched: the switch of a box (door b).
 void voice_switched(u64 b, u64 v)
 {
-    if (v & AC_ANEW) { voice_anew(b); return; }
+    // (begun anew, it still knows for what it shall call: so the handbook says)
+    if (v & AC_ANEW) { u64 calls = voice_(b + AC_SWITCH) & 28; voice_anew(b); voice_put(b + AC_SWITCH, calls); return; }
     u64 was = voice_(b + AC_SWITCH) & AC_GO; voice_put(b + AC_SWITCH, v & 29); u64 s = voice_(b + AC_STANDS) & 30;
     if (!(v & AC_GO)) { voice_put(b + AC_STANDS, s | AC_HALTED); return; }
     if (was) return;
@@ -189,6 +190,7 @@ void voice_start()
     pci_wants(PCI_VOICE, 0, AC_MIXER_DOORS, 1, 0xc400); pci_wants(PCI_VOICE, 1, AC_BOX_DOORS, 1, 0xc800);
     p[0x3c] = LINE_VOICE; p[0x3d] = 1; pci_may(PCI_VOICE, 0x3c, 0);
     mixer_new(); for (u64 i = 0; i < 3; i++) voice_anew(voice_box_at(i));
+    voice_put(AC_GLOBAL, 2);                               // (the BIOS has woken the mixer already)
 }
 // voice_wake: a room goes on: its sound goes on from now, not from when it was saved.
 void voice_wake() { voice_put(AC_TIME, room_ticks()); }

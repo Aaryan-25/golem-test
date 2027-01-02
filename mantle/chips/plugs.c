@@ -12,7 +12,6 @@ u64 plugs_in(u64 port, u64 bytes, u64 *v)                  // 1 = one of them an
     if (mouse_has(port)) { *v = mouse_in(port, bytes); return 1; }
     if (net_has(port)) { *v = net_in(port, bytes); return 1; }
     if (card_has(port)) { *v = card_in(port, bytes); return 1; }
-    if (voice_has(port)) { *v = voice_in(port, bytes); return 1; }
     if (pci_has(port)) { *v = pci_in(port, bytes); return 1; }
     if (apic_has(port)) { *v = apic_in(port, bytes); return 1; }
     if (uefi_has(port)) { *v = uefi_in(port, bytes); return 1; }
@@ -26,7 +25,6 @@ u64 plugs_out(u64 port, u64 value, u64 bytes)
     if (mouse_has(port)) { mouse_out(port, value, bytes); return 1; }
     if (net_has(port)) { net_out(port, value, bytes); return 1; }
     if (card_has(port)) { card_out(port, value, bytes); return 1; }
-    if (voice_has(port)) { voice_out(port, value, bytes); return 1; }
     if (pci_has(port)) { pci_out(port, value, bytes); return 1; }
     if (apic_has(port)) { apic_out(port, value, bytes); return 1; }
     if (uefi_has(port)) { uefi_out(port, value, bytes); return 1; }
@@ -61,7 +59,6 @@ void plugs_start()
     picture_start();
     mouse_start();
     net_start();
-    voice_start();
     clock_start();
 }
 // plugs_wake: the room goes on: each part looks whether something has to be put right.
@@ -71,7 +68,6 @@ void plugs_wake()
     picture_wake();
     mouse_wake();
     net_wake();
-    voice_wake();
     pci_wake();
     apic_wake();
     uefi_wake();
@@ -85,7 +81,6 @@ void plugs_beat()
     mouse_beat();
     card_beat();
     net_beat();
-    voice_beat();
     pci_beat();
     apic_beat();
     clock_beat();

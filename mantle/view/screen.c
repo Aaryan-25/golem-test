@@ -12,7 +12,7 @@
 // the line under the room says which.
 // Esc is both: short it's the room's, held it calls Lantern (further down).
 
-enum { ROOM_WIDE = 80, ROOM_HIGH = 25, F1 = 267, F5 = 271, F9 = 275, F10 = 276, F12 = 278 };
+enum { ROOM_WIDE = 80, ROOM_HIGH = 25, F1 = 267, F5 = 271, F7 = 273, F9 = 275, F10 = 276, F12 = 278 };
 // THE PENDRIVE IS GONE: Golem notices that (carapace), and writes a 1 onto the desk. Then the room stands still at once, its last
 // moment is saved, and the answer is 2 = saved, or 3 = it couldn't be. HURRY is a key that no keyboard has.
 u8 *desk; enum { DESK_BEHIND = 5528, DESK_HURRY = 5568, HURRY = 603 };      // (golem/open/program.c: what lies where on the desk)
@@ -152,7 +152,8 @@ void key_into(u64 k)
         return;
     }
     // F2 to F11. Their numbers follow each other from 60 on, only F11 lies further back. (F1, F5, F9, F10 and F12 never get here:
-    // screen_keys_only keeps them. The others are the room's: Windows XP's setup wants F8.)
+    // screen_keys_only keeps them. Nor F7, if the room's settings say that it takes pictures. The others are the room's: Windows
+    // XP's setup wants F8.)
     if (k > F1 && k <= F10) {
         key_press(59 + k - F1);
         return;
@@ -277,6 +278,7 @@ u64 screen_keys_only()
         if (k == HELD || (k == ESC && esc_came())) { room_key = ESC; return 1; }
         if (k == ESC) continue;
         esc_short(); if (k == F12) { room_key = ESC; return 1; } if (k == F5 || k == F9 || k == F10) { room_key = k; return 1; }
+        if (k == F7 && may_pictured()) { room_key = k; return 1; }      // (a picture of it: mantle/view/shot.c)
         if (k == F1) key_press(1); else key_into(k);       // F1 is the room's own Esc too
     }
     if (esc_held()) { room_key = ESC; return 1; }

@@ -16,6 +16,7 @@ KNOWN.update({"mantle/chips/chips.c": ("chip(C_TICKS) - ticks()", "(now - until)
     "mantle/chips/clock.c": ("u64 gone = room_ticks() - clk(K_AT);", "((now - next) / one + 1)", "u64 by = t - clk(K_SECONDS);"), "mantle/chips/numbers.c": ("+ v - is)",),      # the room sets its own count of ticks
     "mantle/web/log.c": ("return (a - b) & 0xffffffff;",),                       # TCP's numbers go round
     "mantle/walls/attack.c": ("p = p - 1 - roll(4096);",), "mantle/trials/nasty.c": ("- roll(3) * roll(100)",)})      # nasty on purpose
+KNOWN["mantle/walls/second.c"] = ("put32(at + 1, second_at + BRIDGE_CARRY - at - 5);",)      # how far a call jumps: backwards here, and then the distance is below zero (Golem 79 has it since half A)
 # What clang calls after such a minus. It tells program, line, column and the two numbers, through a door that only a pretend PC has.
 SAYS = """
 typedef struct { const char *file; unsigned line, col; void *type; } minus_at; static unsigned char minus_seen[1000000];

@@ -56,3 +56,9 @@ u64 door_sum(u8 *p, u64 n, u64 s)
 }
 // door_sum_end: fold the sum and turn it round.
 u64 door_sum_end(u64 s) { while (s >> 16) s = (s & 0xffff) + (s >> 16); return s ^ 0xffff; }
+// watch_ends: danger mode has no Eye, so nobody looks at what a room changed.
+void watch_ends() { }
+// film_start, film_look, film_stop: and nobody looks at a film (mantle/view/film.c).
+void film_start(u64 waited) { if (waited) return; }
+void film_look() { }
+void film_stop() { }

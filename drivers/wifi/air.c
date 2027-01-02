@@ -92,7 +92,8 @@ u64 air_send(u8 *e, u64 size)
     // (the kind has six fixed bytes in front here)
     put32((u64)b + n, 0x0003aaaa); put16((u64)b + n + 4, 0); copy(b + n + 6, e + 12, size - 12); u64 m = size - 6;
     if (locked) { packet_lock(b + n + m, air_keys, h, 24, packs_out, b + n, m, 1); m = m + 16; }
-    return air_put(h, b, m, 1);
+    if (!air_put(h, b, m, 1)) { count_unsent(); return 0; }
+    count_packet(e, size, 0); return 1;                    // (counted as it was before it was locked)
 }
 
 // ---- What comes in

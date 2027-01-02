@@ -18,6 +18,8 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "golem/screen.c"          // the screen and the keys
 #include "golem/ears.c"            // what talks to what, written down
 #include "golem/files.c"           // files on the pendrive
+#include "mantle/watch/table.c"           // the list of what a room changed on its disk
+#include "mantle/view/reel.c"             // the film of a room: how it lies in memory
 
 #include "drivers/touch/finger.c"         // your finger on the touchpad
 #include "mantle/chips/orders.c"          // the processor's own orders for rooms
@@ -42,6 +44,15 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/keeping/load.c"          // saves: bringing a room back
 #include "mantle/drives/was.c"            // a disk that stays: what was there before, so that older saves still fit
 #include "mantle/drives/back.c"           // a disk that stays: what the room wrote goes into the disk's own files; new empty disks
+#include "mantle/watch/pieces.c"           // what a room changed on its disk: piece by piece
+#include "mantle/watch/rows.c"             // what a room changed: the rows, and which of them count most
+#include "mantle/watch/ntfs.c"             // what a room changed: Windows' file system, its records
+#include "mantle/watch/names.c"            // what a room changed: Windows' file system, comparing
+#include "mantle/watch/fat.c"              // what a room changed: the older file system
+#include "mantle/watch/ext.c"              // what a room changed: Linux' file system
+#include "mantle/watch/links.c"            // what a room changed: Linux' file system, comparing
+#include "mantle/watch/parts.c"            // what a room changed: partitions, and what lies outside of them
+#include "mantle/watch/tell.c"             // what a room changed: the command, and the look at the end of a room
 #include "mantle/drives/shared.c"         // shared folders, the only way from one room to another
 #include "mantle/chips/chips.c"           // the chips every room has: lines, beats, the serial door
 #include "mantle/chips/numbers.c"         // the processor's own numbers, as the room sees them
@@ -73,8 +84,6 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/web/again.c"             // the door to the internet, looked at once more from Golem's side
 #include "mantle/chips/speaker.c"         // the old loudspeaker: which tone, and Golem plays it
 #include "mantle/chips/pci.c"             // the list of parts
-#include "mantle/chips/voice.c"           // the sound card of a room: its doors
-#include "mantle/chips/tune.c"            // the sound card of a room: playing
 #include "mantle/web/e1000.c"             // the newer network card of a room: its numbers, and sending
 #include "mantle/web/e1000in.c"           // the newer network card of a room: receiving, and its doors
 #include "mantle/chips/apic.c"            // the newer chip for lines and beats (APIC)
@@ -85,6 +94,8 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/view/page.c"             // a room with letters: painted, over the whole screen
 #include "mantle/view/screen.c"           // the room's screen on ours, and your keys into the room
 #include "mantle/making/first.c"          // the first rooms: hello, the wall, the freeze guard
+#include "mantle/view/shot.c"             // a picture of the room, taken from outside
+#include "mantle/view/film.c"             // the last minute of what a room showed
 #include "mantle/view/typing.c"           // a room to type in: screen, keys, clock, Esc, saves
 #include "mantle/making/lie.c"            // the lie: does a program notice that it's in a pretend PC?
 #include "mantle/making/linux.c"          // a small Linux in a room
@@ -95,7 +106,6 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/bios/keys.c"             // the BIOS of a room: keys, the mouse, and the time
 #include "mantle/bios/bios.c"             // the BIOS of a room: switching on, and which call is which
 #include "mantle/making/uefi.c"           // rooms with a UEFI: its flash, its tables, its window
-#include "mantle/walls/porter.c"           // the second wall, half B: Mantle answers without the processor's rights
 #include "mantle/walls/second.c"           // the second wall: the small room in which Mantle sits while it answers
 #include "mantle/making/golem.c"          // rooms with a UEFI: Golem in a room, on a disk made for it
 #include "mantle/making/name.c"           // another name for a room
@@ -110,7 +120,6 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/trials/net.c"            // testing the network card of a room
 #include "mantle/trials/nasty.c"          // nasty packets against the network cards
 #include "mantle/trials/link.c"           // the internet and shared folders, tried in real rooms
-#include "mantle/trials/sound.c"          // a room that plays a little tune
 #include "mantle/trials/measure.c"        // how much slower is a room?
 #include "mantle/walls/broken.c"          // proving that the safety holds: broken settings, disks and saves
 #include "mantle/walls/proof.c"           // proving that the safety holds: what a room leaves behind, and all of it together

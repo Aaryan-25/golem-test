@@ -4,6 +4,7 @@
 // asks the keyboard for keys, and shows the time from the clock. It's there to try all of that. Later a real system takes its
 // place.
 //
+// F7, if the room's settings say so, takes a picture of it (mantle/view/shot.c).
 // Esc held down for half a second: the room stands still, and Lantern comes up over its last picture. F12 does the same at once,
 // whatever Esc does. (A short press of Esc is the room's own: mantle/view/screen.c.) GO ON in Lantern's menu (or: mantle room)
 // goes on, exactly where it was.
@@ -48,6 +49,7 @@ u64 typing_start()
 // keys_line: the line under a room, with the keys that work there.
 u8 *keys_line()
 {
+    if (may_pictured()) return (u8 *)" F12, or hold Esc: out, the room waits  F5 save  F7 picture  F9 newest save  F10 throw away";
     if (DANGER) return (u8 *)" F12, or hold Esc: back, the room waits  F5 save  F9 newest save  F10 throw away";
     return (u8 *)" F12, or hold Esc: Lantern, the room waits  F5 save  F9 newest save  F10 throw away";
 }
@@ -117,6 +119,7 @@ u64 room_caught()
 // room_session: you're in the room, until Esc, or until it's thrown away. "waiting" is where the note of a waiting room is (0 =
 // there is none). The answer is the same for next time.   kind: 1 = it's about a room with Linux, 2 = about one with a disk, 3 =
 // the same with a UEFI; then "words" is the disk's name.
+void film_start(u64 waited);                               // mantle/view/film.c (danger mode: mantle/web/nodoor.c)
 u64 linux_start();                                         // further down: mantle/making/linux.c
 u64 disk_start(u8 *name); u64 uefi_start(u8 *name);        // further down: mantle/bios/tools.c and mantle/making/uefi.c
 u64 room_session(u64 waiting, u8 *words, u64 kind)
@@ -186,9 +189,6 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         return waiting;
     }
     if (there) may_again();                                // (its settings may have changed while it waited)
-    // (a new room without settings of its own, as with "mantle linux": nobody could have said no to the second wall, so it
-    // stands)
-    if (!there && !may_next[MA_NAME]) may_new_wall();
     if (there) first_ = room_wake(); else if (kind) {
         if (kind == 1) first_ = linux_start(); else if (kind == 3) first_ = uefi_start(words);
         else first_ = disk_start(words);
@@ -202,8 +202,8 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         room_end();
         return 0;
     }
-    u64 since = ticks(); u64 hurry = 0; u64 late = 0; u64 calm = 0; page_away(); clear(); screen_place();
-    with_screen = 1; screen_line(keys_line()); screen_draw(1);
+    u64 since = ticks(); u64 hurry = 0; u64 late = 0; u64 calm = 0; u64 told = 0; page_away(); clear(); screen_place();
+    film_start(there); with_screen = 1; screen_line(keys_line()); screen_draw(1);
     if (!in_picture) ask(screen, 64, screen, 1, 0, 0, 0, 0);
     while (1) {
         // every ten seconds: "we're still alive", so the PC's alarm clock doesn't ring
@@ -216,7 +216,8 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         if (ended == E_HUNG && may_minutes() && (ticks() - since) / ticks_ms / 60000 >= may_minutes()) {
             late = 1; ended = E_YOU; room_key = ESC;
         }
-        if (ended == E_HUNG) continue;                     // (only the ten seconds were over)
+        // (only the ten seconds were over. The line that said where a picture lies goes, and the one about the keys comes back)
+        if (ended == E_HUNG) { if (told) { told = 0; screen_line(keys_line()); } continue; }
         if (ended != E_YOU) {
             u64 wall_ = ended == E_WALL; page_away_end(); room_over(0); how_it_ended();
             if (wall_) show_line((u8 *)"Golem is fine.");
@@ -230,6 +231,8 @@ u64 room_session(u64 waiting, u8 *words, u64 kind)
         }
         if (room_key == HURRY) hurry = 1;
         if (room_key == ESC || hurry) break;
+        // (a picture: the room only stands still for that moment, and goes on by itself)
+        if (room_key == F7) { shot_key(); told = 1; continue; }
         if ((room_key == F5 || room_key == F9) && may_throw()) {
             screen_line((u8 *)" this room is one to throw away: no saves"); continue;
         }

@@ -21,11 +21,10 @@ DefinitionBlock ("dsdt.aml", "DSDT", 1, "INTEL ", "440BX   ", 1)
                 DWordMemory (ResourceProducer, PosDecode, MinFixed, MaxFixed, Cacheable, ReadWrite, 0, 0xa0000, 0xbffff, 0, 0x20000)
                 DWordMemory (ResourceProducer, PosDecode, MinFixed, MaxFixed, NonCacheable, ReadWrite, 0, 0x80000000, 0xfebfffff, 0, 0x7ec00000)
             })
-            Name (_PRT, Package ()                                  // the picture card's line is 10, the network card's 11, the sound card's 5
+            Name (_PRT, Package ()                                  // the picture card's line is 10, the network card's 11
             {
                 Package () { 0x0002ffff, 0, 0, 10 },
                 Package () { 0x0003ffff, 0, 0, 11 },
-                Package () { 0x0005ffff, 0, 0, 5 },
             })
             Device (ISA)
             {

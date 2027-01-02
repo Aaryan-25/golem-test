@@ -69,11 +69,7 @@ u64 set_change(u64 i, u64 up)
         u64 r = room_of(i); u8 how[24]; how[0] = 0; u8 *what = (u8 *)"memory";
         if (r == RIGHT_MEMORY) add_number(how, 64 << v, 0);
         else if (r == RIGHT_SIZE) { what = right_name(r); add_number(how, 2 << v, 0); }
-        else {
-            what = right_name(r);
-            if (v > 1) add(how, (u8 *)"full"); else if (v) add(how, (u8 *)"yes");
-            else add(how, (u8 *)"no");
-        }
+        else { what = right_name(r); if (v) add(how, (u8 *)"yes"); else add(how, (u8 *)"no"); }
         if (!may_set(room_name, what, how)) rooms_sorry((u8 *)"It couldn't be written: is the pendrive full, or was the file made by an odd editor?");
         rooms_menu();
     }

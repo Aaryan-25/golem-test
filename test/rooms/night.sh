@@ -26,7 +26,7 @@ learn) learn ;;
 learn-pieces) export TIGHT=1; learn ;;
 learn-big) export BIG=1; learn ;;
 planted)
-    TIGHT=1 must list bash "$here/native.sh" 1 50; must disk bash "$here/native.sh" 1 60; must memory bash "$here/native.sh" 1 20 net; must asleep bash "$here/native.sh" 1 60; BIG=1 must boxes bash "$here/native.sh" 1 20 big; must voice bash "$here/native.sh" 720000 80
+    TIGHT=1 must list bash "$here/native.sh" 1 50; must disk bash "$here/native.sh" 1 60; must memory bash "$here/native.sh" 1 20 net; must asleep bash "$here/native.sh" 1 60; must shot bash "$here/native.sh" 1 200; BIG=1 must boxes bash "$here/native.sh" 1 20 big
     must disk bash "$here/guided.sh" /tmp/planted-row 600
     [ $blind = 0 ] || { echo "NIGHT FOUND: the attackers are blind"; exit 1; } ;;
 real) cd "$here/../.." && sed -i /guidepack/d builder/build.sh && sh builder/build.sh "$out/built" > "$out/log" 2>&1 || found "it wasn't built"; cd "$out" && python3 "$here/real.py" built/golem6.img "$here/../../mantle/linux/linux.bin" $((seed % 1000000 + ${NUMBER:-0} % 2 * 1000000)) ${2:-10} > "$out/log" 2>&1; r=$?; tail -40 "$out/log" | cut -c1-250; [ $r = 0 ] || { echo "NIGHT FOUND: real"; exit 1; }; grep -aq "^SKIP" "$out/log" && { echo "NIGHT SKIPPED: real (this computer can't make rooms, so nothing was tried)"; exit 0; } ;;

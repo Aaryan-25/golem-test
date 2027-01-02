@@ -18,10 +18,10 @@
 //   mantle net NAME     like disk NAME, but this room may go to the internet, through the door that writes down everything (mantle/web/log.c)
 //   mantle net show     what went through it      mantle net try NAME   fetch a page through it, without a room      mantle net attack   nasty packets: does the door hold?
 //   mantle net test     one room goes to the internet, another one can't      mantle shared test   a file goes from one room to another, and only through a shared folder (mantle/trials/link.c)
-//   mantle sound test   a room plays three notes on its sound card, and what comes out is compared (mantle/trials/sound.c)
 //   mantle room go NAME a room with settings of its own (mantle\rooms\NAME.txt says what it may do): go on where it was, or start it. The other words: mantle/making/go.c. mantle start NAME: the same      mantle may   which are there; mantle may NAME; mantle may new NAME DISK
 //   mantle lie          would a program notice that it's in a pretend PC?
-//                       (its lines: disk, memory, internet, shared, sound, real sound, disk read only, disk stays, letters only, hide the date, minutes, throw away afterwards, virus room: mantle/walls/may.c)
+//                       (its lines: disk, memory, internet, shared, sound, disk read only, disk stays, letters only, hide the date, minutes, throw away afterwards, virus room: mantle/walls/may.c)
+//   mantle watch        what did the room that waits change on its disk? (mantle/watch/pieces.c)      mantle watch sums   only how much
 //   mantle virus        why the virus room is still locked
 //   mantle keys         what this PC tells about Esc, short and held; no room needed      mantle keys again   after a freeze in it
 //   mantle attack       200 rooms with nasty random programs: do the walls hold?        mantle attack 5 1000    1000 others, from the number 5 on
@@ -165,6 +165,8 @@ u64 efi_main(u64 handle, u64 table)
         said = (u8 *)pages_for(SAID_ROOM + 8);
         if (said && orders_start() && quiet_look()) lie_test();
     }
+    else if (same(words, (u8 *)"watch") || same(words, (u8 *)"watch sums")) watch_command(get64((u64)desk + DESK_WAITING),
+        words[5] == 0);
     else if (same(words, (u8 *)"virus")) virus_points();
     else if (starts(words, (u8 *)"may")) may_command(words + 3);
     else if (starts(words, (u8 *)"keys")) {
@@ -180,9 +182,6 @@ u64 efi_main(u64 handle, u64 table)
         if (said && orders_start() && quiet_look()) {
             if (net_other) net_test(); else shared_test();
         }
-    }
-    else if (same(words, (u8 *)"sound test")) {
-        said = (u8 *)pages_for(SAID_ROOM + 8); if (said && orders_start() && quiet_look()) sound_test();
     }
     // Words that only show or change something, without starting a room.
     else if (net_other) net_command(words + 4);
@@ -269,7 +268,7 @@ u64 efi_main(u64 handle, u64 table)
     }
     else if (words[0] && !same(words, (u8 *)"check")) {
         show((u8 *)"mantle: \""); show(words);
-        show_line((u8 *)"\" isn't known. There are: check, room, disk, may, start NAME, saves, save, shared, sound test, net, get, golem, uefi, linux, browser, measure, lie, attack, virus, keys");
+        show_line((u8 *)"\" isn't known. There are: check, room, disk, may, start NAME, saves, save, shared, net, watch, get, golem, uefi, linux, browser, measure, lie, attack, virus, keys");
     }
     else mantle_work(words);
     if (shared_trouble) show_line((u8 *)"What the room wrote into its shared folder couldn't be kept: is the pendrive full?");
@@ -277,7 +276,7 @@ u64 efi_main(u64 handle, u64 table)
     if (get64((u64)desk + DESK_SAID) == SAY_HERE) put64((u64)desk + DESK_SAID, (u64)page_text);
     // (an older Golem: on the screen, and in the file)
     else { u8 *t = page_text; page_text = 0; write_file((u8 *)"mantle\\found.txt", t, page_length); show(t); give(t); }
-    page_text = 0;
+    page_text = 0; film_stop();
     put64((u64)desk + DESK_WANTS, wants); if (room_note) drives_rest(); all_back(); files_end();
     return 0;
 }

@@ -6,7 +6,7 @@
 //   0 to 4 MB   the picture card's memory (mantle/view/card.c)
 //   then 64 KB for each part: see the numbers
 //   8 to 12 MB  the firmware of a room with a UEFI (mantle/making/uefi.c)
-// (0x480000: mantle/web/e1000.c, 0x490000: mantle/chips/voice.c)
+// (0x480000: mantle/web/e1000.c)
 //
 // A BIGGER PICTURE CARD. A room whose settings say "big picture yes" has 16 MB for pictures instead of 4. All places above stay
 // where they are, and the 12 MB more lie IN FRONT of them: so the picture's memory is still one piece, only it begins earlier.

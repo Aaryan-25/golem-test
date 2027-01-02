@@ -84,18 +84,15 @@ u64 uefi_here()
 //   6 = the same question, but only look, and don't try: that takes no time
 //   2 = send this packet (8 where it is, 16 how long). The answer 2 = not now, the Wi-Fi chip still has a lot to send: ask again in a moment       3 = is there one that came? (8 where to put it, 16 how much fits; then how long it is)
 //   4 = the room's old loudspeaker: play this tone from now on (8 how many times a second; 0 = silence)       5 = the room stands still, or is over: put the sound chip to sleep
-//   7 = the room's sound card: play these bytes next (8 where they are, 16 how many: 2048 at most). The answer: 0 = no, otherwise 1 and how many moments still wait to be heard       8 = the same card: wake the sound chip for it, before the room runs
 // The tones come from mantle/chips/speaker.c, and only if the room's settings say "sound yes". In a task a room is always silent:
 // nothing may make a noise while nobody asked for it.
 // Mantle gives one number, the pitch, and Golem looks at it again (drivers/sound/sound.c, sound_hum): so the sound chip stays in
-// Golem's hands. The same with the card: bytes, and how many. Never a place inside the chip (drivers/sound/stream.c).
+// Golem's hands.
 enum { CARRY = 0x43415252 };
 u64 carry_now(u64 n)
 {
     u64 what = get64(n); if (what == 5) { sound_hum_end(); return 1; }
     if (what == 4) { if (record) return 0; u64 q = quiet; quiet = 1; u64 went = sound_hum(get64(n + 8)); quiet = q; return went; }
-    if (what == 7) { if (record) return 0; return voice_plays(get64(n + 8), get64(n + 16)); }
-    if (what == 8) { if (record) return 0; u64 q = quiet; quiet = 1; u64 went = voice_opens(); quiet = q; return went; }
     // (somebody pulled the phone out)
     u8 *p = (u8 *)get64(n + 8); u64 size = get64(n + 16);
     if (online && ((air && !air_on) || (!air && !phone_there()))) online = 0;
@@ -109,13 +106,13 @@ u64 carry_now(u64 n)
     if (!online) return 0;
     if (what == 2 && size >= 14 && size <= 1514) {
         if (air && air_full()) return 2;
-        copy(out + 44, p, size); send_ethernet(size);
+        copy(out + 44, p, size); count_guest = 1; send_ethernet(size); count_guest = 0;
         return 1;
     }
     if (what == 3) {
         // (Wi-Fi: only a look into memory. A phone: the firmware asks it over the cable, and waits up to 5 thousandths of a
         // second)
-        only_look = 1; u64 came = next_packet(); only_look = 0;
+        only_look = 1; count_guest = 1; u64 came = next_packet(); count_guest = 0; only_look = 0;
         if (came && packet_size <= size) { copy(p, packet, packet_size); put64(n + 16, packet_size); return 1; }
     }
     return 0;
@@ -154,6 +151,8 @@ void mantle_open(u8 *words)
         }
         words = (u8 *)"start browser";
     }
+    // (the names of files in a room are a stranger's words: a report only gets the sums. mantle/watch/tell.c)
+    if (record && !play && same(words, (u8 *)"watch")) words = (u8 *)"watch sums";
     // Rooms that wait for your keys are never started by a task: only their tests are.
     if (record && !play && (starts(words, (u8 *)"start ") || (starts(words, (u8 *)"room") && !same(words, (u8 *)"room test"))
         || (starts(words, (u8 *)"linux") && !same(words, (u8 *)"linux test")) || starts(words, (u8 *)"save load")

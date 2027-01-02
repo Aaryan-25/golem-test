@@ -81,6 +81,7 @@ void wishes_read()
     heat_slow = wish(t, (u8 *)"slower-above", 85, 60, 90); heat_fast = wish(t, (u8 *)"fast-below", 70, 45, 85);
     if (heat_fast + 5 > heat_slow) heat_fast = heat_slow - 5;
     diary_most = wish(t, (u8 *)"record", 512, 64, 4096) * 1024; diary_wish(t);
+    traffic_wish(wish(t, (u8 *)"traffic", 0, 0, 1));
     crt_wanted = wish(t, (u8 *)"crt", 1, 0, 1);
     crt_where = wish_word(t, (u8 *)"crt-where", (u8 *)"needle all-but-rooms everywhere", 1);
     crt_glow = wish_word(t, (u8 *)"crt-glow", (u8 *)"off soft strong", 1);

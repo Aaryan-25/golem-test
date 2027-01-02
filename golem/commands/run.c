@@ -83,6 +83,7 @@ void run(u8 *line)
     else if (same(word, (u8 *)"task")) task();
     else if (same(word, (u8 *)"update")) update();
     else if (same(word, (u8 *)"net")) net(rest);
+    else if (same(word, (u8 *)"traffic")) traffic();
     else if (same(word, (u8 *)"check")) check();
     else if (same(word, (u8 *)"photo")) report((u8 *)"");
     else if (same(word, (u8 *)"log")) show_log(1000);

@@ -74,6 +74,7 @@ void how_rest()
     how((u8 *)"photo | send a photo of this screen | Sends what you see now to golem-reports. Not if your token or a Wi-Fi name is on it.");
     how((u8 *)"log | what tasks and updates did, and when | The diary of tasks and updates. The newest is at the end.");
     how((u8 *)"net | try the internet, step by step | Goes online step by step, and says where it stops. With a name behind it, it tries that website.");
+    how((u8 *)"traffic | what left this PC and what came in | Every place on the internet, the biggest first: who talked to it, how many bytes went out and came in. Only if \"Count the traffic\" is on in SETTINGS. EYE has it as a page.");
     how((u8 *)"auto | is it on? | Auto fetches tasks and updates while nobody types, and joins the Wi-Fi. It's on at every start.");
     how((u8 *)"auto on | switch it on | Tasks and updates come by themselves, ten seconds after your last key.");
     how((u8 *)"auto off | off, until the next start | Nothing comes by itself until you type auto on, or start the laptop again.");
@@ -103,6 +104,7 @@ void how_rest()
     how((u8 *)"mantle room go | go on in your last room | Goes on in the room you were in last. With a name behind it, into that one.");
     how((u8 *)"mantle room keep | save the room that waits | Writes down the last moment of the room that waits. It does that by itself too, whenever Lantern comes.");
     how((u8 *)"mantle room give | a file for the room that waits | mantle room give FILE: the room finds it on its CD. Its permission SHARING must be on.");
+    how((u8 *)"mantle watch | what the room that waits changed on its disk | Every file that is new, gone or changed, and what runs by itself when the PC starts. Only if \"Watch the rooms\" is on in SETTINGS. EYE has it as the page WATCH.");
     how((u8 *)"mantle disk new | an empty disk: its name, and how many GB | Type a name, a space, and how many GB it may get, 1 to 64: mine 20. Then it stands under NEW ROOM.");
     how((u8 *)"mantle room | a room to type in | A small pretend PC. Hold Esc for half a second, or press F12: Lantern comes, and the room waits.");
     how((u8 *)"restart | start again | Starts the laptop again. It asks first.");

@@ -34,9 +34,10 @@ enum { BOX_WHAT = 0, BOX_A = 8, BOX_B = 16, BOX_C = 24, BOX_ANSWER = 32, BOX_MOR
 enum { ASK_OVER = 1, ASK_MOMENT = 2, ASK_KEY = 3, ASK_STATE = 4, ASK_MOUSE = 5, ASK_TIME = 6, ASK_SHOW = 7, ASK_TEXT = 8,
     ASK_OUTSIDE = 9, ASK_STEPPED = 10, ASK_PICTURE_WALL = 11, ASK_PICTURE_PAGE = 12, ASK_LEND = 13, ASK_HIDE = 14,
     ASK_WROTE = 15, ASK_CHUNK = 16, ASK_AWAY = 17, ASK_ONLINE = 18, ASK_SEND = 19, ASK_NEXT = 20, ASK_LOG = 21, ASK_EYE = 22,
-    ASK_TONE = 23, ASK_VOICE = 24, ASK_KINDS = 25 };
-u64 hatch_asked[25];                                       // how often each was asked (for the tests, and mantle measure)
+    ASK_TONE = 23, ASK_KINDS = 24 };
+u64 hatch_asked[24];                                       // how often each was asked (for the tests, and mantle measure)
 
+void film_look();  // further down: mantle/view/film.c: is the next picture of the film due?
 void hatch_does();                                         // further down: mantle/walls/asked.c: the big side answers
 // hatch: ask the big side. The answer is one number; if there's more, it lies in the box.
 u64 hatch(u64 what, u64 a, u64 b, u64 c)
@@ -62,7 +63,7 @@ void lets_wait(u64 ms) { if (small_side) hatch(ASK_MOMENT, ms, 0, 0); else if (m
 // key_looks: the key that waits, or 0.
 u64 key_looks()
 {
-    if (!small_side) return key_now();
+    if (!small_side) { film_look(); return key_now(); }
     u64 k = hatch(ASK_KEY, 0, 0, 0); play_x = box_more(0); play_y = box_more(1); return k;
 }
 // play_ends: has a task pressed everything it wanted to?

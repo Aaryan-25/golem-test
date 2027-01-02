@@ -242,9 +242,11 @@ void disk_new_mark(u8 *disk)
     if (old) note_open(old);
 }
 // disk_goes_back: the room stops for good. If its disk stays, what it wrote goes into it now.
+void watch_ends();                                         // further down: mantle/watch/tell.c (danger mode: mantle/web/nodoor.c)
 void disk_goes_back()
 {
     back_lost = 0; if (spoiled) return;                    // (Mantle was caught at the second wall: nothing of it is kept)
+    watch_ends();                                          // (what did it change? Now is the last moment to see it)
     u64 d = DRIVE_DISK; if (!room_note || !get64(room_note + NOTE_EXTRA) || !may_stays() || !drive_(d, D_AT)) return;
     // (those two have no file)
     u8 *disk = drive_name(d); if (!disk[0] || same(disk, (u8 *)"linux") || same(disk, (u8 *)"golem")) return;

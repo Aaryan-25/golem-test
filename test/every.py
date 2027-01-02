@@ -67,6 +67,7 @@ wifi lsit                       #wifi join, wifi kept
 wifi forget                     #forgotten
 wifi state
 mantle xyz                      #isn't known
+mantle watch                    #it's off
 mantle may new                  #NAME is up to you
 mantle disk new x 2             #Made:
 delete mantle\disks\x.img@@no\r #nothing was deleted
@@ -79,6 +80,7 @@ speed
 picture
 measure                         #MHz
 battery
+traffic                         #it isn't counted
 light
 touch
 chip                            #chips. More about one

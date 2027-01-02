@@ -7,7 +7,7 @@
 // This room has the parts of an ordinary PC of 1998 (Intel's 440BX board), which every system knows: the bridge to the memory
 // (part 0), and one chip that is several things at once (part 7): the bridge to the old parts, the disk's chip
 // (mantle/drives/ide.c), and the one that switches the PC off (mantle/chips/power.c). And places for a picture card (part 2) and
-// a network card (part 3), and a sound card (part 5).
+// a network card (part 3).
 //
 // FOR THE OTHER SCRIPTS. A part says in its ..._start what it is, and everything else happens here:
 //   pci_part(PCI_NET, 0x100e8086, 0x020000);      who made it (the lower half) and which one it is, and its kind (a network card)
@@ -21,9 +21,9 @@
 //
 // In the extra memory: 1024 bytes for each part: its page, and behind that a page that says which bits of it the system may
 // change. At 8192: what stands in port cf8.
-enum { PCI_MANY = 8, PCI_HOST = 0, PCI_OLD = 1, PCI_DISK = 2, PCI_POWER = 3, PCI_PICTURE = 4, PCI_NET = 5, PCI_VOICE = 6, PCI_ASKED = 8192,
-    PCI_HELD = 8196, PCI_SIZES = 8200, LINE_PICTURE = 10, LINE_NET = 11, LINE_VOICE = 5, POWER_PORTS = 0x600 };
-u8 pci_where[8] = { 0, 56, 57, 59, 16, 24, 40, 0xff };   // part * 8 + which piece of it
+enum { PCI_MANY = 8, PCI_HOST = 0, PCI_OLD = 1, PCI_DISK = 2, PCI_POWER = 3, PCI_PICTURE = 4, PCI_NET = 5, PCI_ASKED = 8192,
+    PCI_HELD = 8196, PCI_SIZES = 8200, LINE_PICTURE = 10, LINE_NET = 11, POWER_PORTS = 0x600 };
+u8 pci_where[8] = { 0, 56, 57, 59, 16, 24, 0xff, 0xff };   // part * 8 + which piece of it
 // further down: mantle/making/uefi.c. Such a room has a board that is a little older (440FX): the same parts, but the second chip
 // sits at place 1, not 7
 u64 is_uefi();

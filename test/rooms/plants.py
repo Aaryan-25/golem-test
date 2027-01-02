@@ -12,7 +12,7 @@ P = {
     # three in the sound card (2 January 2027; sound-seniors.sh looks for them): a check left out, as one could forget it
     "voice": ("the sound card fetches a piece of sound without asking whether it lies in the room", [("if (n && !ram_out(at, tune_box + got * 2, n * 2)) fill(tune_box + got * 2, 0, n * 2);", "copy(tune_box + got * 2, (u8 *)room_at + at, n * 2);")]),
     "voice-list": ("the sound card reads its list without asking whether it lies in the room", [("|| !ram_out(at, line, 8)) fill(line, 0, 8);", ") fill(line, 0, 8); else copy(line, (u8 *)room_at + at, 8);")]),
-    "voice-right": ("the sound card plays without the right", [("n & 3 || !may_real() || !tune_open) return 0;", "n & 3) return 0;"), ("!voice_on() || !may_real()) return;", "!voice_on()) return;")]),
+    "voice-right": ("the sound card plays without the right", [("n & 3 || !may_real()) return 0;", "n & 3) return 0;"), ("!voice_on() || !may_real()) return;", "!voice_on()) return;")]),
     "voice-step": ("the sound card moves on all the time, so no driver gets the same answer twice on a slow PC", [("TUNE_STEP = 48, TUNE_ASKS = 8", "TUNE_STEP = 8, TUNE_ASKS = 0")]),
     "boxes": ("a big disk forgets that a box was given away", [("if (was && was <= big_chunks(drive_(d, D_SIZE))) put32(big_where(d, was - 1), 0);", "")]),
 }

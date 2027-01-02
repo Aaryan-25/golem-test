@@ -28,7 +28,10 @@ u64 tune_test, tune_count, tune_marks;  // for tests: 1 = count what goes out, a
 u64 tune_gives(u64 n)
 {
     if (small_side) { copy(box_bytes(), tune_box, n); return hatch(ASK_VOICE, n, 0, 0); }
-    if (n > TUNE_MOST * 4 || n & 3 || !may_real() || !tune_open) return 0;
+    if (n > TUNE_MOST * 4 || n & 3 || !may_real()) return 0;
+    // (counted here, where it arrives: with the second wall, what the small room counts stays in there)
+    if (tune_test) { tune_count = tune_count + n / 4; tune_marks = marks_on(tune_marks, tune_box, n); }
+    if (!tune_open) return 0;
     put64((u64)carry_note + 8, (u64)tune_box); put64((u64)carry_note + 16, n); return carry_do(7);
 }
 // tune_opens: before the room runs: let Golem wake the sound chip. That takes about a tenth of a second, so it isn't done in the
@@ -111,8 +114,8 @@ void voice_turn()
     voice_put(AC_TIME, voice_(AC_TIME) + due * each / 48000);
     u64 got = tune_fetches(due * 2); voice_line(); if (!got) return;
     if (got & 1) { put16((u64)tune_box + got * 2, 0); got++; }
-    tune_mixes(got); if (tune_test) { tune_count = tune_count + got / 2; tune_marks = marks_on(tune_marks, tune_box, got * 2); }
-    if (tune_no) return;
+    tune_mixes(got);
+    if (tune_no && !tune_test) return;
     u64 r = tune_gives(got * 2); tune_looked = ticks(); if (r) { tune_waits = r - 1; tune_plays = 1; } else tune_no = 1;
 }
 // voice_beat: from time to time: play what is due. And when the room's sound is over, let Golem look after its ring until it's

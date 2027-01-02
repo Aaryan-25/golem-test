@@ -43,6 +43,7 @@ u64 efi_main(u64 handle, u64 table)
             }
         }
         if (panel == PANEL_BLUE) { panel = 0; open_home((u8 *)"%blue"); }      // (what it had heard is gone: back to its word)
+        if (panel == PANEL_SAVES) { panel = 0; open_home((u8 *)"%saves"); }    // (and there may be other saves now)
         if (!menu_row(menu_now, 0)) { menu_now = 0; on = 0; }
         if (!panel) word_again();
         eye_on = get64(room + ROOM_EYE); marks_clock = 5000;
@@ -67,7 +68,11 @@ u64 efi_main(u64 handle, u64 table)
         put64(room + ROOM_LEFT, 0); spider_words[0] = 0; lamp_x = wide_ * 8; lamp_y = 0;
         u64 usual = flight_time;
         if (flight_time) flight_time = 1920;
-        open_menu(0, 0); flight_time = usual; matsya_when(WHEN_OPEN);
+        // (the PC was just switched on: first only the eye. But if there's something to tell, or SETTINGS was asked for, all at
+        // once)
+        u64 told_ = (read_text && get64((u64)desk + DESK_PAGE_NEW)) || get64((u64)desk + DESK_PLACE);
+        if (there || told_ || !wake_begin()) open_menu(0, 0);
+        flight_time = usual; matsya_when(WHEN_OPEN);
         him_waits = 1;                                     // (he greets you when you come to him)
     }
     // (the first picture goes over all lines of text, so write them again)
@@ -118,6 +123,7 @@ u64 efi_main(u64 handle, u64 table)
             k = picture_key();
             if (!k) {
                 moving = draw(); if (!resting) speed_note(); still++; idle = idle + 33 + 33 * resting;
+                if (wakes) { if (ticks() > wakes) wake_up(); continue; }
                 // the idle screen
                 if (still == rest_after() && look_idle && !panel && !searching) {
                     asleep = 1; shadow_none();
@@ -140,7 +146,8 @@ u64 efi_main(u64 handle, u64 table)
         if (k >= P_CLICK) {                                // the pointer
             // (asleep: it only wakes Lantern, like any key)
             typed = 1; idle = 0; moving = 1; still = 0; last_key = ticks();
-            if (asleep) k = 1; else {
+            if (asleep && !wakes) k = 1; else {
+                if (wakes) { wake_up(); continue; }
                 k = point(k);
                 if (!k) continue;
                 if (k == POINT_LEAVES) return 0;
@@ -153,7 +160,8 @@ u64 efi_main(u64 handle, u64 table)
         note[0] = 0; trouble[0] = 0;
         // the first key only wakes it. But a letter isn't lost: it opens the bar
         if (asleep) {
-            asleep = 0; sure = 0; lamp_on = look_lamp; add(trouble, spider_why); spider_why[0] = 0; open_menu(menu_now, on);
+            sure = 0; add(trouble, spider_why); spider_why[0] = 0;
+            if (wakes) wake_up(); else { asleep = 0; lamp_on = look_lamp; open_menu(menu_now, on); }
             if (k > 32 && k < 127) {
                 if (k == '/') k = 0;
                 find_open(k);
@@ -169,9 +177,10 @@ u64 efi_main(u64 handle, u64 table)
             leave((u8 *)"menu");
             return 0;
         }
-        // ---- the pages WI-FI and BLUETOOTH
+        // ---- the pages WI-FI, BLUETOOTH and SAVES
         if (panel == PANEL_AIR && (air_types || air_drops || !(k > 32 && k < 127))) { if (air_key(k)) return 0; continue; }
         if (panel == PANEL_BLUE && (blue_drops || !(k > 32 && k < 127))) { if (blue_key(k)) return 0; continue; }
+        if (panel == PANEL_SAVES && (saved_types || saved_asks || !(k > 32 && k < 127))) { if (saves_key(k)) return 0; continue; }
         if (panel && !read_asks && k > 32 && k < 127) {
             // you just type, whatever page you're on: it closes, and the letter stands in the box
             if (panel == PANEL_SETTINGS) {

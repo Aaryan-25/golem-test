@@ -2,7 +2,9 @@
 // (It belongs to mantle/trials/parts.c, which says what all of it is about.)
 
 // try_run: let the room run for a while. How long did it take?
-u64 try_run(u64 most) { u64 t = ticks(); room_run(most); return (ticks() - t) / ticks_ms; }
+// (The PC's alarm clock is wound for each of them: a minute more than the try itself may take. It stood at 60 seconds for all of
+// them together, and the one with the ports may take 60 alone: a slow PC restarted in the middle)
+u64 try_run(u64 most) { alarm_clock(most / 1000 + 60); u64 t = ticks(); room_run(most); return (ticks() - t) / ticks_ms; }
 // tried_: what the little program left behind.
 u64 tried_(u64 at) { return get32(room_at + at); }
 // try_ended: did this harmless program get to its end?
@@ -159,7 +161,10 @@ u64 tries_test()
     // 5. The edges: where two pages meet, waiting times, and strange numbers.
     try_part((u8 *)"  AT THE EDGES");
     if (try_make(TRY_EDGE, 0)) {
-        try_run(1000); u8 *m = (u8 *)room_at;
+        diag_many = 0; try_run(1000); u8 *m = (u8 *)room_at;
+        show((u8 *)"DIAG number 480: "); show_hex(inside(N_ROOMS) >> 32, 8); show((u8 *)" told "); show_number(row_told); show((u8 *)" ended "); show_number(ended); show((u8 *)" why "); show_hex(ended_why, 8); show((u8 *)" got to "); show_hex(noted(R_RIP), 8); show((u8 *)" done "); show_number(try_ended());
+        show((u8 *)"\nDIAG memory "); show_hex(get32(room_at + 0x30ffc), 8); show((u8 *)" "); show_hex(get32(room_at + 0x31000), 8); show((u8 *)" "); show_hex(get32(room_at + 0x32000), 8); show((u8 *)" said "); show_number(said_size); show((u8 *)"\n");
+        for (u64 i = 0; i < diag_many; i++) { show((u8 *)"DIAG 440e "); show_hex(diag_[i * 6], 8); show((u8 *)" 640a "); show_hex(diag_[i * 6 + 1], 8); show((u8 *)" bytes say "); show_number(diag_[i * 6 + 2]); show((u8 *)" part "); show_number(diag_[i * 6 + 3]); show((u8 *)" long "); show_number(diag_[i * 6 + 4]); show((u8 *)" more "); show_hex(diag_[i * 6 + 5], 8); show((u8 *)"\n"); }
         try_says(try_ended() && m[0x30ffe] == 'g' && get32(room_at + 0x31000) == 0 && get16(room_at + 0x32000) == 0x656c
             && get16(room_at + 0x32002) == 0 && said_size == 4 && same_bytes(said, (u8 *)"gole", 4),
             (u8 *)"bytes from a port onto two pages, and back out: each one where it belongs");

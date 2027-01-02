@@ -9,11 +9,12 @@
 // The room's boxes (the processor's registers) lie in its note while it stands still (mantle/keeping/note.c), 8 bytes each:
 //   0 rax   8 rcx   16 rdx   24 rbx   40 rbp   48 rsi   56 rdi   64 r8 ... 120 r15   128 cr2   136 which kinds of big boxes (mantle/chips/numbers.c, big_rule)   144 1 = empty the processor's scratch places (mantle/keeping/fresh.c)   1024 the room's big boxes
 
-// fault: tell the room that its order was wrong, as a real processor does. 6 = "there's no such order", 13 = "you may not" (that
-// one comes with a number, 0; but not while the processor is still as in 1981, with 16 bits).
+// fault: tell the room that its order was wrong, as a real processor does. 6 = "there's no such order", 13 = "you may not", 12 =
+// the same about the stack's part (those two come with a number, 0; but not while the processor is still as in 1981, with 16
+// bits).
 void fault(u64 n)
 {
-    if (n == 13 && noted(R_CR0) & 1) {
+    if ((n == 12 || n == 13) && noted(R_CR0) & 1) {
         note_(0x4018, 0); note_(PUT_IN, 0x80000b00 | n);
     } else note_(PUT_IN, 0x80000300 | n);
 }
@@ -76,20 +77,22 @@ u64 room_place(u64 x)
 // time. The order is only over when the count is at 0. 0 = there's no memory where it points.
 u64 many_bytes(u64 port, u64 bytes, u64 more)
 {
-    u64 in_ = more >> 3 & 1; u64 again = more >> 5 & 1; u64 mask = 0xffffffffffffffff;
-    u64 kind = noted(0x440e) >> 7 & 7;
-    if (kind == 0) mask = 0xffff;
-    if (kind == 1) mask = 0xffffffff;
-    u64 n = get64(boxes + 8); if (again && !(n & mask)) { step_over(); return 1; }
-    u64 at = noted(0x640a); u64 v = 0; u64 where[8];
+    u64 in_ = more >> 3 & 1; u64 again = more >> 5 & 1;
+    // Which place is meant: mantle/chips/row.c. If nobody can know, the room ends: a guess could spoil it without a word.
+    if (!row_read(bytes, more)) { ended = E_UNKNOWN; return 1; }
+    u64 mask = row_mask; u64 n = get64(boxes + 8); if (again && !(n & mask)) { step_over(); return 1; }
+    if (!row_place(bytes, in_)) return 1;
+    u64 v = 0; u64 where[8];
     // May the program touch this place at all? The processor stops the room before it asks that itself. So it's asked here: or an
     // ordinary program could let the disk write into its own system's pages. If not, the system hears of it, as on a real PC, and
     // may bring the page; then the order comes again.
-    for (u64 i = 0; i < bytes; i++) if (decode_find(at + i, in_) == not_there()) { decode_no_page(at + i); return 1; }
+    for (u64 i = 0; i < bytes; i++) if (decode_find(row_byte(i), in_) == not_there()) {
+        decode_no_page(row_byte(i)); return 1;
+    }
     // a disk's sectors and a card's packets go in one piece (mantle/drives/ide.c, mantle/web/net.c)
     if (ide_many(port, bytes, more) || net_many(port, bytes, more)) return 1;
     for (u64 i = 0; i < bytes; i++) {
-        where[i] = room_place(at + i);
+        where[i] = room_place(row_byte(i));
         if (where[i] >= room_size) return 0;
     }
     if (in_) {
@@ -153,6 +156,8 @@ u64 answer_room()
     if (why >> 31 & 1) { ended = E_REFUSED; return 0; }
     why = why & 0xffff; stops_for[why % 70] = stops_for[why % 70] + 1;
     // the PC itself needed a moment, or the timer, or it can be interrupted now: nothing to answer
+    // (on the small side nobody can interrupt: so the firmware gets its moment now)
+    if (why == 1 && small_side) lets_wait(0);
     if (why == 1 || why == 52 || why == 7 || why == 43) return 1;
     if (why == 0) {
         if ((noted(0x4404) >> 8 & 7) == 2) {

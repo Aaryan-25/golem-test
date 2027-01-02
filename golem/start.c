@@ -7,7 +7,8 @@
 //      golem\failed, and as long as that is there the one before it is started instead (the next update takes it away).
 //      If there is none before it, the first Golem goes on by itself.
 // If a new one freezes, the PC's own alarm clock restarts it after a minute, so you needn't even switch it off.
-// You can also choose yourself: press any key in the first second.
+// You can also choose yourself: press any key in the first second. Nothing is written about that, and no cursor blinks: between
+// the PC's own picture and Lantern the screen is only black (his words, 27 Dec 2026: "No terminal at the start").
 
 // hand_over: start another Golem from its file. It only comes back if that one couldn't start.
 void hand_over(u8 *name, u8 *message)
@@ -21,7 +22,7 @@ void hand_over(u8 *name, u8 *message)
 // choose: you pressed a key at the start, so ask which Golem.
 u64 choose()                                               // 1 newest, 2 before, 3 first
 {
-    alarm_clock(0);
+    alarm_clock(0); ask(screen, 64, screen, 1, 0, 0, 0, 0);
     show((u8 *)"\nWhich Golem?   1 the newest   2 the one before   3 the first one, which never changes  ");
     while (1) { u64 k = key(); if (k >= '1' && k <= '3') { show((u8 *)"\n"); return k - '0'; } }
 }
@@ -84,7 +85,7 @@ u64 efi_main(u64 handle, u64 table)
     self = handle; system_table = table; boot = get64(table + 96); runtime = get64(table + 88);
     // the PC's alarm clock: if we hang while starting, it restarts in a minute
     ask(boot, 256, 60, 0x10000, 0, 0, 0, 0);
-    screen_start(); ears_start();
+    screen_start(); ask(screen, 64, screen, 0, 0, 0, 0, 0); ears_start();
     u64 files = files_start();
     if (files) { home_begin(); lines_empty(); }            // (a pendrive of Golem's own: where are your things?)
     if (files) {
@@ -99,9 +100,7 @@ u64 efi_main(u64 handle, u64 table)
                 which = 2;
             }
             if (newest) {
-                show((u8 *)"Golem 6  (any key: choose which one)");
                 for (u64 i = 0; i < 20; i++) { if (key_now()) { which = choose(); break; } pause(50); }
-                show((u8 *)"\n");
             }
             if (which == 1) {
                 write_file((u8 *)"golem\\trying", (u8 *)"trying\n", 7); hand_over((u8 *)"golem\\newest.efi", (u8 *)"GOLEM-1");
@@ -122,6 +121,7 @@ u64 efi_main(u64 handle, u64 table)
     beat_begin();                                          // what Eye remembers gets no older than you want
     if (files) { speed_begin(); picture_begin(); }         // (the PC's alarm clock is still on)
     if (files) kept_read();                                // the Wi-Fi network you joined, if there is one
+    if (files) hd_home();                                  // the headphones you paired, on a pendrive that has none yet
     if (files) stay_begin();                               // ... and staying in it, while other programs are open
     if (files) auto_begin();                               // auto is on at every start, and joins that network by itself
     if (files) clock_start();                              // the finer clock, if you once typed: clock on

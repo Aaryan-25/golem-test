@@ -1,8 +1,0 @@
-#!/bin/sh
-# shadow-bt-pair NAME: look for a device whose name contains NAME (20 s), then pair, trust and connect it.
-bluetoothctl power on >/dev/null
-timeout 20 bluetoothctl --timeout 20 scan on >/dev/null 2>&1
-mac=$(bluetoothctl devices | grep -i -- "$1" | head -n1 | cut -d' ' -f2)
-[ -n "$mac" ] || { echo "No device called '$1' found. Is it in pairing mode?"; exit 1; }
-bluetoothctl pair "$mac" >/dev/null && bluetoothctl trust "$mac" >/dev/null && bluetoothctl connect "$mac" >/dev/null \
-  && echo "Connected: $1" || { echo "Couldn't pair $1"; exit 1; }

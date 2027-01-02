@@ -107,6 +107,13 @@ u64 tls_talk(u8 *name)
     trouble = 0; return 1;
 }
 
+// line_wipe: the connection is over: nothing of it may stay from which a question could be read again. Each question to GitHub
+// has your token in it. So the last piece that went out goes, and the keys of both directions, and what they were made from.
+void line_wipe()
+{
+    fill(going, wipe_with, 16900); fill(key_out, wipe_with, 32); fill(key_in, wipe_with, 32); fill(once_out, wipe_with, 12);
+    fill(once_in, wipe_with, 12); fill(secret_in, wipe_with, 32); sealed = 0; seal_wipe();
+}
 // tls_open: a sealed connection to a name. 0 = it didn't work, and "trouble" says why.
 u64 tls_open(u8 *name)
 {
@@ -115,7 +122,7 @@ u64 tls_open(u8 *name)
     u64 ip = find(name); if (!ip) { trouble = (u8 *)"its name wasn't found"; return 0; }
     if (!connect(ip, 443)) { trouble = (u8 *)"no connection"; return 0; }
     if (tls_talk(name)) return 1;
-    tcp_close(); return 0;
+    tcp_close(); line_wipe(); return 0;
 }
 
 // tls_write: send as much as you like, cut into pieces.
@@ -140,5 +147,5 @@ u64 tls_read()
     return 0;
 }
 
-// tls_close: say goodbye properly, so the other side knows that nothing was cut off.
-void tls_close() { u8 bye[2]; bye[0] = 1; bye[1] = 0; if (tcp_open) tls_send(21, bye, 2); tcp_close(); sealed = 0; }
+// tls_close: say goodbye properly, so the other side knows that nothing was cut off. Then the keys go.
+void tls_close() { u8 bye[2]; bye[0] = 1; bye[1] = 0; if (tcp_open) tls_send(21, bye, 2); tcp_close(); line_wipe(); }

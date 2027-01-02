@@ -1,5 +1,5 @@
-# sound-real.py IMAGE ubuntu-sound.img OUT.wav: the whole way of a sound, on a pretend PC whose processor can really make rooms (an Intel computer with KVM): a Linux in a room (or the small program of "mantle sound test") -> the room's sound card -> Mantle -> Golem -> the PC's own sound chip (Intel HD Audio, pretended by QEMU) -> a file. The file is compared with what the room put in.
-# ubuntu-sound.img: ONLYDISK=1 sound.sh makes it. "SOUND-REAL 1" = good. SKIP where the computer can't make rooms.
+# sound-real.py IMAGE ubuntu-sound.img OUT.wav [sound-linux.bin]: the whole way of a sound, on a pretend PC whose processor can really make rooms (an Intel computer with KVM): a Linux in a room (or the small program of "mantle sound test") -> the room's sound card -> Mantle -> Golem -> the PC's own sound chip (Intel HD Audio, pretended by QEMU) -> a file. The file is compared with what the room put in.
+# ubuntu-sound.img: ONLYDISK=1 sound.sh makes it. sound-linux.bin: sound-linux.sh makes it: our own small Linux with the driver. If it's given, the Ubuntu only counts as a try: on rented computers, where a room runs inside a room, it's often too slow for its own clock. "SOUND-REAL 1" = good. SKIP where the computer can't make rooms.
 import os, sys, time, shutil, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/.."); from pc import PC; import numpy as np
 cpu = open("/proc/cpuinfo").read(); f = "/sys/module/kvm_intel/parameters/nested"; nested = os.path.exists(f) and open(f).read().strip() in ("Y", "1")
@@ -34,21 +34,25 @@ def want(ok, t):
 p = pc(wav + ".1"); p.wait("golem> ", 120); p.pump(1); t = p.cmd("mantle sound test", "without the right", 90); p.pump(1); print("\n".join(l for l in p.text().split("\n") if l.strip())[-1500:]); end(p); r, a = heard(wav + ".1"); t2 = tones(a, r)
 want(" NO " not in t and "to the last bit" in t and "Did you hear" in t, "mantle sound test says that all is well"); want(near(t2, 440) >= 8 and near(t2, 554) >= 8 and near(t2, 659) >= 8, "and its three notes came out of the PC's sound chip: %s" % [x for x in t2 if x])
 # 2. a whole Linux in a room
-p = pc(wav); p.wait("golem> ", 120); p.pump(1); p.buf = b""; p.send("mantle start player\r"); e = time.time() + float(os.environ.get("SECONDS_", 100))
-try:
-    n = 0
-    while time.time() < e:
-        p.pump(.5)
-        if time.time() > e - float(os.environ.get("SECONDS_", 100)) + 12 * (n + 1): n += 1; p.hand("screendump %s/x.ppm" % os.path.dirname(wav)); time.sleep(.5); from PIL import Image; Image.open(os.path.dirname(wav) + "/x.ppm").convert("L").save("%s.%02d.png" % (wav, n)); print("    (a picture)", flush=True)
-    p.hand("sendkey f12"); t = time.time()
-    while time.time() < t + 6: p.pump(.5)
-    print("(after F12:)", p.text()[-300:].replace("\n", " "))
-except AssertionError as x: print("THE PC STOPPED", str(x)[-500:]); bad += 1
-end(p); r, a = heard(wav); w = a.astype("<u2").tobytes(); k = w.find(row(2000).astype("<u2").tobytes()); n = 0
-if k >= 0:
-    b = np.frombuffer(w[k:], "<u2").astype(np.int64)[:288000]; same = b == row(288000)[:len(b)]; n = len(b) if same.all() else int(same.argmin())
-t = tones(a, r); print("  the file: %.1f seconds at %d; the loudest %d; pitches: %s" % (len(a) / 2 / r, r, np.abs(a.astype(int)).max() if len(a) else 0, {x: t.count(x) for x in set(t) if x and t.count(x) > 4}))
-want(n == 288000, "the row that Linux played in the room came out of the PC's sound chip, to the last bit (%d of 288000 numbers in one piece)" % n); want(36 <= near(t, 440) <= 44, "and its tone: 440 for two seconds (%d twentieths)" % near(t, 440))
+def linux(title, name, seconds, counts):
+    global bad
+    wav2 = wav + "." + name; p = pc(wav2); p.wait("golem> ", 120); p.pump(1); p.buf = b""; p.send("mantle start " + name + "\r"); e = time.time() + seconds; n = 0; said = 0
+    try:
+        while time.time() < e:
+            p.pump(.5)
+            if not said and "Use it all the same?" in p.text(): said = 1; p.send("y")
+            if time.time() > e - seconds + 15 * (n + 1): n += 1; p.hand("screendump %s/x.ppm" % os.path.dirname(wav)); time.sleep(.5); from PIL import Image; Image.open(os.path.dirname(wav) + "/x.ppm").convert("L").save("%s.%02d.png" % (wav2, n))
+        p.hand("sendkey f12"); t = time.time()
+        while time.time() < t + 6: p.pump(.5)
+    except AssertionError as x: print("THE PC STOPPED", str(x)[-500:]); bad += 1
+    end(p); r, a = heard(wav2); w = a.astype("<u2").tobytes(); k = w.find(row(2000).astype("<u2").tobytes()); n = 0
+    if k >= 0:
+        b = np.frombuffer(w[k:], "<u2").astype(np.int64)[:288000]; same = b == row(288000)[:len(b)]; n = len(b) if same.all() else int(same.argmin())
+    t = tones(a, r); print("  %s: the file: %.1f seconds at %d; the loudest %d; pitches: %s" % (title, len(a) / 2 / r, r, np.abs(a.astype(int)).max() if len(a) else 0, {x: t.count(x) for x in set(t) if x and t.count(x) > 4}))
+    was = bad; want(n == 288000, "%s: the row that it played in the room came out of the PC's sound chip, to the last bit (%d of 288000 numbers in one piece)" % (title, n)); want(36 <= near(t, 440) <= 44, "%s: and its tone: 440 for two seconds (%d twentieths)" % (title, near(t, 440)))
+    if not counts: print("  (this one is only a try)"); bad = was
+if len(sys.argv) > 4: subprocess.check_call(["mcopy", "-o", "-i", part, sys.argv[4], "::/mantle/linux.bin"]); put("mantle/rooms/small.txt", "disk linux\nmemory 64\nreal sound yes\n"); linux("our small Linux", "small", 50, 1)
+linux("a whole Ubuntu", "player", float(os.environ.get("SECONDS_", 100)), len(sys.argv) < 5)
 # 3. the same Linux in a room that may only beep
 p = pc(wav + ".3"); p.wait("golem> ", 120); p.pump(1); p.buf = b""; p.send("mantle start silent\r"); e = time.time() + 50
 while time.time() < e: p.pump(.5)

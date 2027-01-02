@@ -27,6 +27,7 @@ jobs:
           - { name: "danger mode", good: "", run: "python3 builder/noguides.py; python3 test/danger.py" }
           - { name: "the page with the saves", good: "SAVES-PAGE 1", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/saves-page.py out/golem6.img" }
           - { name: "another name for a room", good: "RENAME 1", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; python3 test/rename-room.py out/golem6.img" }
+          - { name: "the word PICTURE KEY in Lantern", good: "LANTERN-REAL keys 1", run: "python3 builder/noguides.py; sh builder/build.sh out >/dev/null; ONLYKEYS=1 python3 -u test/rooms/lantern-real.py out/golem6.img /tmp/pics" }
           - { name: "real Intel, picture 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
           - { name: "real Intel, picture 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }
           - { name: "real Intel, picture 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh out >/dev/null; timeout 1500 python3 -u test/rooms/shot-real.py out/golem6.img mantle/linux/linux.bin /tmp/pics" }

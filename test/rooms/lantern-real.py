@@ -59,6 +59,7 @@ go("it starts as an older PC does, with a BIOS", t); t = press("\r", t=3); shot(
 check(has(t, "it starts as a new PC does") and "uefi yes" in text_of(S) and "big picture yes" in text_of(S), "UEFI is on, and BIG PICTURE still is", t)
 go("its picture card has 16 MB"); t = press("\r", t=3); check("big picture no" in text_of(S) and "uefi yes" in text_of(S), "BIG PICTURE switched off: UEFI doesn't change with it", t)
 t = press("\r", t=3); check("big picture yes" in text_of(S) and "uefi yes" in text_of(S), "and on again", t)
+go("F7 is the room's own key", t); t = press("\r", t=3); shot("picture-key-on"); check(has(t, "F7 takes a picture of it, from outside") and "picture key yes" in text_of(S) and "big picture yes" in text_of(S) and "uefi yes" in text_of(S), "PICTURE KEY switched on, and nothing else changed", t)
 t = press(ESC, t=3)
 if only: shot("end"); p.off(); shutil.rmtree(W, ignore_errors=True); print("LANTERN-REAL keys 1"); sys.exit(0)
 # ---- start it, and look at Lantern inside of it

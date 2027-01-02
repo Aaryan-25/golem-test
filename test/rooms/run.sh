@@ -40,7 +40,7 @@ set -e
 L=$(realpath "${2:-/dev/null}"); export L; here=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cp "$here/boot.asm" "$here/fake.c" "$here/heavy.c" "$here/drives.c" "$here/world.c" "$here/heard.c" "$here/realkeys.c" /usr/share/seabios/bios.bin "$W"; PIC=${PIC:+$(realpath -m "$PIC")}; cd "$W"; echo c > go.rc
 python3 "$here/../../builder/pack.py" "$here/../.." mantle.c mantle_all.c tree
 [ -n "$EARLY" ] && sed -i "s/said\[said_size\] = (u8)letter;/& { static u64 early; if (said_size == 800 \&\& !early) { early = 1; for (u64 i = 0; i < $EARLY; i++) far_key(72); } }/; s/^void serial_say(u64 letter)$/void far_key(u64 n);\n&/" mantle_all.c
-[ -n "$SECOND" ] && sed -i "s/^u64 second_always; /u64 second_always = 1; /" mantle_all.c      # (SECOND=1: every room gets the second wall)
+[ -n "$SECOND" ] && sed -i "s/^u64 second_always; /u64 second_always = $SECOND; /" mantle_all.c      # (SECOND=1: every room gets the second wall; 2: with its second half, mantle/walls/porter.c)
 sed -i "s/^u64 fresh_as;/u64 fresh_as = ${FAULTS:-2};/" mantle_all.c      # FAULTS=1, 5: as a processor with the two faults of mantle/keeping/fresh.c (5: without its own order for it). Otherwise as the Dell
 [ -n "$HASTE" ] && { grep -q '^    u64 each = ticks_ms \* 1000; ' mantle_all.c || exit 3; sed -i "s/^    u64 each = ticks_ms \* 1000; /    static u64 first_; u64 each = ticks_ms * 1000; if (first_ < $((4500000 / HASTE))) { first_ = first_ + due; each = ticks_ms * $HASTE; } else /" mantle_all.c; }      # (HASTE=3000, with HEAR=1: the sound card's first moments run three times too slowly. Linux measures it at its start, doesn't believe it, and measures again)
 [ -n "$LIVE" ] && sed -i 's/said\[said_size\] = (u8)letter;/& live(letter);/' mantle_all.c

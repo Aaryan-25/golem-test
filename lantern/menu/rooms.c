@@ -185,7 +185,9 @@ u8 *right_says(u64 i, u64 is)
         return (u8 *)"its picture fills the whole screen";
     }
     if (i == RIGHT_SECOND) {
-        if (is) return (u8 *)"Mantle sits in a small room itself while it answers this one. Being tried: it isn't ready for a virus. From its next start on";
+        if (next_is(MA_SECOND) == 2)
+            return (u8 *)"the small room, and Mantle has none of the processor's rights in it. Being tried: it isn't ready for a virus. From its next start on";
+        if (is) return (u8 *)"Mantle sits in a small room itself while it answers this one. Enter: FULL, and without the processor's rights. Both are being tried";
         return (u8 *)"Mantle can reach everything in the PC while it answers this room, as always. Enter: put it in a small room too";
     }
     if (i == RIGHT_REAL) {
@@ -216,7 +218,7 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
-    if (i == RIGHT_SECOND) return next_is(MA_SECOND) == 1;
+    if (i == RIGHT_SECOND) return next_is(MA_SECOND) != 0;
     if (i == RIGHT_REAL) return next_is(MA_REAL) == 1;
     if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
     if (i == RIGHT_UEFI) return next_is(MA_UEFI) == 1;
@@ -326,6 +328,7 @@ void rooms_rights(u8 *name, u64 page_)
             continue;
         }
         u64 is = right_is(i); u8 *on_ = (u8 *)" OFF"; if (is) on_ = (u8 *)" ON";
+        if (i == RIGHT_SECOND && next_is(MA_SECOND) == 2) on_ = (u8 *)" FULL";
         rooms_word(right_word(i), on_, d, name, right_says(i, is));
     }
 }
@@ -527,6 +530,7 @@ u64 rooms_do(u8 *does)
     else rooms_on++;                                       // (behind START)
     if (i == RIGHT_MEMORY) add_number(how, memory_next(right_memory()), 0);
     else if (i == RIGHT_SIZE) add_number(how, size_next(next_is(MA_GB)), 0);
+    else if (i == RIGHT_SECOND && next_is(MA_SECOND) == 1) add(how, (u8 *)"full");      // (off, on, full)
     else if (right_is(i)) add(how, (u8 *)"no"); else add(how, (u8 *)"yes");
     if (!may_set(name, right_name(i),
         how)) return rooms_sorry((u8 *)"It couldn't be written: is the disk full, or was the file made by an odd editor?");

@@ -25,6 +25,10 @@ void look_use()
     look_form = set_num((u8 *)"him-form"); look_him_size = set_num((u8 *)"him-size"); look_him_place = set_num((u8 *)"him-place");
     look_him_speed = set_num((u8 *)"him-speed"); look_him_ring = set_num((u8 *)"him-ring");
     look_him_feels = set_num((u8 *)"him-feels");
+    // the koi's pond
+    look_koi_where = set_num((u8 *)"koi-where"); look_koi_friends = set_num((u8 *)"koi-friends");
+    look_koi_leaves = set_num((u8 *)"koi-leaves"); look_koi_ink = set_num((u8 *)"koi-ink");
+    look_koi_rings = set_num((u8 *)"koi-rings"); look_koi_belly = set_num((u8 *)"koi-belly");
     look_pig_speed = set_num((u8 *)"pig-speed"); look_pig_ring = set_num((u8 *)"pig-ring");
     feel_when[0] = set_num((u8 *)"him-open");
     feel_when[1] = set_num((u8 *)"him-work");

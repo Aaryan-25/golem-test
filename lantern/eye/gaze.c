@@ -62,7 +62,9 @@ u64 between(u64 a, u64 most)
 // him_draw: Matsya, one picture further: he looks at x, y. (lantern/avatar/matsya.c)
 void him_draw(u64 ms, u64 x, u64 y)
 {
-    if (eye_clock < 500) { apart = 0; return; }            // first the words come together, then he does
+    // First the words come together, then he does. (But a whole pond that is there already doesn't go for that.)
+    if (eye_clock < 500 && !(pond_on && apart)) { apart = 0; return; }
+    pond_x = x; pond_y = y;
     him_waits = 0;
     // On this laptop painting may take a while. So he waits as long as it took, before he's painted again.
     him_ms = him_ms + ms; u64 changed = painted != feeling * 2 + 1 + paper || next_feeling;
@@ -80,6 +82,7 @@ void him_draw(u64 ms, u64 x, u64 y)
         matsya_time(gone, x - eye_x, y - eye_y); if (!motion) for (u64 i = 0; i < PARTS; i++) am[i] = want[i];
         light_from(lamp_x / 8 - sheet_x, lamp_y / 8 - sheet_y); scene();
         paint_wait = (ticks() - t) * 33 / ticks_picture; if (paint_wait > 120) paint_wait = 120;
+        pond_took(paint_wait);
         if (feeling == FEEL_SLEEP && paint_wait < 100) paint_wait = 100;  // (asleep he moves so slowly that a few pictures do)
     }
     sheet_show(apart);

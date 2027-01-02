@@ -10,11 +10,11 @@ u64 after(u64 t, u64 from, u64 long_) { return smooth(from, from + long_, t); }
 // soften: both ends of the water thin out into single dots. (The ring used to end it. Now nothing does, and it looked cut off.)
 void soften()
 {
-    u64 mid = out_x(0, 0) >> 4; for (u64 a = 0; a < SHEET_WIDE; a++) {
+    u64 mid = out_x(0, 0) >> 4; for (u64 a = 0; a < sheet_wide; a++) {
         u64 far_ = size_(a - mid); if (far_ < 170) continue;
         u64 left = 0; if (far_ < 254) left = (254 - far_) * 3;
-        for (u64 b = 0; b < SHEET_HIGH; b++) {
-            u8 *p = sheet + b * SHEET_WIDE + a;
+        for (u64 b = 0; b < sheet_high; b++) {
+            u8 *p = sheet + b * sheet_wide + a;
             if (*p == INK && own_number(a, b) >= left) *p = 0;
         }
     }
@@ -22,9 +22,9 @@ void soften()
 // soften_foot: whatever reaches the lower edge of the sheet thins out before it: Manu's arms.
 void soften_foot()
 {
-    for (u64 b = SHEET_HIGH - 110; b < SHEET_HIGH; b++) {
-        u64 left = (SHEET_HIGH - b) * 256 / 110;
-        for (u64 a = 0; a < SHEET_WIDE; a++) if (own_number(a, b) >= left) sheet[b * SHEET_WIDE + a] = 0;
+    for (u64 b = sheet_high - 110; b < sheet_high; b++) {
+        u64 left = (sheet_high - b) * 256 / 110;
+        for (u64 a = 0; a < sheet_wide; a++) if (own_number(a, b) >= left) sheet[b * sheet_wide + a] = 0;
     }
 }
 // water: the surface: rows of small waves from one side to the other, "y" dots under the middle. Under it more rows, thinner.
@@ -48,7 +48,7 @@ void water(u64 y, u64 deep)
 // under: everything below this line is taken off the sheet again: what is under water isn't seen. (y: dots under the middle.)
 void under(u64 y)
 {
-    y = out_y(0, y * 16) >> 4; for (u64 i = y * SHEET_WIDE; i < SHEET_WIDE * SHEET_HIGH; i++) sheet[i] = 0;
+    y = out_y(0, y * 16) >> 4; for (u64 i = y * sheet_wide; i < sheet_wide * sheet_high; i++) sheet[i] = 0;
 }
 // drops: water that flies up from (x, y) and falls again. m: how far on it is, 0 to 256.
 void drops(u64 x, u64 y, u64 many, u64 m)

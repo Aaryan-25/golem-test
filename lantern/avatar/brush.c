@@ -16,7 +16,9 @@
 // THE NUMBERS. Places are counted in 16ths of a dot, from the middle of the thing being painted. brush_at says where that middle
 // is, how far it's turned, and how big it is.
 
-enum { SHEET_WIDE = 736, SHEET_HIGH = 640, KNOTS = 24, INK = 2 };
+enum { KNOTS = 24, INK = 2 };
+u64 sheet_wide = 736; u64 sheet_high = 640;              // how big the sheet is, in dots. For the pond: as big as the picture
+u64 pond_on;                                               // 1 = the sheet is the pond: it lies under your words (pond.c)
 u8 harder[256];                                           // from soft grey to an engraving: dark gets black, light gets white
 u8 *sheet;                                                 // the picture of him, before it becomes black and white
 u64 sheet_x, sheet_y;                                      // where its upper left corner lies on the screen
@@ -29,13 +31,15 @@ u64 tone;                                                  // how bright the thi
 
 // What a line can be made of.
 enum { SKIN = 0, SCALES = 1, GOLD = 2, FLOWERS = 3, FIN = 4, HAIR = 5, CLOTH = 6, LINE = 7, EYE_WHITE = 8, BELLY = 9, WOOD = 10,
-    BONE = 11 };
+    BONE = 11, KOI = 12 };
+u64 koi_skin(u64 along, u64 side, u64 l);                  // further down: lantern/avatar/koi.c
 
 // brush_start: the memory for the sheet, once. 0 = there isn't enough.
 u64 brush_start()
 {
     if (sheet) return 1;
-    sheet = take(SHEET_WIDE * SHEET_HIGH + 8); if (!sheet) return 0;
+    u64 all = fine_wide * fine_high; if (all < 736 * 640) all = 736 * 640;
+    sheet = take(all + 8); if (!sheet) return 0;
     for (u64 i = 0; i < 257; i++) {
         u64 r = root_of(65536 - i * i);
         if (r > 255) r = 255;
@@ -45,7 +49,7 @@ u64 brush_start()
     return 1;
 }
 // sheet_clean: nothing is on the sheet any more.
-void sheet_clean() { u64 *p = (u64 *)sheet; for (u64 i = 0; i < SHEET_WIDE * SHEET_HIGH / 8; i++) p[i] = 0; }
+void sheet_clean() { u64 *p = (u64 *)sheet; for (u64 i = 0; i < sheet_wide * sheet_high / 8; i++) p[i] = 0; }
 // brush_at: from now on the middle is here (in 16ths of a dot on the sheet), turned so far, and so big.
 void brush_at(u64 x, u64 y, u64 turn_, u64 size)
 {
@@ -59,7 +63,7 @@ u64 out_y(u64 x, u64 y) { return at_y + down(x * at_sin + y * at_cos, 14); }
 // light_from: the light comes from there (in dots on the sheet), seen from the middle of the sheet.
 void light_from(u64 x, u64 y)
 {
-    u64 a = x - SHEET_WIDE / 2; u64 b = y - SHEET_HIGH / 2 + 60; u64 d = root_of(a * a + b * b) + 1;
+    u64 a = x - sheet_wide / 2; u64 b = y - sheet_high / 2 + 60; u64 d = root_of(a * a + b * b) + 1;
     light_x = part(a * 200, d); light_y = part(b * 200, d) - 90;
 }
 
@@ -90,7 +94,7 @@ u64 heading(u64 a, u64 b, u64 c, u64 d, u64 t)
 // blot: one dot of the sheet.
 void blot(u64 x, u64 y, u64 v)
 {
-    x = x >> 4; y = y >> 4; if (x < SHEET_WIDE && y < SHEET_HIGH) sheet[y * SHEET_WIDE + x] = (u8)v;
+    x = x >> 4; y = y >> 4; if (x < sheet_wide && y < sheet_high) sheet[y * sheet_wide + x] = (u8)v;
 }
 
 u64 iris_x, iris_y, iris_r;                                // the iris of the eye that is painted now (in 16ths, on the sheet)
@@ -136,6 +140,7 @@ u64 pattern(u64 kind, u64 along, u64 side, u64 l)
         u64 worn = (s * 5 + (mix_up(along >> 6) & 31)) & 127; if (worn < 9 && pit < 150) return l >> 1;
         return l * (205 + (pit >> 3)) >> 8;
     }
+    if (kind == KOI) return koi_skin(along, side, l);
     if (kind == BELLY) { u64 a = along % 74; if (a < 14) return l / 3; return l; }
     if (kind == WOOD) { if (s % 170 < 24) return l / 6; return l * (170 + (along / 40 * 37 & 63)) >> 8; }
     return l;
@@ -224,16 +229,23 @@ void thread(u64 bright_) { u64 was = tone; tone = bright_; paint(LINE, 0); tone 
 void sheet_show(u64 grown)
 {
     u8 *noise = (u8 *)grain_table;
-    for (u64 b = 0; b < SHEET_HIGH; b++) {
+    for (u64 b = 0; b < sheet_high; b++) {
         u64 y = sheet_y + b; if (y >= fine_high) continue;
-        u8 *from = sheet + b * SHEET_WIDE; u8 *to = cells + y * fine_wide; u8 *n = noise + (y & 63) * 64;
-        for (u64 a = 0; a < SHEET_WIDE; a++) {
+        u64 foot = 256; if (pond_on && fine_high - y < 52) foot = (fine_high - y) * 5;      // (its lower edge thins out)
+        u64 typing = pond_on && slot_end && y + 4 > slot_y;              // (and the text box stays free of it)
+        u8 *from = sheet + b * sheet_wide; u8 *to = cells + y * fine_wide; u8 *n = noise + (y & 63) * 64;
+        for (u64 a = 0; a < sheet_wide; a++) {
             if (a % 8 == 0 && !get64((u64)from + a)) { a = a + 7; continue; }
             u64 g = from[a]; u64 x = sheet_x + a; if (!g || x >= fine_wide) continue;
+            // (the pond: whatever swims there, swims under your words)
+            if (pond_on && solid[y * fine_wide + x]) continue;
+            if (foot < 256 && n[(x + 29) & 63] >= foot) continue;
+            if (typing && x + 4 > slot_x && x < slot_end + 4) continue;
             if (grown < 256 && n[(x + 17) & 63] >= grown) continue;      // (he forms out of the sand)
             u64 white = harder[g] > n[x & 63]; white = white != paper || g == INK;
-            // (the wind takes only what is seen, and leaves the dark behind: lantern/look/blow.c)
-            if (white && grown == 256 && x >= blow_from && blown(x, y, mix_up(y * 4096 + x))) {
+            // (the wind takes only what is seen, and leaves the dark behind: lantern/look/blow.c. In the pond it takes the ink,
+            // not the fish)
+            if (white && grown == 256 && x >= blow_from && (!pond_on || g == INK) && blown(x, y, mix_up(y * 4096 + x))) {
                 u64 bx = x + blow_x; u64 by = y + blow_y; to[x] = 0;
                 if (bx < fine_wide && by < fine_high
                     && noise[(by & 63) * 64 + (bx & 63)] < blow_light) cells[by * fine_wide + bx] = 255;

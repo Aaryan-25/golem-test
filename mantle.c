@@ -93,6 +93,7 @@ enum { DANGER = 0 };                 // 1 only in danger.c, the inner chip of da
 #include "mantle/bios/keys.c"             // the BIOS of a room: keys, the mouse, and the time
 #include "mantle/bios/bios.c"             // the BIOS of a room: switching on, and which call is which
 #include "mantle/making/uefi.c"           // rooms with a UEFI: its flash, its tables, its window
+#include "mantle/walls/porter.c"           // the second wall, half B: Mantle answers without the processor's rights
 #include "mantle/walls/second.c"           // the second wall: the small room in which Mantle sits while it answers
 #include "mantle/making/golem.c"          // rooms with a UEFI: Golem in a room, on a disk made for it
 #include "mantle/making/name.c"           // another name for a room

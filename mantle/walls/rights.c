@@ -98,7 +98,10 @@ void may_line(u8 *t)
     if (starts(t, (u8 *)"disk read only")) put64(m + MA_NO_WRITE, get64(m + MA_NO_WRITE) || !same(t + 14, (u8 *)" no"));
     if (starts(t, (u8 *)"letters only")) put64(m + MA_NO_DRAW, get64(m + MA_NO_DRAW) || !same(t + 12, (u8 *)" no"));
     if (starts(t, (u8 *)"hide the date")) put64(m + MA_NO_DATE, get64(m + MA_NO_DATE) || !same(t + 13, (u8 *)" no"));
-    if (starts(t, (u8 *)"second wall")) put64(m + MA_SECOND, get64(m + MA_SECOND) || !same(t + 11, (u8 *)" no"));
+    if (starts(t, (u8 *)"second wall")) {                  // (1 = yes, 2 = full. Said twice: the stronger one)
+        u64 v = !same(t + 11, (u8 *)" no"); if (same(t + 11, (u8 *)" full")) v = 2;
+        if (v > get64(m + MA_SECOND)) put64(m + MA_SECOND, v);
+    }
     if (starts(t, (u8 *)"newer network card")) put64(m + MA_NEW_CARD, same(t + 18, (u8 *)" yes"));
     // (these two only say how the pretend PC is made. Nothing gets more or less safe by them, so only a clear yes counts)
     if (starts(t, (u8 *)"hide the newer interrupt chip")) put64(m + MA_OLD_CHIPS, same(t + 29, (u8 *)" yes"));
@@ -219,7 +222,8 @@ void may_text(u8 *t, u64 m)
     may_say(t, (u8 *)"hide the newer interrupt chip", get64(m + MA_OLD_CHIPS) == 1);
     may_say(t, (u8 *)"hide the power saving", get64(m + MA_NO_POWER) == 1);
     may_say(t, (u8 *)"true shape", get64(m + MA_SHAPE) == 1);
-    may_say(t, (u8 *)"second wall", get64(m + MA_SECOND) == 1);
+    if (get64(m + MA_SECOND) > 1) add(t, (u8 *)"second wall full\r\n");
+    else may_say(t, (u8 *)"second wall", get64(m + MA_SECOND) == 1);
     may_say(t, (u8 *)"big picture", get64(m + MA_BIG) == 1);
     if (get64(m + MA_UEFI) == 1) add(t, (u8 *)"uefi yes\r\n");
     if (get64(m + MA_GB)) { add(t, (u8 *)"new disk "); add_number(t, get64(m + MA_GB), 0); add(t, (u8 *)"\r\n"); }

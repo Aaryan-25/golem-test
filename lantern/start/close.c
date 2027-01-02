@@ -36,6 +36,7 @@ u64 lantern_says(u64 wants)
     give(cells); give(shown); give(wall); give(solid); give(darkness); give((u8 *)word_cell);
     if (dial_sheet) give(dial_sheet);
     if (sheet) give(sheet);
+    koi_end();
     pig_end(); give(blue_all);
     give((u8 *)new_x); give((u8 *)new_y); give(new_word); give(new_deep); give(pool); give(tips);
     give((u8 *)spider_x); give((u8 *)spider_y); give(grid); give((u8 *)row_left);

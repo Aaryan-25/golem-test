@@ -7,8 +7,9 @@ img,steps=sys.argv[1],sys.argv[2:]
 os.makedirs("/tmp/look",exist_ok=True); shutil.copy(img,"/tmp/look/i.img"); shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.fd","/tmp/look/v.fd")
 try: os.remove("/tmp/look/m")
 except OSError: pass
+# SCREEN="VGA,edid=on,vgamem_mb=64,xres=2560,yres=1440": another screen than the Dell's
 # FAST=1: with the real processor, if it's Intel's and lets us: then Mantle's rooms work here too (the repo golem-for-xp, .github/workflows/rooms-fast.yml)
-q=subprocess.Popen(["qemu-system-x86_64"]+(["-enable-kvm","-cpu","host,+vmx"] if os.environ.get("FAST") else ["-cpu","max"])+["-machine","q35","-m",os.environ.get("MEGA","512"),"-display","none","-net","none","-serial","none","-device","VGA,xres=1360,yres=768",
+q=subprocess.Popen(["qemu-system-x86_64"]+(["-enable-kvm","-cpu","host,+vmx"] if os.environ.get("FAST") else ["-cpu","max"])+["-machine","q35","-m",os.environ.get("MEGA","512"),"-display","none","-net","none","-serial","none","-device",os.environ.get("SCREEN","VGA,xres=1360,yres=768"),
 "-monitor","unix:/tmp/look/m,server,nowait","-drive","if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd","-drive","if=pflash,format=raw,file=/tmp/look/v.fd",
 "-drive","if=none,id=d,format=raw,cache=unsafe,file=/tmp/look/i.img","-device","qemu-xhci,id=x","-device","usb-storage,drive=d,bus=x.0,bootindex=0"]+os.environ.get("EXTRA","").split())
 time.sleep(2); s=socket.socket(socket.AF_UNIX); s.connect("/tmp/look/m"); time.sleep(.3); s.recv(9999)

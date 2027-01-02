@@ -154,6 +154,7 @@ u64 efi_main(u64 handle, u64 table)
             }
         }
         typed = 1; still = 0; idle = 0; keys_seen++; last_key = ticks();
+        pond_touched = 1;                                  // (the koi's water feels every key: lantern/avatar/pond.c)
         if (k == ESC) keys_seen = 0;
         if (keys_seen == keys_known + 1 && !panel && !searching && !asleep) say(rows - 1, (u8 *)"", ink_plain());
         moving = 1; alert_away(); u8 *note = desk + DESK_NOTE; u64 told = note[0] || trouble[0];

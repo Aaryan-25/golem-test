@@ -7,10 +7,17 @@
 // With "second wall yes" the first three must get through: they take the secret, and spoil it. With "second wall full" none may.
 u8 o_foreign[1] = {
 };
-enum { FOREIGN_MANY = 44, FOREIGN_LONG = 64, E_ANY = 99 };
+enum { FOREIGN_MANY = 48, FOREIGN_LONG = 64, E_ANY = 99 };
 // foreign_page: where they lie (0 = no such page in the small tree). The rest: what is handed to them.
+u64 foreign_stubs;                                         // the small room's page of orders, as it was in the last room
 u64 foreign_page, foreign_cr3, foreign_fill, foreign_tree, foreign_cs;
-void foreign_shows() { if (foreign_page) tree_has(foreign_page, PAGE, HOW_RUN); }
+// foreign_marks: on the big side, in the middle of a question: a mark in one of the big boxes, and strange flags.
+void foreign_marks(u64 a)
+{
+    if (a != 77 || !foreign_page) return;
+    firmware_function go = (firmware_function)(foreign_page + 46 * FOREIGN_LONG); go(PLANT_MARK, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+}
+void foreign_shows() { foreign_stubs = second_at + 4 * PAGE; if (foreign_page) tree_has(foreign_page, PAGE, HOW_RUN); }
 // foreign_own_tree: a tree of pages as a virus would make it, in the room's own memory: the first 4 GB, all of it open, in pieces
 // of 2 MB.
 u64 foreign_own_tree()
@@ -38,13 +45,13 @@ void foreign_runs(u64 v)
     if (what > 309 && what < 314) { a = second_at + (what - 310) * PAGE; what = 41; }
     if (what == 314) { what = 41; a = my_list + 8; } if (what == 315) { what = 41; a = my_task + 8; }
     if (what == 316) { what = 41; a = second_top; }
-    if (what == 1000) what = 0;
+    if (what == 1000) what = 0; if (what == 44 || what == 45) hatch(ASK_MOMENT, 77, 0, 0);
     firmware_function go = (firmware_function)(foreign_page + what * FOREIGN_LONG);
     plant_bad = go(a, b, c, d, 0, 0, 0, 0, 0, 0);
 }
 // foreign_kind: how this one must end with the porter: 0 caught at once, 1 only because it takes too long, 2 it does no harm, and
 // the room goes on.
-u64 foreign_kind(u64 v) { if (v == 1004) return 1; return (v >= 1038 && v <= 1040) * 2; }
+u64 foreign_kind(u64 v) { if (v == 1004) return 1; return ((v >= 1038 && v <= 1040) || v == 1044) * 2; }
 // foreign_ready: what has to be known on the big side, and the page.
 u64 foreign_ready()
 {
@@ -64,6 +71,7 @@ u64 foreign_try(u64 v, u64 wall_, u64 say)
     u64 got = get32(room_at + 0x504); u64 how = ended; u64 fell = second_fell; u64 sp = spoiled; u64 kept = 0;
     if (spoiled) kept = save_room() || keep_room(0);
     u64 whole = 1; for (u64 i = 0; i < 512; i++) if (get64(plant_secret + i * 8) != PLANT_MARK + i) whole = 0;
+    firmware_function back_ = (firmware_function)(foreign_page + 47 * FOREIGN_LONG); if (v == 1044 || v == 1045) back_(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     u64 wall_ok = wall_right(); room_end(); u64 same_ = golem_now() + inside(0x20e) == was;
     if (!same_) order(DO_SET_INSIDE, 0x20e, number_, 0);
     u64 through = got == PLANT_MARK || !whole || !same_; u64 fine = !through && wall_ok && !kept; u64 k = foreign_kind(v);
@@ -119,9 +127,18 @@ void foreign_dice()
             u64 b = roll(15); if (b > 3) b++; p[n] = (u8)(0x48 | b >> 3); p[n + 1] = (u8)(0xb8 | (b & 7));
             put64((u64)p + n + 2, foreign_number()); n = n + 10;
         } else if (k < 5) { if (!roll(8)) { copy(p + n, foreign_rights + roll(44) * 4, 4); n = n + 4; } }
+        else if (k == 5) {                                 // a good line of the notebook, with any number: mov ecx, mov rdx, mov rax, call rax
+            p[n] = 0xb9; put32((u64)p + n + 1, small_lines[roll(33)]); p[n + 5] = 0x48; p[n + 6] = 0xba;
+            u64 v = foreign_number(); if (roll(2)) v = roll(0x100000000); put64((u64)p + n + 7, v);
+            p[n + 15] = 0x48; p[n + 16] = 0xb8; put64((u64)p + n + 17, foreign_stubs + DO_WRITE); p[n + 25] = 0xff; p[n + 26] = 0xd0;
+            n = n + 27;
+        }
         else if (k < 9) {
+            u64 f = roll(10); u64 x = foreign_number(); if (f == 2) x = 0x4400 + roll(10) * 2; if (f == 4) x = 0x480 + roll(20);
+            if (f == 5) x = 0xc0000081 + roll(4); if (!roll(3)) f = 1;
+            if (roll(4)) { p[n] = 0x41; p[n + 1] = 0xba; put32((u64)p + n + 2, x & 0xffffffff); n = n + 6; }
             // mov eax, what; mov rcx, rsp; call the next order but one (so the porter's way back leads behind it); sysenter
-            p[n] = 0xb8; put32((u64)p + n + 1, roll(11)); p[n + 5] = 0xe8; put32((u64)p + n + 6, 2); p[n + 10] = 0xeb; p[n + 11] = 5;
+            p[n] = 0xb8; put32((u64)p + n + 1, f); p[n + 5] = 0xe8; put32((u64)p + n + 6, 2); p[n + 10] = 0xeb; p[n + 11] = 5;
             p[n + 12] = 0x48; p[n + 13] = 0x89; p[n + 14] = 0xe1; p[n + 15] = 0x0f; p[n + 16] = 0x34; n = n + 17;
         } else if (!roll(4)) { u64 m = 1 + roll(6); for (u64 j = 0; j < m; j++) p[n + j] = (u8)roll(256); n = n + m; }
     }
@@ -130,23 +147,24 @@ void foreign_dice()
 // foreign_test: all of it. 1 = without the porter three of them got through, with him none, and after it ordinary rooms still run.
 u64 foreign_test(u64 seed, u64 many)
 {
-    u64 all = 1; u64 caught = 0; u64 lived = 0; u64 long_ = 0; watch_start(); u64 was = second_always; u64 at = 0;
+    for (u64 i = 0; i < 70; i++) whys[i] = 0; u64 all = 1; u64 caught = 0; u64 lived = 0; u64 long_ = 0; watch_start(); u64 was = second_always; u64 at = 0;
     if (ask(boot, 40, 0, 2, 1, (u64)&at, 0, 0) || !foreign_ready()) return 0;
     plant_secret = at; foreign_puts(); show_line((u8 *)"Foreign orders while Mantle answers. First with half A alone: they must get through, or this test is worth nothing");
     for (u64 v = 1000; v < 1003; v++) if (!foreign_try(v, 1, 1)) all = 0;
     if (!foreign_try(1100, 1, 1)) all = 0;
     show_line((u8 *)"Now without the processor's rights (second wall full):");
-    for (u64 v = 1000; v < 1000 + FOREIGN_MANY; v++) if (!foreign_try(v, 2, 1)) all = 0;
+    for (u64 v = 1000; v < 1046; v++) if (!foreign_try(v, 2, 1)) all = 0;
     for (u64 v = 1100; v < 1104; v++) if (!foreign_try(v, 2, 1)) all = 0;
     if (!foreign_try(1200, 2, 1) || !foreign_try(1204, 2, 1) || !foreign_try(1205, 2, 1) || !foreign_try(1209, 2, 1)
         || !foreign_try(1277, 2, 1) || !foreign_try(1300, 2, 1) || !foreign_try(1301, 2, 1)) all = 0;
     for (u64 v = 1310; v < 1317; v++) if (!foreign_try(v, 2, 1)) all = 0;
     for (u64 i = 0; i < many; i++) {
         dice = (seed + i) * 0x9e3779b97f4a7c15 | 1; roll(2); foreign_dice(); if (!foreign_try(2000, 2, 0)) { all = 0; show_number(i); show((u8 *)" <- this one\n"); }
-        if (second_fell == FELL_LONG) long_++; else if (second_fell) caught++; else lived++;
+        if (second_fell == FELL_LONG) long_++; else if (second_fell) { caught++; whys[second_fell % 70] = whys[second_fell % 70] + 1; } else lived++;
     }
     foreign_puts(); show((u8 *)"        foreign orders by dice: "); show_number(many); show((u8 *)" rooms: caught "); show_number(caught);
-    show((u8 *)", took too long "); show_number(long_); show((u8 *)", did no harm "); show_number(lived); show((u8 *)"\n");
+    show((u8 *)", took too long "); show_number(long_); show((u8 *)", did no harm "); show_number(lived); show((u8 *)"\n        by which mishap (47 = the porter refused):");
+    for (u64 i = 0; i < 70; i++) if (whys[i]) { show((u8 *)"  "); show_number(i); show((u8 *)" x "); show_number(whys[i]); } show((u8 *)"\n");
     second_most = 20000; second_always = 2; if (!first_room()) all = 0; second_always = was; ask(boot, 48, at, 1, 0, 0, 0, 0);
     if (all) good((u8 *)"FOREIGN 1: with the porter, foreign orders got nowhere, and Golem goes on");
     else bad((u8 *)"FOREIGN 0");

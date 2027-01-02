@@ -11,10 +11,11 @@
 // goes into its disk or its shared folder). Golem goes on.
 //
 // TWO STRENGTHS. "second wall yes" (half A): Mantle keeps the processor's rights in here. So it stops one that is tricked into
-// reading or writing at a wrong place, but not one that is tricked into RUNNING foreign orders. "second wall full" (half B): it has
-// no rights in here either, and a porter stands between (mantle/walls/porter.c). That stops foreign orders too.
+// reading or writing at a wrong place, but not one that is tricked into RUNNING foreign orders. "second wall full" (half B): it
+// has no rights in here either, and a porter stands between (mantle/walls/porter.c). That stops foreign orders too.
 //
-// WHAT NEITHER STOPS: a Mantle that spoils the room itself, its disk, its shared folder, or what it says on the internet; and mistakes outside of the
+// WHAT NEITHER STOPS: a Mantle that spoils the room itself, its disk, its shared folder, or what it says on the internet; and
+// mistakes outside of the
 // rounds: starting, saving and loading a room happen on the big side.
 //
 // THE ALARM CLOCK. The PC restarts by itself if nobody winds its alarm clock for a minute. That clock is the firmware's, and it
@@ -173,7 +174,8 @@ u64 second_lists()
     tree_has(b + 2 * PAGE, PAGE, HOW_READ | HOW_PORTER); tree_has(b + 3 * PAGE, PAGE, HOW_WRITE | HOW_PORTER);
     tree_has(b + 4 * PAGE, PAGE, HOW_RUN); tree_has(b + 5 * PAGE, (1 + second_full * 2) * PAGE, HOW_WRITE);
     tree_has(b + BRIDGE_PAGES * PAGE, PILE_PAGES * PAGE, HOW_WRITE);
-    tree_has(my_list, PAGE, HOW_READ | HOW_PORTER); tree_has(my_task, PAGE, HOW_READ | HOW_PORTER); tree_has(rubbish, PAGE, HOW_WRITE);
+    tree_has(my_list, PAGE, HOW_READ | HOW_PORTER); tree_has(my_task, PAGE, HOW_READ | HOW_PORTER);
+    tree_has(rubbish, PAGE, HOW_WRITE);
     for (u64 i = 0; i < ram_many; i++) tree_has(ram_at[i], ram_run(ram_from[i]), HOW_WRITE);
     u64 e = extra(0); tree_has(room_note, PAGE, HOW_WRITE);
     tree_has(e - extra_more(), extra_more() + X_MAY, HOW_WRITE);
@@ -394,8 +396,8 @@ u64 second_start()
     if (!ask(boot, 40, 0, 1, n, (u64)&p, 0, 0)) { fill((u8 *)p, 0, n * PAGE); second_at = p; }
     second_copy = pages_for(second_long); second_was = pages_for(second_long);
     if (!second_at || !second_copy || !second_was) { second_stop(); return second_cant((u8 *)"there isn't enough memory."); }
-    // ("pages that may not be run" on. And with a porter: the quick calls off (1). Their place is one of the numbers that the room
-    // itself sets, so with them a program without rights would get all rights at a place of the room's choice)
+    // ("pages that may not be run" on. And with a porter: the quick calls off (1). Their place is one of the numbers that the
+    // room itself sets, so with them a program without rights would get all rights at a place of the room's choice)
     u64 e = inside(0xc0000080); u64 w = e | 2048; if (second_full) w = w & 0xfffffffffffffffe;
     if (w != e) { order(DO_SET_INSIDE, 0xc0000080, w, 0); second_nx = e; }
     for (u64 i = 0; i < 3; i++) porter_was[i] = inside(0x174 + i);
@@ -461,8 +463,7 @@ u64 second_keys(u64 from)
     if (!with_screen) return 1;
     // (somebody wanted to go out, and it says "only the time is over")
     if (asked_out && (ended == E_NONE || ended == E_HUNG || ended == E_AGAIN)) return 0;
-    if (ended == E_YOU && (room_key == F5 || room_key == F9 || room_key == F10
-        || room_key == HURRY)) return room_key == asked_key;
+    if (ended == E_YOU && room_key != ESC && room_key != asked_key) return 0;
     return asked_last != from || ticks() - from < 2000 * ticks_ms;      // (it never asked for any key)
 }
 // second_goes: let the small side do its job; answer its questions until it's done, or a mishap ends it. "from": when the rounds
@@ -493,7 +494,8 @@ void second_goes(u64 job, u64 most, u64 from)
         u64 t = ticks(); second_places(1); u64 why = get64(n + N_WHY);
         if (why) {
             second_fails(why - 256, get64(n + N_AT), get64(n + N_PLACE));
-            if (second_fell == 18) { spoiled = 0; broken(); }  // (a part of the PC is broken: that isn't Mantle's fault)
+            // (a part of the PC is broken: that isn't Mantle's fault. But it was in the middle of an answer, so nothing is kept)
+            if (second_fell == 18) broken();
             break;
         }
         u64 what = get64(hatch_box + BOX_WHAT);

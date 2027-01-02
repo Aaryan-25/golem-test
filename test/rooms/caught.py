@@ -16,11 +16,13 @@ put("test/rooms/fake.c", "#ifndef WHAT\n#define WHAT 0", "static u64 f12_(u64 a,
 put("test/rooms/fake.c", "if(WHAT==3)r=walls_test();", "if(WHAT==12)r=caught_test(ATTACK,ROOMS);else if(WHAT==13)r=circles_test();else if(WHAT==14)r=loud_test();else if(WHAT==15){K[1]=(u64)f12_;r=deaf_test();}else if(WHAT==3)r=walls_test();")
 # Foreign orders (test/rooms/foreign.c): mantle attack foreign 1 300. WHAT=16 ATTACK=1 ROOMS=300 run.sh.   WALL=2 with WHAT=12 to 15: the same faults with the full second wall (mantle/walls/porter.c).
 import subprocess
-subprocess.check_call(["nasm", "-f", "bin", here + "/foreign.asm", "-o", out + "/foreign.bin"]); b = open(out + "/foreign.bin", "rb").read(); t = open(here + "/foreign.c").read(); a = "u8 o_foreign[1] = {\n};"; assert a in t and len(b) == 44 * 64
+subprocess.check_call(["nasm", "-f", "bin", here + "/foreign.asm", "-o", out + "/foreign.bin"]); b = open(out + "/foreign.bin", "rb").read(); t = open(here + "/foreign.c").read(); a = "u8 o_foreign[1] = {\n};"; assert a in t and len(b) == 48 * 64
 open(out + "/mantle/trials/foreign.c", "w").write(t.replace(a, "u8 o_foreign[%d] = {\n%s\n};" % (len(b), ",\n".join(", ".join("0x%02x" % x for x in b[i:i + 20]) for i in range(0, len(b), 20)))))
 put("mantle.c", '#include "mantle/trials/parts.c"', '#include "mantle/trials/foreign.c"\n#include "mantle/trials/parts.c"')
 put("mantle/walls/second.c", "    tree_has(my_list, PAGE,", "    foreign_shows();\n    tree_has(my_list, PAGE,")
 put("mantle/walls/second.c", "u64 second_lists()\n", "void foreign_shows();\nu64 second_lists()\n")
+put("mantle/walls/asked.c", "    if (what == ASK_MOMENT) {", "    if (what == ASK_MOMENT) foreign_marks(a);\n    if (what == ASK_MOMENT) {")
+put("mantle/walls/asked.c", "u64 asked_wrong; ", "void foreign_marks(u64 a); u64 asked_wrong; ")
 put("mantle/trials/caught.c", "void plant(u64 v)\n{\n", "void foreign_runs(u64 v);\nvoid plant(u64 v)\n{\n    if (v >= 1000) { foreign_runs(v); return; }\n")
 put("mantle/start.c", '            if (starts(words, (u8 *)"attack caught"))', '            if (starts(words, (u8 *)"attack foreign")) { if (many > 5000) many = 100; foreign_test(seed, many); }\n            else if (starts(words, (u8 *)"attack caught"))')
 put("test/rooms/fake.c", "if(WHAT==12)r=caught_test(ATTACK,ROOMS);", "if(WHAT==16)r=foreign_test(ATTACK,ROOMS);else if(WHAT==12)r=caught_test(ATTACK,ROOMS);")

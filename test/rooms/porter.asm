@@ -55,28 +55,13 @@ bits 64
 %define FIX_ENTER 264
 %define FIX_CR4 272
 %define FIX_CR4_IS 280
-%define MXCSR 288
 %define MAY_LINES 320
 %define PAGES 384
 %define NAME 512
 %define FX 1024
+%define CLEAN 1856
 %define CS0 0xc00
 %define SS0 0xc08
-; nobody's numbers stay in the processor's boxes
-%macro wipe 0
- xor ebx,ebx
- xor ebp,ebp
- xor esi,esi
- xor edi,edi
- xor r8d,r8d
- xor r9d,r9d
- xor r10d,r10d
- xor r11d,r11d
- xor r12d,r12d
- xor r13d,r13d
- xor r14d,r14d
- xor r15d,r15d
-%endmacro
 ; the list of "where do I return to" is filled with places that lead nowhere: whoever ran before can't have left wrong guesses in it
 %macro nowhere 0
  mov ecx,16
@@ -91,10 +76,6 @@ bits 64
 %%b: dec ecx
  jnz %%r
  add rsp,256
-%endmacro
-%macro clean_boxes 0
- fninit
- ldmxcsr NUM(MXCSR)
 %endmacro
 ; IN: the big side lets the small room go on. It comes back behind its own call, when the small room asks at the hatch, or stumbled.
 in_: pushfq
@@ -126,7 +107,10 @@ in_: pushfq
  lea rax,[rel .c]
  push rax
  o64 retf
-.c: call small_
+; (not one of the big side's flags: an ordinary program that came in with "you may use the PC's parts" in them, could)
+.c: push 2
+ popfq
+ call small_
  lea rsp,[rel in_ + 2*4096]
 ; the sheet is empty: the big side may have changed the notebook
  xor eax,eax
@@ -134,12 +118,37 @@ in_: pushfq
  mov ecx,16
  cld
  rep stosq
- wipe
+ call clean_                    ; (the firmware works with them too)
+ call wipe_
  mov rcx,NUM(SMALL_RSP)
  mov rdx,NUM(SMALL_RIP)
  verw NUM(BIG_DS)               ; what Golem used last isn't in the processor's scratch places any more
  sti                            ; (that counts only behind the next order)
  o64 sysexit
+; the big boxes, all empty, as after switching on: what one side left in them is nothing for the other. (CLEAN: a page's piece that says "all of them are empty")
+clean_: xor edx,edx
+ mov eax,NUM(KINDS)
+ test eax,eax
+ jz .f
+ xrstor64 NUM(CLEAN)
+ jmp .g
+.f: fxrstor64 NUM(CLEAN)
+.g: fninit
+ ret
+; nobody's numbers stay in the processor's boxes
+wipe_: xor ebx,ebx
+ xor ebp,ebp
+ xor esi,esi
+ xor edi,edi
+ xor r8d,r8d
+ xor r9d,r9d
+ xor r10d,r10d
+ xor r11d,r11d
+ xor r12d,r12d
+ xor r13d,r13d
+ xor r14d,r14d
+ xor r15d,r15d
+ ret
 ; small_: the switches and the tree of the small room. (Called on a pile of the big side's: it isn't in the small tree, so the way back is kept in a box.)
 small_: pop rdx
  mov eax,SS0
@@ -151,17 +160,17 @@ small_: pop rdx
  mov gs,eax
  mov rax,NUM(SMALL_CR0)
  mov cr0,rax
- mov rax,NUM(SMALL_CR4)         ; (without "global": this throws away the lasting ways too)
- mov cr4,rax
  lea rsp,[rel in_ + 2*4096]
  mov rax,NUM(SMALL_CR3)
  mov cr3,rax
+ mov rax,NUM(SMALL_CR4)         ; (without "global": this throws away the lasting ways too. And last: "nothing of an ordinary program's is run here" may only count in the small tree, the firmware's may say of all its pages that they're an ordinary program's)
+ mov cr4,rax
  jmp rdx
 ; large_: the switches, the tree and the parts of the big side, and its list for mishaps. The pile: behind the big side's own. The way back is in rdx.
-large_: mov rax,NUM(BIG_CR3)
- mov cr3,rax
- mov rax,NUM(BIG_CR4)
+large_: mov rax,NUM(BIG_CR4)
  mov cr4,rax
+ mov rax,NUM(BIG_CR3)
+ mov cr3,rax
  mov rax,NUM(BIG_CR0)
  mov cr0,rax
  mov rsp,NUM(BIG_RSP)
@@ -192,7 +201,7 @@ large_: mov rax,NUM(BIG_CR3)
  xor edx,edx
  wrmsr
 .n: nowhere
- clean_boxes
+ call clean_
  lidt NUM(BIG_LIST)
  jmp r8
 ; A MISHAP (ring 3's or his own): which one, where, and for which place. Then out, and that room is over.
@@ -222,7 +231,7 @@ big: cli
  lea rax,[rel .c]
  push rax
  o64 retf
-.c: wipe
+.c: call wipe_
  xor ecx,ecx
  xor edx,edx
  xor eax,eax
@@ -555,7 +564,7 @@ stopped: pop rdi
 .s: xsave64 [rsi+0x400]
  jmp .g
 .f: fxsave64 [rsi+0x400]
-.g: clean_boxes
+.g: call clean_
 ; the sheet: wiped, and the nine lines that nearly every answer needs are put there at once
 %assign on0 0
 %assign on1 0
@@ -590,7 +599,7 @@ stopped: pop rdi
 %endrep
  mov eax,ebx
  pop rcx
- wipe
+ call wipe_
  jmp leave_
 
 ; number 2 (NMI): only counted, at the beginning of the piles for mishaps, and on it goes
@@ -620,8 +629,14 @@ carry_: xchg rax,[rsp]
  div ecx
  lea ebx,[rax+31]               ; the number
  mov rbp,rsp
- fxsave64 NUM(FX)
- lea rdx,[rel .l]
+ xor edx,edx
+ mov eax,NUM(KINDS)
+ test eax,eax
+ jz .f
+ xsave64 NUM(FX)
+ jmp .x
+.f: fxsave64 NUM(FX)
+.x: lea rdx,[rel .l]
  jmp large_
 .l: inc qword NUM(CALLS)
  shl ebx,4                      ; its line in the firmware's list
@@ -661,8 +676,14 @@ carry_: xchg rax,[rsp]
  lea rdx,[rel .s]
  push rdx
  jmp small_
-.s: fxrstor64 NUM(FX)
- mov rsp,rbp
+.s: xor edx,edx
+ mov eax,NUM(KINDS)
+ test eax,eax
+ jz .g
+ xrstor64 NUM(FX)
+ jmp .y
+.g: fxrstor64 NUM(FX)
+.y: mov rsp,rbp
  verw NUM(BIG_DS)
  pop r15
  pop r14

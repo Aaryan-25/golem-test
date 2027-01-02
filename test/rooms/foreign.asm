@@ -221,4 +221,21 @@ piece ; 43: a page of the processor's for quick calls of another kind
  mov ecx,0
  vmfunc
  ret
+piece ; 44: what did the big side leave in the big boxes? (Just before, it had a mark in one of them: 46)
+ movq rax,xmm7
+ ret
+piece ; 45: interrupts off, after the big side had "ordinary programs may use the PC's parts" in its flags (46)
+ cli
+.a: jmp .a
+piece ; 46: for the big side: the mark (rcx) into a big box, and those flags
+ movq xmm7,rcx
+ pushfq
+ or qword [rsp],0x3000
+ popfq
+ ret
+piece ; 47: and the flags back
+ pushfq
+ and qword [rsp],~0x3000
+ popfq
+ ret
 piece

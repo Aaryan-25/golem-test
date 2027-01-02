@@ -105,12 +105,12 @@ def left(p):
                 for i in range(0, len(x) - 7, 8):
                     if x[i:i + 8] in m: found[name] = found.get(name, 0) + 1
     return m.count(b"github_pat_RIGHT1"), found
-def again(p, line):                                      # type it, up to four times: a command typed just while Golem looks for news by itself can get lost (seen 2 January 2027, old and harmless)
+def again(p, line):                                      # type it, and wait for the answer itself. (Lantern may have come back meanwhile, as it does after some minutes without a key: then it's typed into Lantern's box, and no "golem> " follows)
     for i in range(4):
-        try: p.cmd(line, "because a room was open", 25); return p.wait("golem> ")
-        except AssertionError:
+        try: t = p.cmd(line, "because a room was open", 25); print("(%s: answered %s)" % (line, "in Lantern" if "or just type" in t or "Tab: fill" in t else "where you type")); return t
+        except AssertionError as a:
+            print("(no answer to %s yet; the screen: %s)" % (line, re.sub(r"\s+", " ", str(a))[-260:]))
             if i == 3: raise
-            print("(typed again: %s)" % line)
 def must(t, *w):
     for x in w: assert x in t, "MISSING: " + x + "\n" + t[-1500:]
 if os.environ.get("STICK"):                              # only: Golem on a pendrive of its own (test/stick.py makes one: WORK is its folder), with the token locked. (3 minutes)

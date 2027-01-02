@@ -71,15 +71,20 @@ u64 big_take(u64 d, u8 *path, u64 size, u64 kind, u64 several)
     put64(n + D_MARK, mark); ear_file((u8 *)"read", path, size); return at;
 }
 
+// big_lies: where in the file of changes this page lies, counted from 1. 0 = nowhere. (The list may come from the small room of
+// the second wall. A place behind the end of that file isn't one.)
+u64 big_lies(u64 d, u64 page) { u64 p = get32(big_piece(d, page)); if (p > drive_(d, D_PLACES)) return 0; return p; }
 // big_put_away: the changed pieces of this box go into the file of changes. Pieces that lie side by side there go together,
 // that's quicker. 0 = it didn't work; then they stay in the box.
 u64 big_put_away(u64 d, u64 b)
 {
     u64 note = big_note(d, b); u64 bits = get64(note + 8); if (!bits) return 1;
     u64 first = (get64(note) - 1) * (BIG_CHUNK / PAGE); u64 i = 0;
+    // (the note isn't right: nobody knows where this belongs)
+    if (first >= disk_pages(drive_(d, D_SIZE)) || bits >> 16) return 0;
     while (i < 16) {
         if (!(bits >> i & 1)) { i++; continue; }
-        u64 from = i; u64 place_ = get32(big_piece(d, first + i)); u64 new_ = !place_;
+        u64 from = i; u64 place_ = big_lies(d, first + i); u64 new_ = !place_;
         if (new_) place_ = drive_(d, D_PLACES) + 1;
         i++;
         while (i < 16 && bits >> i & 1 && ((new_ && !get32(big_piece(d, first + i)))
@@ -114,13 +119,20 @@ u64 big_free(u64 d)
 // away first if it was changed.
 u64 big_box(u64 d, u64 chunk)
 {
-    big_turn++; u64 is = get32(big_where(d, chunk));
+    big_turn++; u64 is = get32(big_where(d, chunk)); if (is > drive_(d, D_BOXES)) is = 0;
     if (is) {
         put64(big_note(d, is - 1) + 16, big_turn);
         return big_box_at(d, is - 1);
     }
+    // (the files are on the big side of the second wall. It puts the piece into a box, and then it's in the list)
+    if (small_side) {
+        if (!hatch(ASK_CHUNK, d, chunk, big_turn)) return 0;
+        is = get32(big_where(d, chunk)); if (!is || is > drive_(d, D_BOXES)) return 0;
+        return big_box_at(d, is - 1);
+    }
     u64 b = big_free(d); if (b >= drive_(d, D_BOXES)) return 0;
-    u64 note = big_note(d, b); if (get64(note)) put32(big_where(d, get64(note) - 1), 0);
+    u64 note = big_note(d, b); u64 was = get64(note);
+    if (was && was <= big_chunks(drive_(d, D_SIZE))) put32(big_where(d, was - 1), 0);
     put64(note, 0); put64(note + 8, 0); put64(note + 16, 0); u8 *p = (u8 *)big_box_at(d, b);
     // First from the disk's file (unless all of it was changed), then the changed pieces over it.
     u64 first = chunk * (BIG_CHUNK / PAGE); u64 at = chunk * BIG_CHUNK;
@@ -130,7 +142,7 @@ u64 big_box(u64 d, u64 chunk)
     if (n < BIG_CHUNK) fill(p, 0, BIG_CHUNK);
     if (other && !big_reads(d, at, p, n)) return 0;
     u64 i = 0; while (i < pieces) {
-        u64 place_ = get32(big_piece(d, first + i)); u64 from = i; i++; if (!place_) continue;
+        u64 place_ = big_lies(d, first + i); u64 from = i; i++; if (!place_) continue;
         while (i < pieces && get32(big_piece(d, first + i)) == place_ + i - from) i++;
         if (!big_changed(d, (place_ - 1) * PAGE, p + from * PAGE, (i - from) * PAGE, 0)) return 0;
     }
@@ -154,13 +166,16 @@ u64 big_out(u64 d, u64 from, u8 *to, u64 n)
 u64 big_room(u64 d, u64 b)
 {
     // (it has changes already: then it's one of the others)
-    u64 many = drive_(d, D_BOXES); if (get64(big_note(d, b) + 8)) return 1;
+    u64 many = drive_(d, D_BOXES); if (b >= many) return 0;
+    if (get64(big_note(d, b) + 8)) return 1;
     u64 with = 0; u64 old = many;
     for (u64 i = 0; i < many; i++) if (get64(big_note(d, i) + 8)) {
         with++;
         if (old == many || get64(big_note(d, i) + 16) < get64(big_note(d, old) + 16)) old = i;
     }
-    return with < many - many / 4 || big_put_away(d, old);
+    if (with < many - many / 4) return 1;
+    if (small_side) return hatch(ASK_AWAY, d, old, 0);
+    return big_put_away(d, old);
 }
 // big_in: write onto the disk: into a box, and mark what was changed.
 u64 big_in(u64 d, u64 at, u8 *from, u64 n)
@@ -183,6 +198,6 @@ u64 big_in(u64 d, u64 at, u8 *from, u64 n)
 u64 big_is_changed(u64 d, u64 page)
 {
     if (get32(big_piece(d, page))) return 1;
-    u64 b = get32(big_where(d, page / 16));
+    u64 b = get32(big_where(d, page / 16)); if (b > drive_(d, D_BOXES)) return 1;
     return b && get64(big_note(d, b - 1) + 8) >> page % 16 & 1;
 }

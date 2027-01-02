@@ -16,10 +16,9 @@ enum { ROOM_WIDE = 80, ROOM_HIGH = 25, F1 = 267, F5 = 271, F9 = 275, F10 = 276, 
 // THE PENDRIVE IS GONE: Golem notices that (carapace), and writes a 1 onto the desk. Then the room stands still at once, its last
 // moment is saved, and the answer is 2 = saved, or 3 = it couldn't be. HURRY is a key that no keyboard has.
 u8 *desk; enum { DESK_BEHIND = 5528, DESK_HURRY = 5568, HURRY = 603 };      // (golem/open/program.c: what lies where on the desk)
-u8 shown_[4000];                                           // what we showed last
 u8 *under_line;                                            // what the line under the room says
 u64 left_, top_;                                           // where the room begins on our screen
-
+u64 in_picture;  // 1 = our screen shows a picture of the room now, or its letters painted (whole_draw)
 // screen_place: where on our screen the room's 80 by 25 letters stand.
 void screen_place()
 {
@@ -27,49 +26,42 @@ void screen_place()
     if (columns > ROOM_WIDE) left_ = (columns - ROOM_WIDE) / 2;
     top_ = 0;
     if (rows > ROOM_HIGH + 2) top_ = (rows - ROOM_HIGH - 2) / 2;
+    letters_on = 0; in_picture = 0;                         // (the screen is empty now)
 }
-u64 in_picture;                                            // 1 = our screen shows a picture of the room now (mantle/view/card.c)
-u64 line_until;  // over a picture that line would be in the way, so there it goes away after five seconds: when
 // screen_line: the line at the bottom of the screen that belongs to Mantle.
 void screen_line(u8 *t)
 {
     under_line = t;
-    if (in_picture && picture_draw(1)) {
-        cursor(0, rows - 1); color(NORMAL); show(t); line_until = ticks() + 5000 * ticks_ms;
+    if (in_picture && whole_draw(1)) {
+        text_says(0, rows - 1, NORMAL, t, length(t)); line_until = ticks() + 5000 * ticks_ms;
         return;
     }
     if (rows > top_ + ROOM_HIGH + 1) {
-        cursor(left_, top_ + ROOM_HIGH + 1); color(NORMAL); show_n(t, length(t));
-        for (u64 i = length(t); i < ROOM_WIDE; i++) show_n((u8 *)" ", 1);
+        u8 l[100]; u64 n = length(t); if (n > 99) n = 99;
+        copy(l, t, n); while (n < ROOM_WIDE) { l[n] = ' '; n++; }
+        text_says(left_, top_ + ROOM_HIGH + 1, NORMAL, l, n);
     }
 }
-// our_color: its sixteen colours as our three looks.
-u64 our_color(u64 c) { if (c >> 4 & 7) return TURNED; if (c >> 3 & 1) return BRIGHT; return NORMAL; }
 
-// screen_from: which place of the screen's memory is shown at the top left, counted in letters.
-u64 screen_from() { u8 *s = (u8 *)parts + P_SCREEN; u64 at = (u64)s[12] << 8 | s[13]; if (at > 14384) at = 0; return at; }
-// screen_letters: where its letters lie in its memory.
-u8 *screen_letters() { return (u8 *)room_at + 0xb8000 + screen_from() * 2; }
 // screen_draw: show what changed (or everything). Letters next to each other with the same colour go together: every question to
 // the firmware takes time.
 void screen_draw(u64 all)
 {
     if (line_until && ticks() > line_until) { line_until = 0; all = 1; }
-    // (no blinking cursor in a picture)
-    if (picture_draw(all)) {
+    // (no blinking cursor of the firmware's in a picture)
+    if (whole_draw(all)) {
         if (!in_picture) {
-            in_picture = 1; ask(screen, 64, screen, 0, 0, 0, 0, 0);
+            in_picture = 1; text_blinks(0);
             if (under_line) screen_line(under_line);
         }
         return;
     }
-    // back to letters
+    // back to letters, on a screen that can't show pictures
     if (in_picture) {
-        in_picture = 0; line_until = 0; ask(screen, 64, screen, 1, 0, 0, 0, 0); color(NORMAL);
-        clear(); all = 1;
+        in_picture = 0; line_until = 0; text_blinks(1); text_clears(); all = 1;
         if (under_line) screen_line(under_line);
     }
-    u8 *now = screen_letters(); u8 run_[81]; u64 drew = 0;
+    u8 *now = screen_letters(); u8 run_[81];
     for (u64 y = 0; y < ROOM_HIGH && top_ + y < rows; y++) {
         u64 x = 0;
         while (x < ROOM_WIDE) {
@@ -82,12 +74,11 @@ void screen_draw(u64 all)
                 shown_[i] = now[i]; shown_[i + 1] = now[i + 1]; run_[n] = l; n++; x++; i = i + 2;
             }
             if (left_ + from + n > columns - 1) { if (left_ + from >= columns - 1) continue; n = columns - 1 - left_ - from; }
-            cursor(left_ + from, top_ + y); color(c); show_n(run_, n); drew = 1;
+            text_says(left_ + from, top_ + y, c, run_, n);
         }
     }
     u8 *s = (u8 *)parts + P_SCREEN; u64 at = ((u64)s[14] << 8 | s[15]) - screen_from();
-    if (at < 2000 && top_ + at / 80 < rows) cursor(left_ + at % 80, top_ + at / 80);
-    if (drew) color(NORMAL);
+    if (at < 2000 && top_ + at / 80 < rows) text_cursor(left_ + at % 80, top_ + at / 80);
 }
 
 // The keys in the order of their numbers, from 0 to 57, without and with Shift. A space = no letter there.
@@ -95,10 +86,16 @@ void screen_draw(u64 all)
 u8 *plain_keys() { return (u8 *)"  1234567890-=  qwertyuiop[]  asdfghjkl;'` \\zxcvbnm,./    "; }
 // shift_keys: which letter a key gives together with Shift.
 u8 *shift_keys() { return (u8 *)"  !@#$%^&*()_+  QWERTYUIOP{}  ASDFGHJKL:\"~ |ZXCVBNM<>?    "; }
+// A real keyboard lets 16 bytes wait, and Linux counts on that: if more are there when it begins, it believes that there's no
+// keyboard at all (seen on the bench, 1 January 2027: ten arrows were enough). So a key only goes in if all of it still fits;
+// else it's lost, as on a real PC. Behind the 16 there's room for the keyboard's own answers.
+enum { KEYS_WAIT = 16 };
+// key_fits: is there room for so many bytes of keys?
+u64 key_fits(u64 n) { return get64(parts + P_COUNT) + n <= KEYS_WAIT; }
 // key_press: press a key, and let it go.
-void key_press(u64 n) { key_put(n); key_put(n + 128); }
+void key_press(u64 n) { if (key_fits(2)) { key_put(n); key_put(n + 128); } }
 // far_key: the same for keys that came later (arrows and so on): they have 0xe0 in front.
-void far_key(u64 n) { key_put(0xe0); key_put(n); key_put(0xe0); key_put(n + 128); }
+void far_key(u64 n) { if (key_fits(4)) { key_put(0xe0); key_put(n); key_put(0xe0); key_put(n + 128); } }
 // key_into: a key of ours as the keys that a PC keyboard would send for it.
 void key_into(u64 k)
 {
@@ -165,11 +162,14 @@ void key_into(u64 k)
         return;
     }
     u64 ctrl = 0; if (k < 27) { ctrl = 1; k = k + 96; }    // Ctrl with a letter comes as 1 to 26
+    // (Shift or Ctrl go in together with their letter, or not at all: or they would stay down)
     if (k > 126) return;
+    u64 both = key_fits(4);
     u8 *a = plain_keys(); u8 *b = shift_keys();
     for (u64 i = 2; i < 58; i++) {
-        if (a[i] == k) { if (ctrl) key_put(29); key_press(i); if (ctrl) key_put(29 + 128); return; }
-        if (b[i] == k) { key_put(42); key_press(i); key_put(42 + 128); return; }
+        if (a[i] == k && !ctrl) { key_press(i); return; }
+        if (a[i] == k) { if (both) { key_put(29); key_press(i); key_put(29 + 128); } return; }
+        if (b[i] == k) { if (both) { key_put(42); key_press(i); key_put(42 + 128); } return; }
     }
 }
 // ESC, SHORT AND LONG. A short press belongs to the room; held down for half a second it calls Lantern. But the firmware never
@@ -259,14 +259,18 @@ u64 hurry_heard()
 }
 // hurry_on: is the pendrive out, and we have said that we know it?
 u64 hurry_on() { return desk && get64((u64)desk + DESK_HURRY) == 2; }
+// hurry_now: is it out, whether we hear it only now, or know it already? It may have been heard by a save that was just being
+// written. Then the room still has to stand still and be saved, or it would play on until the PC goes off, and that part would be
+// lost. (The desk is Golem's, so the second wall's small side asks through the hatch.)
+u64 hurry_now() { if (small_side) return hatch(ASK_STATE, 0, 0, 0); return hurry_heard() || hurry_on(); }
 // screen_keys_only: the same without looking at the mouse first.
 u64 screen_keys_only()
 {
-    if (hurry_heard()) { room_key = HURRY; return 1; }
+    if (hurry_now()) { room_key = HURRY; return 1; }
     if (play_up && ticks() > play_up) { play_up = 0; mouse_moved(0, 0, 0); }
     for (u64 i = 0; i < 8; i++) {
-        if (play_over()) { room_key = ESC; return 1; }     // (a task has pressed everything it wanted)
-        u64 k = key_now(); if (!k) break; key_counts(k);
+        if (play_ends()) { room_key = ESC; return 1; }     // (a task has pressed everything it wanted)
+        u64 k = key_looks(); if (!k) break; key_counts(k);
         if (k == ESC && play) { key_press(1); continue; }
         if (k == PLAY_CLICK) { mouse_moved(0, 0, 1); play_up = ticks() + 100 * ticks_ms; continue; }
         if (k == PLAY_MOVE) { mouse_moved(play_x, play_y, 0); continue; }

@@ -57,7 +57,8 @@ void lantern_round(u8 *line)
     kept_new = 0; u64 pages = get64((u64)desk + DESK_KNOWS);
     page_face = get64((u64)desk + DESK_FACE);
     if (wants == WANTS_NOTHING) {
-        clear(); show_line((u8 *)"Lantern can't be opened now. update can bring another one.");
+        ask(screen, 64, screen, 1, 0, 0, 0, 0); clear();
+        show_line((u8 *)"Lantern can't be opened now. update can bring another one.");
         open_lantern = 0;
     }
     if (wants == WANTS_NEEDLE) {

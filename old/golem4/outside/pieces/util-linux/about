@@ -1,3 +1,0 @@
-what: makes the parts of a disk (sfdisk), for installing
-needs: 
-built-with: musl gcc

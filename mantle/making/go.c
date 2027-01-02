@@ -62,6 +62,8 @@ u64 go_start(u8 *name)
         return 0;
     }
     u8 of[64]; copy(of, may_disk(), length(may_disk()) + 1); go_disk(); u64 kind = 2; if (same(of, (u8 *)"golem")) kind = 3;
+    // (a room with a UEFI. Our small Linux is made for a BIOS, so for it the line doesn't count)
+    if (next_is(MA_UEFI) == 1 && !same(of, (u8 *)"linux")) kind = 3;
     if (kind == 3 && may_memory()) room_wants = may_memory() * 1048576;
     return room_session(0, of, kind);
 }

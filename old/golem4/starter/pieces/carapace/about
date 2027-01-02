@@ -1,3 +1,0 @@
-what: tasks from Claude (only after your y), reports, carapace-update
-needs: curl busybox mask
-built-with: musl gcc

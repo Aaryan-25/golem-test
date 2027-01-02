@@ -1,3 +1,0 @@
-what: F5 start-up script, F40 network by cable or tethering, settings in /etc: ours
-needs: busybox linux curl
-built-with: 

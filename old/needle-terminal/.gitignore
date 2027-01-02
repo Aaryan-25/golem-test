@@ -1,5 +1,0 @@
-needle
-*.o
-__pycache__/
-*.pyc
-extensions/terminal/terminal

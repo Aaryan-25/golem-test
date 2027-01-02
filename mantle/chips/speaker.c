@@ -18,17 +18,24 @@ u64 speaker_now()
     return tone;
 }
 
-// speaker_look: a hundred times a second, while the room runs: if another tone is on than before, tell Golem.   speaker_stops:
-// the room stands still, or is over: silence, and the sound chip may sleep.
 u64 speaker_told;                                          // the tone Golem was told last
 u64 speaker_used;                                          // 1 = Golem was asked at least once since the room began, or went on
+// speaker_tells: tell Golem the tone. 0 = it can't play it, or the room may not.
+u64 speaker_tells(u64 tone)
+{
+    if (small_side) return hatch(ASK_TONE, tone, 0, 0);
+    if (!may_sound() || tone > 8000) return 0;
+    put64((u64)carry_note + 8, tone); speaker_used = 1; return carry_do(4);
+}
+// speaker_look: a hundred times a second, while the room runs: if another tone is on than before, tell Golem.   speaker_stops:
+// the room stands still, or is over: silence, and the sound chip may sleep.
 u64 speaker_no;  // 1 = it can't play (no sound chip, an older Golem, or this is a task): don't ask again and again
 u64 speaker_last;                                          // when we looked last
 void speaker_look(u64 now)
 {
     if (now - speaker_last < ticks_ms * 10) return;
     speaker_last = now; u64 tone = speaker_now(); if (tone == speaker_told || speaker_no) return;
-    put64((u64)carry_note + 8, tone); speaker_told = tone; speaker_used = 1; if (!carry_do(4)) speaker_no = 1;
+    speaker_told = tone; speaker_used = 1; if (!speaker_tells(tone)) speaker_no = 1;
 }
 // speaker_stops: the tone ends with the room.
 void speaker_stops() { if (speaker_used) carry_do(5); speaker_used = 0; speaker_told = 0; speaker_no = 0; }

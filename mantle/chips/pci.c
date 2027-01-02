@@ -71,6 +71,7 @@ void wall_hides(u64 at, u64 size)
 // pci_hide: let the room be stopped when it touches these places.
 void pci_hide(u64 which)
 {
+    if (small_side) { hatch(ASK_HIDE, which, 0, 0); return; }
     for (u64 n = 0; n < 6; n++) {
         u64 p = pci_place(which, n);
         if (p > 0xffff) wall_hides(p, pci_size(which, n));
@@ -128,6 +129,9 @@ void pci_out(u64 port, u64 value, u64 bytes)
         u64 may_ = p[256 + at + i];
         p[at + i] = (u8)((p[at + i] & (may_ ^ 255)) | ((value >> i * 8) & may_));
     }
+    // (and at the new place: the room may have read there before, when nothing was there, and got the page of ones. It would
+    // stay, in front of the part)
+    if (moves) pci_hide(which);
     if (which == PCI_POWER) power_moved();
 }
 // pci_outside: no place outside the room's memory belongs to this script.

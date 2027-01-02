@@ -1,3 +1,0 @@
-what: F17 F25 sound: volume (amixer), play and record (aplay, arecord), list sound cards
-needs: alsa-lib musl
-built-with: musl gcc

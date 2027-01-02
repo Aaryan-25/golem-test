@@ -159,6 +159,7 @@ u64 act(u8 *does_)
     }
     if (same(does, (u8 *)"%wifi")) return open_air();
     if (same(does, (u8 *)"%blue")) return open_blue();
+    if (same(does, (u8 *)"%saves")) return open_saves();
     if (same(does, (u8 *)"%edit")) {
         if (!exists(menu_file())) config_write();
         leave((u8 *)"edit lantern/lantern.txt");

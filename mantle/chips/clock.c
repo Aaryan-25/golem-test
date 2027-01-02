@@ -77,7 +77,7 @@ u64 clock_real()
 {
     if (may_not_date()) return 0;
     u8 t[16]; fill(t, 0, 16); clock_looked = ticks();
-    if (ask(runtime, 24, (u64)t, 0, 0, 0, 0, 0)) return 0;
+    if (!time_reads(t)) return 0;
     u64 y = get16((u64)t);
     if (y < 1998 || y > 2200 || t[2] < 1 || t[2] > 12 || t[3] < 1) return 0;
     return clock_together(y, t[2], t[3], t[4], t[5], t[6]);

@@ -44,11 +44,16 @@ void heard_room(u8 *did)
 }
 // heard_noise: this room makes so many lines that something else could hide between them. Said once, as long as Mantle is open.
 u64 heard_noisy;
-void heard_noise() { if (!heard_noisy) heard_room((u8 *)"found noisy"); heard_noisy = 1; }
+void heard_noise()
+{
+    if (small_side) { hatch(ASK_EYE, 1, 0, 0); return; }
+    if (!heard_noisy) heard_room((u8 *)"found noisy"); heard_noisy = 1;
+}
 // heard_place: the room did this with a place on the internet. Its name comes from the room, so it's cleaned the same way. Only
 // what becomes a new line counts for the limit: something said again is only counted one higher (ear, golem/ears.c).
 void heard_place(u8 *did, u8 *name, u64 port, u64 size)
 {
+    if (small_side) { box_text(0, did, 15); box_text(64, name, 50); hatch(ASK_EYE, 0, port, size); return; }
     if (heard_trial()) return;
     u8 t[64]; u8 was[16]; u8 who[16]; ear_text(t, name, 50);
     for (u64 i = 0; t[i]; i++) if (t[i] <= ' ' || t[i] > 126 || t[i] == '|' || t[i] == '/' || t[i] == '\\') t[i] = '?';

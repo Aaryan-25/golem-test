@@ -71,6 +71,7 @@ void wall_hides(u64 at, u64 size)
 // pci_hide: let the room be stopped when it touches these places.
 void pci_hide(u64 which)
 {
+    if (small_side) { hatch(ASK_HIDE, which, 0, 0); return; }
     for (u64 n = 0; n < 6; n++) {
         u64 p = pci_place(which, n);
         if (p > 0xffff) wall_hides(p, pci_size(which, n));

@@ -1,22 +1,37 @@
 // golem/open/mantle.c: Mantle: what it needs, and what Golem carries for it
 // (It belongs to golem/open/program.c, which says what all of it is about.)
 
-// linux_right: is this the small Linux that this Golem knows? Its size and its fingerprint (golem/code/programs.c) say so.
-// (mantle/linux/make.sh writes both numbers here when it makes a new one.)
+// linux_right: is this the small Linux that this Golem knows? Its size and its fingerprint say so.
+// (mantle/linux/make.sh writes both here when it makes a new one. It's the strong fingerprint, SHA-256. The quick one of
+// golem/code/programs.c only finds damage: somebody who means it can make another file with the same one.)
 enum { LINUX_SIZE = 3224576 };
 // linux_mark: the fingerprint of the small Linux that belongs to this Golem.
-u64 linux_mark() { return 0x5c49f1ca4d506a3c; }
+u8 *linux_mark() { return (u8 *)"9dfd454a6bd401434e45eb0f9a9dec1106905b7bf4488ef32348a799d76c8711"; }
 // linux_right: is this file our Linux for the rooms, whole and in the version we know?
-u64 linux_right(u8 *p, u64 n) { return p && n == LINUX_SIZE && fingerprint(p, n) == linux_mark(); }
+u64 linux_right(u8 *p, u64 n) { return p && n == LINUX_SIZE && get_right(p, n, linux_mark()); }
 // linux_here: is it on the pendrive (mantle\linux.bin)? If not, get it from GitHub: 3 MB, once. (mantle/making/linux.c says what
 // it is.) An older one is exchanged: the first ones had no driver for the network card. If that can't be done now, the older one
-// stays, and does what it always did. It's looked at once after each start; after that Golem knows.
+// stays, if you say yes. It's looked at once after each start; after that Golem knows.
 u64 linux_seen;                                            // 1 = it was looked at, or fetched, since the start
+u8 linux_yes[32];                                          // the fingerprint of another one that you said yes to, since the start
+// linux_ask: this isn't the Linux that this Golem knows, and the right one can't be fetched now. May it be used? It lies on the
+// PC's disk, and somebody who was there could have put another one in its place. So only you can say yes, never a task; and the
+// yes counts for exactly this file, until the PC is switched off. (K5, 1 January 2027)
+u64 linux_ask(u8 *mark)
+{
+    if (same_bytes(mark, linux_yes, 32)) return 1;
+    show_line((u8 *)"mantle\\linux.bin isn't the Linux that this Golem knows. It may be an older one of Golem's, but it may also be one that somebody else put there. In a room it could use what that room may: its internet, its shared folder.");
+    if (token_nobody()) { show_line((u8 *)"Nobody is here to say yes, so it isn't used."); return 0; }
+    show((u8 *)"Use it all the same?");
+    if (!page_yes()) { show_line((u8 *)"It isn't used. With internet, Golem fetches the right one by itself."); return 0; }
+    copy(linux_yes, mark, 32); return 1;
+}
 u64 linux_here()
 {
     u8 *f = 0; if (!linux_seen) { f = read_file((u8 *)"mantle\\linux.bin"); if (linux_right(f, file_size)) linux_seen = 1; }
-    u64 old = f != 0; give(f); if (linux_seen && exists((u8 *)"mantle\\linux.bin")) return 1;
-    if (old) show_line((u8 *)"There's a newer Linux for the rooms: getting it from GitHub, once (3 MB) ...");
+    u64 old = f != 0; u8 mark[32]; if (old && !linux_seen) sha256(mark, f, file_size);
+    give(f); if (linux_seen && exists((u8 *)"mantle\\linux.bin")) return 1;
+    if (old) show_line((u8 *)"mantle\\linux.bin isn't the Linux that this Golem knows: getting the right one from GitHub, once (3 MB) ...");
     else show_line((u8 *)"Getting Linux from GitHub, once (3 MB) ...");
     u8 *why = 0; if (!online && !go_online(1)) why = (u8 *)"No internet";
     else if (!github((u8 *)"GET", golem_repo(), (u8 *)"mantle/linux/linux.bin?ref=main", (u8 *)".raw", 0, 0)
@@ -24,16 +39,21 @@ u64 linux_here()
     else if (!write_file((u8 *)"mantle\\linux.bin", answer, answer_size)) why = (u8 *)"Linux doesn't fit onto the pendrive";
     if (!why) { linux_seen = 1; return 1; }
     show(why);
-    if (old) show_line((u8 *)", so the older one is used. It may not find the network card or the shared folder.");
-    else show_line((u8 *)", so there's no Linux yet.");
-    return old;
+    if (!old) { show_line((u8 *)", so there's no Linux yet."); return 0; }
+    show_line((u8 *)", so only the other one is there."); return linux_ask(mark);
 }
 // room_has_linux: "start NAME": do the settings of this room say that it starts from the disk "linux"? (mantle/walls/may.c reads
-// them properly; this is only to have Linux there in time.)
+// them properly; this is only to have Linux there in time.) The same for "room go NAME", but only if there is a Linux: then it
+// has to be looked at. If there's none, a room that waits, or was saved, goes on all the same.
 u64 room_has_linux(u8 *words)
 {
-    if (!starts(words, (u8 *)"start ") || length(words) > 60) return 0;
-    u8 t[100]; t[0] = 0; add(t, (u8 *)"mantle\\rooms\\"); add(t, words + 6); add(t, (u8 *)".txt");
+    u8 *w = 0; if (starts(words, (u8 *)"start ")) w = words + 6;
+    if (starts(words, (u8 *)"room go ") && exists((u8 *)"mantle\\linux.bin")) {
+        w = words + 8; if (starts(w, (u8 *)"save ")) w = w + 5;
+        if (starts(w, (u8 *)"throw ")) w = w + 6;
+    }
+    if (!w || length(w) > 54) return 0;
+    u8 t[100]; t[0] = 0; add(t, (u8 *)"mantle\\rooms\\"); add(t, w); add(t, (u8 *)".txt");
     u8 *f = read_file(t); u64 n = file_size;
     if (!f) return 0;
     u64 has = 0; for (u64 i = 0; i + 10 <= n; i++) if (same_bytes(f + i, (u8 *)"disk linux", 10)) has = 1;

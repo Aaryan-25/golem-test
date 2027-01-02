@@ -136,7 +136,9 @@ u64 mouse_in(u64 port, u64 bytes)
         return v;
     }
     if (whose) put64(parts + P_FRESH, 1);
-    u64 k = key_take(); mouse_pull(); return k;
+    // (the mouse may have called just before this key came, and been sent away because it was the key's turn. So it may call once
+    // more: or it would be silent for ever)
+    u64 k = key_take(); mouse_put(M_PULLED, 0); mouse_pull(); return k;
 }
 // mouse_out: the room writes to it: for the mouse, or for the chip itself.
 void mouse_out(u64 port, u64 value, u64 bytes)
@@ -224,9 +226,15 @@ u64 mouse_bios(u64 al_, u64 bh_)                           // the answer for ah:
 u64 mouse_outside(u64 place_, u64 how) { (void)place_; (void)how; return 0; }
 // mouse_start: the mouse as after switching on.
 void mouse_start() { fill((u8 *)extra(X_MOUSE), 0, M_SIZE); mouse_new(); }
-// (from a save written by hand: more bytes waiting than there's room for; call 74 would fetch them for years)
-// mouse_wake: a room goes on: is what was saved about the mouse in order?
-void mouse_wake() { if (mouse_(M_COUNT) > 64) mouse_put(M_COUNT, 0); }
+// (from a save written by hand: more bytes waiting than there's room for; call 74 would fetch them for years. The same for the
+// keys: no new one would get in. And "the mouse has called already" isn't believed: at worst it calls once too often)
+// mouse_wake: a room goes on: is what was saved about the mouse and the keys in order?
+void mouse_wake()
+{
+    if (mouse_(M_COUNT) > 64) mouse_put(M_COUNT, 0);
+    if (get64(parts + P_COUNT) > 64) put64(parts + P_COUNT, 0);
+    mouse_put(M_PULLED, 0);
+}
 u64 mouse_last;
 // mouse_beat: is there something to say? Not before the last message was fetched, and at most so many a second as the room wanted
 void mouse_beat()

@@ -61,23 +61,43 @@ u64 wall_line(u64 place_) { return wall_down(place_, 0); }
 // (the last: so much must be left for Golem when a room had to be put together)
 enum { PIECES = 15, PIECE_FIRST = 67108864, PIECE_LEAST = 4194304, PIECE_SPARE = 33554432 };
 // (the last two: mantle/drives/disk.c, mantle/keeping/notebook.c)
-u64 piece_note(u64 i); u64 wall_big();
+u64 piece_note(u64 i); u64 wall_big(); u64 ram_run(u64 p); u64 fault_pages();
 // room_most: how big a room may be.
 u64 room_most() { return 0x80000000; }
 // for each piece: where it is, and which place of the room it begins with; how many pieces; how long the first one is
 u64 ram_at[15]; u64 ram_from[15]; u64 ram_many; u64 room_first;
-// ram_look: read the note, and work out where each piece begins and ends.
-void ram_look()
+// ram_none: the room has no memory that could be reached.
+void ram_none() { room_at = 0; ram_many = 0; room_first = 0; }
+// ram_right: THE SECOND GUARD. The list is done: measure it once more, against what the firmware really gave. Each piece has to
+// lie whole inside its own, and all together have to be the room, without a gap. Everything else believes this list: the wall,
+// and every part that reaches into the room. So it asks in its own way, and doesn't take over any number from above it.
+u64 ram_right()
+{
+    u64 all = 0;
+    for (u64 i = 0; i < ram_many; i++) {
+        u64 is = ram_run(ram_from[i]); u64 from = get64(piece_note(i)); u64 to = from + get64(piece_note(i) + 8) * PAGE;
+        if (ram_from[i] != all || !is || ram_at[i] < from || ram_at[i] > to || is > to - ram_at[i]) return 0;
+        all = all + is;
+    }
+    return ram_many && all == room_size;
+}
+// ram_look: read the note, and work out where each piece begins and ends. 0 = the list isn't right. Then nobody gets at it.
+u64 ram_look()
 {
     u64 from = 0; ram_many = 0; room_at = 0; room_first = 0;
     while (ram_many < PIECES && from < room_size) {
-        u64 all = get64(piece_note(ram_many)); u64 n = get64(piece_note(ram_many) + 8); if (!all) return;
-        u64 at = (all + PAGE_BIG - 1) / PAGE_BIG * PAGE_BIG; u64 size = (n * PAGE - (at - all)) / PAGE_BIG * PAGE_BIG;
-        // (the last piece: it has room for the odd rest too)
-        if (size > room_size - from || size + PAGE_BIG > room_size - from) size = room_size - from;
+        u64 all = get64(piece_note(ram_many)); u64 n = get64(piece_note(ram_many) + 8); if (!all) { ram_none(); return 0; }
+        u64 at = (all + PAGE_BIG - 1) / PAGE_BIG * PAGE_BIG; u64 fits = n * PAGE - (at - all);
+        u64 size = fits / PAGE_BIG * PAGE_BIG;
+        // (the last piece: the odd rest goes in too, if there's really room for it. Before 1 Jan 2027 this only looked whether
+        // less than 2 MB were missing. But a room of 65 MB may have its last MB in a piece of its own, and then the first piece
+        // was believed to be longer than it is: up to 2 MB behind it, which belong to somebody else, were the room's)
+        if (fits >= room_size - from) size = room_size - from;
         ram_at[ram_many] = at; ram_from[ram_many] = from; if (!ram_many) { room_at = at; room_first = size; }
         from = from + size; ram_many++;
     }
+    if (ram_right()) return 1;
+    ram_none(); return 0;
 }
 // ram: where in our memory is this place of the room?   ram_run: how many bytes lie there in one row? (Whoever asks has looked
 // before that the place is in the room at all. If not: the page of rubbish.)
@@ -165,7 +185,8 @@ u64 pieces_take(u64 size)
         put64(piece_note(i), all); put64(piece_note(i) + 8, (now + PAGE_BIG) / PAGE - 1); left = left - now; i++;
     }
     if (i > 1) { if (!piece_try(PIECE_SPARE, &all)) { pieces_give(); return 0; } piece_give(all, PIECE_SPARE); }
-    ram_look(); return 1;
+    if (!ram_look()) { pieces_give(); return 0; }
+    return 1;
 }
 // memory_take: take memory for a room, and wipe it.
 u64 memory_take(u64 size) { if (!pieces_take(size)) return 0; ram_fill(0); return 1; }
@@ -192,7 +213,10 @@ u64 wall_start()
 {
     outside_count = 0; pages_count = 0; no_memory = 0; pages_taken = (u64 *)take(PAGES_MOST * 8); if (!pages_taken) return 0;
     wall_top = page_new(); rubbish = page_new(); if (no_memory) return 0;
-    fill((u8 *)rubbish, 255, PAGE); u64 big = wall_big(); u64 p = 0; u64 how = MAY_READ | MAY_WRITE | MAY_RUN | ORDINARY;
+    // (some processors can be stopped by a room through the lines of 2 MB: then each page gets a line of its own, from the start:
+    // mantle/keeping/fresh.c, fault_pages)
+    fill((u8 *)rubbish, 255, PAGE); u64 big = wall_big() && !fault_pages(); u64 p = 0;
+    u64 how = MAY_READ | MAY_WRITE | MAY_RUN | ORDINARY;
     while (p < room_size) {
         u64 l = 0;
         if (big && p % PAGE_BIG == 0 && p + PAGE_BIG <= room_size && ram_run(p) >= PAGE_BIG) {
@@ -217,6 +241,7 @@ void wall_stop()
 void memory_wipe() { if (room_at) { ram_fill(0); pieces_give(); } }
 
 u64 outside_one_step();                                    // further down: mantle/keeping/notebook.c
+u64 plugs_answer(u64 place_);                              // further down: mantle/chips/plugs.c
 u64 refused; u64 refused_at;                               // how many times the room reached outside, and where the last time
 // outside: the room reached for a place that isn't its own. 1 = it got rubbish, and may go on. 0 = it tried to run rubbish, or
 // there's no memory left.
@@ -231,8 +256,11 @@ u64 outside(u64 place_, u64 how)
     // page may only be read. If the room writes, it may do so for one single step (27: "wake me after the next one"), and then
     // the page is made of ones again. (An old processor without that: then what is written stays, in the one page that all these
     // places share.)
-    if (!(how & 2)) { put64(l, rubbish | MAY_READ | ORDINARY); return 1; }
-    put64(l, rubbish | MAY_READ | MAY_WRITE | ORDINARY);
+    // (READING at a part's own place, while the part is off, or with an order that Mantle can't read: the page is lent for one
+    // step too. If it stayed, the room would only find ones there when the part is on again)
+    if (!(how & 2)) {
+        put64(l, rubbish | MAY_READ | ORDINARY); if (!plugs_answer(place_)) return 1;
+    } else put64(l, rubbish | MAY_READ | MAY_WRITE | ORDINARY);
     if (outside_one_step() && outside_count < 4) {
         outside_lines[outside_count] = l; outside_count++;
     }

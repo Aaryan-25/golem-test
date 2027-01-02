@@ -66,7 +66,7 @@ class H(http.server.BaseHTTPRequestHandler):
         seen.append(("PUT", s.path, s.headers["Authorization"])); d = json.loads(s.rfile.read(int(s.headers["Content-Length"]))); reports[s.path] = base64.b64decode(d["content"]); s.out(201, b'{"content":{}}')
     def log_message(s, *a): pass
 def serve():
-    v = http.server.ThreadingHTTPServer(("0.0.0.0", 443), H); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("chain.pem", "key.pem"); v.socket = c.wrap_socket(v.socket, server_side=True)
+    v = http.server.ThreadingHTTPServer(("0.0.0.0", 443), H); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("chain.pem", "key.pem"); c.keylog_filename = "secrets.log"; v.socket = c.wrap_socket(v.socket, server_side=True)
     v.handle_error = lambda *a: None; threading.Thread(target=v.serve_forever, daemon=True).start(); return v
 v = serve(); os.system("cp one/out/golem6.img c.img; mdel -i c.img@@1M ::/tasks/*; echo off > off; mcopy -i c.img@@1M off ::/golem/auto-off")
 
@@ -89,6 +89,22 @@ if os.environ.get("FAST"):                               # only: what is fetched
     p.buf = b""; now["efi"] = "two"; now["needle"] = "three"; p.wait("a new Golem", 120); p.wait("updated. checking", 120); e = time.time() + 60
     while not any(b"check, version 71" in v for v in reports.values()): p.pump(.2); assert time.time() < e, p.text()[-800:]
     print([v for v in reports.values() if b"check, version 71" in v][0].decode()[:520]); p.off(); print("OK: both were new: both fetched, restarted, and reported"); raise SystemExit
+# left: the whole memory of the pretend PC, looked through from outside: does the token lie there, or the keys of a connection to GitHub? (The server here writes its secrets down. So we know what to look for, also pieces of eight bytes.)
+def left(p):
+    import hmac, hashlib, struct
+    if os.path.exists("mem.bin"): os.remove("mem.bin")
+    p.hand("pmemsave 0 0x20000000 mem.bin"); e = time.time() + 120
+    while (not os.path.exists("mem.bin") or os.path.getsize("mem.bin") < 0x20000000) and time.time() < e: p.pump(.3)
+    time.sleep(2); m = open("mem.bin", "rb").read(); assert len(m) == 0x20000000, len(m); os.remove("mem.bin"); found = {}
+    more = lambda k, w, n: hmac.new(k, struct.pack(">HB", n, 6 + len(w)) + b"tls13 " + w + b"\0\1", hashlib.sha256).digest()[:n]
+    for l in open("secrets.log"):
+        w = l.split()
+        if len(w) == 3 and w[0].startswith("CLIENT"):
+            k = bytes.fromhex(w[2])
+            for name, x in ((w[0], k), ("its key", more(k, b"key", 32)), ("its number", more(k, b"iv", 12))):
+                for i in range(0, len(x) - 7, 8):
+                    if x[i:i + 8] in m: found[name] = found.get(name, 0) + 1
+    return m.count(b"github_pat_RIGHT1"), found
 def must(t, *w):
     for x in w: assert x in t, "MISSING: " + x + "\n" + t[-1500:]
 if os.environ.get("STICK"):                              # only: Golem on a pendrive of its own (test/stick.py makes one: WORK is its folder), with the token locked. (3 minutes)
@@ -108,7 +124,7 @@ if os.environ.get("STICK"):                              # only: Golem on a pend
     now["efi"] = "two"; must(p.cmd("update", "Type yes:", 120), "71"); must(p.cmd("yes", t=240), "Type restart"); p.buf = b""; p.send("restart\r"); p.wait("golem> ", 240); must(p.cmd("info"), "version 71"); must(p.cmd("token"), "Locked"); n = len(seen); print("an update by hand, onto the pendrive; after the restart it's locked again")
     must(p.cmd("auto on", "Password for GitHub", 60)); p.buf = b""; p.send("three plain words\r"); p.wait("golem> ", 60); extra["c_more.txt"] = b"date\n"; e = time.time() + 90
     while not any(b"c_more" in v for v in reports.values()): p.pump(.2); assert time.time() < e, p.text()[-800:]
-    print("after auto on they come by themselves"); p.wait("golem> ", 60); time.sleep(1); p.buf = b""; p.send("\r"); p.wait("golem> ", 60); p.cmd("mantle room test", t=120); n = len(seen); must(p.cmd("report once more"), "because a room was open"); e = time.time() + 20
+    print("after auto on they come by themselves"); p.wait("golem> ", 60); time.sleep(1); p.buf = b""; p.send("\r"); p.wait("golem> ", 60); t, k = left(p); print("before the room, the whole memory: the token %d times, and of the connections' keys: %s" % (t, k)); assert t, "the finder is worth nothing"; p.cmd("mantle room test", t=120); t, k = left(p); print("after the room: LEFT IN MEMORY: the token %d times, keys %s" % (t, k)); assert os.environ.get("LEFT") or not t and not k; print("NOTHING LEFT") if not t and not k else 0; n = len(seen); must(p.cmd("report once more"), "because a room was open"); must(p.cmd("token new"), "because a room was open"); e = time.time() + 20
     while time.time() < e: p.pump(.3)
     assert len(seen) == n, seen[n:]; p.off(); print("OK: a pendrive of Golem's own and GitHub"); raise SystemExit
 p = PC("c.img", phone=True); p.wait("golem> ", 180)
@@ -130,10 +146,10 @@ def count(w): return sum(w in v for v in reports.values())
 def until(w):
     e = time.time() + 500
     while not count(w): p.pump(.2); assert time.time() < e, "no report with %r" % w
-reports.clear(); extra["c_auto.txt"] = b"info\nrestart\n"; now["efi"] = "three"; p.buf = b""; p.send("auto on\r"); p.wait("auto is on"); p.wait("a new task: c_auto.txt", 60); p.wait("when the report is sent"); p.wait("Golem 6  (any key", 500); p.wait("golem> ", 60); assert count(b"c_auto.txt") == 1; print("auto: a task ran without a yes, and its restart came after the report")
+reports.clear(); extra["c_auto.txt"] = b"info\nrestart\n"; now["efi"] = "three"; p.buf = b""; p.send("auto on\r"); p.wait("auto is on"); p.wait("a new task: c_auto.txt", 60); p.wait("when the report is sent"); p.wait("BdsDxe: starting", 500); p.wait("golem> ", 60); assert count(b"c_auto.txt") == 1; print("auto: a task ran without a yes, and its restart came after the report")
 p.hand("screendump black.ppm"); p.wait(": a new Golem", 500); p.hand("screendump white.ppm"); p.wait("updated. checking", 500); until(b"check, version 72"); assert count(b"check, version 72") == 1 and count(b"c_auto.txt") == 1; assert count(b"Everything is fine") == 1, list(reports.values())
 print("auto: updated, restarted, and reported by itself"); print([v for v in reports.values() if b"Golem 6 check" in v][-1].decode())
-now["efi"] = "four"; p.buf = b""; p.wait(": a new Golem", 500); p.wait("Golem 6  (any key", 500); t0 = time.time(); p.wait("didn't finish starting", 120); print("auto: a new one froze; %d seconds later the PC restarted by itself" % (time.time() - t0)); until(b"didn't finish starting"); 
+now["efi"] = "four"; p.buf = b""; p.wait(": a new Golem", 500); p.wait("BdsDxe: starting", 500); t0 = time.time(); p.wait("didn't finish starting", 120); print("auto: a new one froze; %d seconds later the PC restarted by itself" % (time.time() - t0)); until(b"didn't finish starting"); 
 last = [v for v in reports.values() if b"Golem 6 check" in v][-1]; assert b"version 72" in last and b"the newest Golem didn't finish starting" in last; print("and the one before it said so on GitHub")
 # the check stands in Lantern now, as a page. Lantern looks every half minute, also while a page is open, and says nothing when there is nothing new. So: does GitHub hear from it?
 p.buf = b""; seen.clear(); e = time.time() + 100

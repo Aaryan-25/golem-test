@@ -1,2 +1,0 @@
-#!/bin/sh
-exec "${FATE_PYTHON:-python3}" "${FATE_LIB:-/run/current-system/sw/share/fate}/fate.py" "$@"

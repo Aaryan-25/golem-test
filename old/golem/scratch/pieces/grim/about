@@ -1,3 +1,0 @@
-what: F62 screenshots: grim FILE.png (the whole screen), saved in its data folder
-needs: musl wayland
-built-with: musl gcc meson

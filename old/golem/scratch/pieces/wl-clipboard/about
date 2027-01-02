@@ -1,3 +1,0 @@
-what: F61 copy and paste from the terminal: wl-copy, wl-paste
-needs: musl wayland
-built-with: musl gcc meson

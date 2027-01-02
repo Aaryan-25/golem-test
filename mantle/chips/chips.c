@@ -25,7 +25,7 @@ enum { C_SHIFT = 0, C_TICKS = 8,
        C_BEATS = 128, B_COUNT = 0, B_START = 8, B_MODE = 16, B_NEXT = 24, B_WAY = 32, B_HALF = 40, B_FIRST = 48, B_KEPT = 56,
            B_READ = 64, B_SIZE = 72,
        C_GATE = 272, C_SERIAL = 280, C_KEYS = 344, C_FAST = 360, C_RESTS = 416, C_PUT = 424, C_TREES = 448, C_HELD = 480,
-           C_SIZE = 512
+           C_STAND = 488, C_SIZE = 512
        };
 // chip: read a number of a pretend chip. (All eight bytes at once: chip and chip_put are used thousands of times a second.)
 u64 chip(u64 at) { u64 *p = (u64 *)(chips + at); return p[0]; }
@@ -169,10 +169,10 @@ u64 beat_now(u64 at)
     if (!beat_again(at)) { gone = beat_counts(gone % beat_ticks(65536)); return (count - gone) & 0xffff; }
     gone = beat_counts(gone % beat_ticks(count)); if (chip(at + B_MODE) == 3) gone = gone * 2; return count - gone % count;
 }
-// beat_out: is the third counter's wire up?
-u64 beat_out()
+// beat_out: is this counter's wire up?
+u64 beat_out(u64 at)
 {
-    u64 at = C_BEATS + B_SIZE; u64 count = chip(at + B_COUNT);
+    u64 count = chip(at + B_COUNT);
     if (!count) return 0;
     u64 gone = room_ticks() - chip(at + B_START);
     if (!beat_again(at)) return gone >= beat_ticks(count);
@@ -203,16 +203,32 @@ void beat_keep(u64 at)
         chip_put(at + B_KEPT, 65536 | (beat_now(at) & 0xffff)); chip_put(at + B_READ, 0);
     }
 }
+// "HOW DO YOU STAND?" The answer waits for the next reading of this counter: its wire (128), nothing counts yet (64), how it's
+// written (16, 32), and its way (2, 4, 8).
+// beat_stand_at: where the answer of this counter waits. 0 there = none.
+u64 beat_stand_at(u64 at) { return C_STAND + (at != C_BEATS) * 8; }
+// beat_stand: put the answer there (256 = there is one). Asked twice, the first answer stays.
+void beat_stand(u64 at)
+{
+    if (chip(beat_stand_at(at))) return;
+    chip_put(beat_stand_at(at), 256 | beat_out(at) << 7 | (u64)(!chip(at + B_COUNT)) << 6 | (chip(at + B_WAY) & 3) << 4
+        | (chip(at + B_MODE) & 7) << 1);
+}
 // beats_told: the room sets a counter.
 void beats_told(u64 port, u64 v)
 {
     if (port == 0x43) {
-        if (v >> 6 == 3) { if (!(v & 32)) { if (v & 2) beat_keep(C_BEATS); if (v & 8) beat_keep(C_BEATS + B_SIZE); } return; }
+        // (one order for several counters: remember where you are (not 32), and how do you stand (not 16))
+        if (v >> 6 == 3) {
+            if (!(v & 32)) { if (v & 2) beat_keep(C_BEATS); if (v & 8) beat_keep(C_BEATS + B_SIZE); }
+            if (!(v & 16)) { if (v & 2) beat_stand(C_BEATS); if (v & 8) beat_stand(C_BEATS + B_SIZE); }
+            return;
+        }
         u64 at = beat_place(v >> 6); if (!at) return; u64 way = v >> 4 & 3; if (!way) { beat_keep(at); return; }
         u64 m = v >> 1 & 7;
         if (m > 5) m = m - 4;
         chip_put(at + B_MODE, m); chip_put(at + B_WAY, way); chip_put(at + B_HALF, 0);
-        chip_put(at + B_KEPT, 0); chip_put(at + B_READ, 0); chip_put(at + B_COUNT, 0);
+        chip_put(at + B_KEPT, 0); chip_put(at + B_READ, 0); chip_put(at + B_COUNT, 0); chip_put(beat_stand_at(at), 0);
         chip_put(at + B_NEXT, NEVER_YET);
         return;
     }
@@ -225,6 +241,7 @@ void beats_told(u64 port, u64 v)
 u64 beats_say(u64 port)
 {
     u64 at = beat_place(port - 0x40); if (port == 0x43 || !at) return 255;
+    u64 stands = chip(beat_stand_at(at)); if (stands) { chip_put(beat_stand_at(at), 0); return stands & 255; }
     u64 kept = chip(at + B_KEPT); u64 n = kept & 0xffff; if (!(kept >> 16)) n = beat_now(at); u64 way = chip(at + B_WAY);
     if (way == 1) { chip_put(at + B_KEPT, 0); return n & 255; } if (way == 2) { chip_put(at + B_KEPT, 0); return n >> 8 & 255; }
     if (!chip(at + B_READ)) { chip_put(at + B_READ, 1); return n & 255; }
@@ -239,7 +256,7 @@ void gate_told(u64 v)
     chip_put(C_GATE, v & 15);
 }
 // gate_says: door 0x61: is the beeper on, and has its counter run out?
-u64 gate_says() { return chip(C_GATE) | (room_ticks() / (ticks_ms * 15 / 1000 + 1) & 1) << 4 | beat_out() << 5; }
+u64 gate_says() { return chip(C_GATE) | (room_ticks() / (ticks_ms * 15 / 1000 + 1) & 1) << 4 | beat_out(C_BEATS + B_SIZE) << 5; }
 
 // THE SERIAL PORT. Eight doors. The first two get another meaning (its speed) when bit 128 of the fourth is on. What the room
 // says goes to "said" (mantle/chips/parts.c).

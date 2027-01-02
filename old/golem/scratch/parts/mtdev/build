@@ -1,3 +1,0 @@
-# mtdev (part): understands multi-finger touchpads, for libinput. Static.
-CFLAGS="-O2 -fPIC" ./configure -q --prefix="$SYS" --disable-shared --enable-static
-make -s -j"$(nproc)" install

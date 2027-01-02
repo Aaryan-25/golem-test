@@ -275,11 +275,10 @@ void net_out(u64 port, u64 value, u64 bytes)
 u64 net_many(u64 port, u64 bytes, u64 more)
 {
     if ((port & 31) < 16 || (port & 31) > 23 || !(more >> 5 & 1) || noted(R_FLAGS) >> 10 & 1 || !net_has(port)) return 0;
-    u64 in_ = more >> 3 & 1; u64 mask = 0xffffffffffffffff; u64 kind = noted(0x440e) >> 7 & 7;
-    if (kind == 0) mask = 0xffff;
-    if (kind == 1) mask = 0xffffffff;
-    u64 many = get64(boxes + 8) & mask; u64 p = room_place(noted(0x640a)); if (!many || p >= room_size) return 0;
-    u64 n = (PAGE - p % PAGE) / bytes; if (n > many) n = many;
+    u64 in_ = more >> 3 & 1; u64 mask = row_mask;
+    u64 many = get64(boxes + 8) & mask; u64 p = room_place(row_from); if (!many || p >= room_size) return 0;
+    u64 n = PAGE - p % PAGE; if (n > row_fits) n = row_fits;
+    n = n / bytes; if (n > many) n = many;
     if (!n || p + n * bytes > room_size) return 0;
     for (u64 i = 0; i < n; i++) {
         u8 *m = (u8 *)ram(p) + i * bytes; u64 v = 0;

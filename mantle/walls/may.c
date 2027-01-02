@@ -100,12 +100,18 @@ void tried_door(u64 port)
     }
 }
 
+// may_asked: whose last moment is being brought back? You named the room, so that's its name, whatever stands inside. Empty:
+// it's another save, and its own word counts.
+u8 may_asked[60];
+// may_whose: which room does a save belong to, that has this name inside?
+void may_whose(u8 *in_save, u8 *to) { if (may_asked[0]) copy(to, may_asked, 60); else may_today(in_save, to); }
 // may_fits: may a save with these settings (as they lie in the file) and this much memory be loaded at all? 0 = its room may have
 // less memory now, or it's a room that is never saved.
 u64 may_fits(u8 *m, u64 size)
 {
     u8 name[60]; copy(name, m + MA_NAME, 59); name[59] = 0; if (get64((u64)m + MA_VIRUS)) return 0;
     if (!name[0]) return 1;
+    u8 now[60]; may_whose(name, now); copy(name, now, 60);
     u8 was[360]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
     if (there && get64((u64)may_next + MA_MEMORY)) most = get64((u64)may_next + MA_MEMORY);
     u64 fine = size <= most * 1048576 && !get64((u64)may_next + MA_VIRUS); copy(may_next, was, MA_ROOM); return fine;
@@ -119,6 +125,8 @@ u64 may_by_word() { return room_note && get64(room_note + NOTE_EXTRA) && !may_na
 void may_both(u8 *from, u64 word)
 {
     u8 was[360]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
+    // (the room may have another name today)
+    u8 now[60]; now[0] = 0; if (was[MA_NAME]) may_whose(was + MA_NAME, now); copy(was + MA_NAME, now, 60);
     may_read(was + MA_NAME); u64 n = (u64)may_next;
     if (get64(w + MA_INTERNET) != 1) put64(n + MA_INTERNET, 0); else if (!was[MA_NAME] && word) put64(n + MA_INTERNET, 1);
     if (get64(w + MA_SOUND) != 1) put64(n + MA_SOUND, 0);

@@ -145,15 +145,17 @@ u64 efi_main(u64 handle, u64 table)
     // (Golem says "pulled" when the pendrive is out and a room waits: save it, show nothing, and close)
     if (same(words, (u8 *)"pulled")) room_words = (u8 *)"keep";
     u64 by_name = room_words && (room_words == words || same(room_words, (u8 *)"go") || starts(room_words, (u8 *)"go ")
-        || starts(room_words, (u8 *)"throw ") || same(room_words, (u8 *)"keep") || starts(room_words, (u8 *)"give "));
+        || starts(room_words, (u8 *)"throw ") || starts(room_words, (u8 *)"name ") || same(room_words, (u8 *)"keep")
+        || starts(room_words, (u8 *)"give "));
     if (by_name) {
         said = (u8 *)pages_for(SAID_ROOM + 8);
-        if (said && orders_start() && quiet_look()) {
+        // (another name for a room only touches files: that needs no Intel)
+        if (said && orders_start() && (starts(room_words, (u8 *)"name ") || quiet_look())) {
             play = plays; u64 w = get64((u64)desk + DESK_WAITING);
             if (room_words == words) w = go_room(w, words + 6); else go_words(w, room_words, &w);
             play = 0; put64((u64)desk + DESK_WAITING, w);
             // (it waits: Lantern comes over its picture. The words that only answer something stay where they were typed)
-            if (w && room_words[0] != 'k' && room_words[0] != 'g') wants = 4;
+            if (w && room_words[0] != 'k' && room_words[0] != 'g' && room_words[0] != 'n') wants = 4;
             if (w && starts(room_words, (u8 *)"go")) wants = 4;
         }
     }

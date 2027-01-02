@@ -11,6 +11,21 @@
 #define time g_time
 #include "mantle_all.c"
 #include "pen.c"
+// (the memory around a room that is taken, but never used: locked, so that the guards see whoever steps there: native.sh)
+#ifdef __has_feature
+#if __has_feature(address_sanitizer)
+#define __SANITIZE_ADDRESS__ 1
+#endif
+#endif
+#ifdef __SANITIZE_ADDRESS__
+#include <sanitizer/asan_interface.h>
+#define LOCK_(a,n) __asan_poison_memory_region((void*)(a),n)
+#else
+#define LOCK_(a,n)
+#endif
+#ifdef EDGES      // (only native.sh makes the place for it; the seniors' tests put Mantle together themselves)
+u64 ram_look(){u64 r=ram_look_();for(u64 i=0;i<ram_many;i++){u64 all=get64(piece_note(i)),n=get64(piece_note(i)+8)*PAGE,end=ram_at[i]+ram_run(ram_from[i]);if(ram_at[i]>all)LOCK_(all,ram_at[i]-all);if(all+n>end)LOCK_(end,all+n-end);}return r;}
+#endif
 // (guided.c, where a searching program throws the dice, puts something else into these.)  GO: the room goes on, until it stops.  ROUNDS: how often, between two looks from outside.  BOX: with the shared folder?  PLAIN: here always the plain dice.  NOISE_ON to NOISE_OFF: only rubbish is thrown here
 #ifndef GO
 #define GO go_
@@ -19,6 +34,15 @@
 #define PLAIN(x) x
 #define NOISE_ON
 #define NOISE_OFF
+#endif
+#ifdef EDGES
+static void disk_end(u64 d,u64 at,u64 n){u64 size=drive_(d,D_SIZE);if(at>size||n>size-at){fprintf(stderr,"OUTSIDE THE DISK: drive %llu, place %llu, %llu bytes, its size %llu\n",d,at,n,size);abort();}}
+u64 drive_out(u64 d,u64 at,u8*to,u64 n){u64 r=drive_out_(d,at,to,n);if(r)disk_end(d,at,n);return r;} u64 drive_in(u64 d,u64 at,u8*from,u64 n){u64 r=drive_in_(d,at,from,n);if(r)disk_end(d,at,n);return r;}
+#endif
+#ifdef BIG
+#define BIG_MORE(w) ((w)?4:0)
+#else
+#define BIG_MORE(w) (w)
 #endif
 // THE PROCESSOR: its notebook is a list here, its own numbers another one
 static u64 nb[65536],num[8192]; static u8 gdt[256]; static u64 goes,kinds_[70];
@@ -88,15 +112,19 @@ u64 order(u64 which,u64 a,u64 b,u64 c)
     if(which==DO_GET_CR0)return 0x80000033;if(which==DO_GET_CR3)return 0x1000;if(which==DO_GET_CR4)return 0x668;if(which==DO_GET_X)return 7;
     if(which==DO_LISTS){memset((void*)a,0,44);put16(a,0x47);put64(a+2,(u64)gdt);return 0;} if(which==DO_GET_DEBUG){memset((void*)a,0,40);return 0;} if(which==DO_GO)return GO(); return 0;
 }
-// OUR SCREEN, 1366 by 768 dots: everything handed over must lie in Mantle's own memory, and on the screen
-static u64 G[8],G_mode[8],G_about[8]; static u8 screen_dots[1366*768*4];
-static u64 blt_(u64 me__,u64 from,u64 how,u64 fx,u64 fy,u64 x,u64 y,u64 w,u64 h,u64 line){if(how!=1&&(x+w>1366||y+h>768||x>1366||y>768)||how>2){fprintf(stderr,"OUTSIDE THE SCREEN: %llu %llu %llu %llu\n",x,y,w,h);abort();}if(how==1)return 0;for(u64 j=0;j<h;j++){u8*t=screen_dots+((y+j)*1366+x)*4;if(how==0)for(u64 i=0;i<w;i++)put32((u64)t+i*4,get32(from));else memcpy(t,(u8*)from+(fy+j)*line+fx*4,w*4);}return 0;}
+// OUR SCREEN, 1366 by 768 dots (guided.c has a smaller one: it's quicker): everything handed over must lie in Mantle's own memory, and on the screen
+#ifndef S_WIDE
+#define S_WIDE 1366
+#define S_HIGH 768
+#endif
+static u64 G[8],G_mode[8],G_about[8]; static u8 screen_dots[S_WIDE*S_HIGH*4];
+static u64 blt_(u64 me__,u64 from,u64 how,u64 fx,u64 fy,u64 x,u64 y,u64 w,u64 h,u64 line){if(how!=1&&(x+w>S_WIDE||y+h>S_HIGH||x>S_WIDE||y>S_HIGH)||how>2){fprintf(stderr,"OUTSIDE THE SCREEN: %llu %llu %llu %llu\n",x,y,w,h);abort();}if(how==1)return 0;for(u64 j=0;j<h;j++){u8*t=screen_dots+((y+j)*S_WIDE+x)*4;if(how==0)for(u64 i=0;i<w;i++)put32((u64)t+i*4,get32(from));else memcpy(t,(u8*)from+(fy+j)*line+fx*4,w*4);}return 0;}
 static u64 find_(A){if(memcmp((void*)a,name_screen,16))return 14;put64(c,(u64)G);return 0;}
 static u64 T[64],B[64],R[64],C[64],K[64],M[16],RT[16],me_[16];
 static u8*ovmf; static u64 disk_big(char*n,u64 size){u8*d=malloc(size);for(u64 i=0;i+8<=size;i+=8)put64((u64)d+i,s_());put16((u64)d+510,0xaa55);u64 r=write_file((u8*)n,d,size);free(d);return r;}
 static void begin_(void)                                   // the firmware, its tables, and our screen
 {
- for(int i=0;i<64;i++)B[i]=(u64)yes_;B[5]=(u64)pages;B[6]=(u64)pfree;B[8]=(u64)pool;B[9]=(u64)pfree;B[31]=(u64)stall_;B[40]=(u64)find_;G[2]=(u64)blt_;G[3]=(u64)G_mode;G_mode[1]=(u64)G_about;put32((u64)G_about+4,1366);put32((u64)G_about+8,768);B[19]=(u64)no_;
+ for(int i=0;i<64;i++)B[i]=(u64)yes_;B[5]=(u64)pages;B[6]=(u64)pfree;B[8]=(u64)pool;B[9]=(u64)pfree;B[31]=(u64)stall_;B[40]=(u64)find_;G[2]=(u64)blt_;G[3]=(u64)G_mode;G_mode[1]=(u64)G_about;put32((u64)G_about+4,S_WIDE);put32((u64)G_about+8,S_HIGH);B[19]=(u64)no_;
  C[1]=(u64)out_;for(int i=2;i<9;i++)C[i]=(u64)yes_;C[9]=(u64)M;K[1]=(u64)no_;R[3]=(u64)when_;T[8]=(u64)C;T[6]=(u64)K;T[12]=(u64)B;T[11]=(u64)R;RT[1]=(u64)fopen_;root=(u64)RT;
  system_table=(u64)T;boot=(u64)B;runtime=(u64)R;screen=(u64)C;keys=(u64)K;columns=170;rows=36;all_rows=40;orders=1;said=take(SAID_ROOM+8);dice=77;watch_start();
 }
@@ -104,14 +132,18 @@ static u64 loaded,saves;
 static void disks_(void)
 {
  disk_big("mantle\\disks\\small.img",65536);disk_big("mantle\\disks\\floppy.img",1474560);disk_big("mantle\\disks\\cd.iso",2048*40+500);
+#ifdef BIG
+ disk_big("mantle\\disks\\big.img",0x80000); disk_big("mantle\\disks\\big.img.2",300000); disk_big("mantle\\disks\\big.img.4",0x80000); write_file((u8*)"mantle\\disks\\big.img.size",(u8*)"2400256",7);      // (the third is missing, the second too short: both count as zeros)
+#else
  disk_big("mantle\\disks\\big.img",1500000+roll(3)*512);
+#endif
  shared_new((u8*)"box",9); write_file((u8*)"mantle\\rooms\\r.txt",(u8*)"internet yes\nshared box\nsound yes\nmemory 64\n",42);
 }
 static int one_room(u64 s,u64 r)                          // a room from nothing to its end. 1 = something is wrong
 {
   dice=(s+r)*0x9e3779b97f4a7c15|1;for(int i=0;i<8;i++)roll(2);srand(s+r);todo_n=todo_at=0;memset(nb,0,sizeof nb);memset(num,0,sizeof num);speaker_last=0;
   if(getenv("SAY")){fprintf(stderr,"room %llu\n",s+r);} may_default();if(roll(3))may_read((u8*)"r");u64 kind=roll(5),made; if(kind==1)PLAIN(made=attack_bios_make());else PLAIN(made=attack_make(roll(2))); may_default(); if(!made){printf("not made\n");return 1;}
-  if(kind>1){u64 w=roll(5);if(w<2)made=disk_put((u8*)"small.img");if(w==2)made=disk_put((u8*)"floppy.img");if(w==4){big_from=0x100000;big_many=16;made=disk_put((u8*)"big.img");big_from=0x4000000;}if(w==3){made=disk_put((u8*)"small.img")&&disk_put((u8*)"cd.iso");}if(!made){printf("no disk\n");return 1;}if(BOX&&may_shared())shared_put((u8*)"box",0);if(roll(3))put64(room_note+NOTE_KIND,KIND_PC);plugs_start();if(roll(2))picture_mode((u64[]){18,18,16,19,6,4}[roll(6)],1);}
+  if(kind>1){u64 w=BIG_MORE(roll(5));if(w<2)made=disk_put((u8*)"small.img");if(w==2)made=disk_put((u8*)"floppy.img");if(w==4){big_from=0x100000;big_many=16;made=disk_put((u8*)"big.img");big_from=0x4000000;}if(w==3){made=disk_put((u8*)"small.img")&&disk_put((u8*)"cd.iso");}if(!made){printf("no disk\n");return 1;}if(BOX&&may_shared())shared_put((u8*)"box",0);if(roll(3))put64(room_note+NOTE_KIND,KIND_PC);plugs_start();if(roll(2))picture_mode((u64[]){18,18,16,19,6,4}[roll(6)],1);}
   with_screen=roll(2); bad_pen=roll(4)?0:3+roll(40); u64 steps=1+roll(4);
   for(u64 q=0;q<steps&&room_note;q++){ for(int z=0;z<ROUNDS;z++){chip_put(C_RESTS,0);room_run(20);if(roll(9)==0)key_into(roll(300));}      // (it "crashed"? Then on, all the same)
    if(!wall_right()){printf("THE WALL LEADS OUTSIDE: %llx, room %llu\n",wall_hole,s+r);return 1;} screen_draw(0);picture_draw(roll(2));
@@ -119,9 +151,24 @@ static int one_room(u64 s,u64 r)                          // a room from nothing
    if(had&&roll(2)&&load_from((u8*)save_path(save_name)))loaded++; if(had)delete(save_path(save_name)); if(!room_note||!room_at||!room_wake())break; }
   room_end(); bad_pen=0; return 0;
 }
+// BIG DISKS BESIDE A PLAIN COPY (native.sh SEED ROOMS big): the guards only see steps outside. This sees wrong bytes: pieces are written and read all over a big disk with few boxes, and each must be as in a copy that is just one row of memory. In between the room stands still, goes on, is saved and loaded.
+static int big_dice(u64 s)
+{
+  dice=s*0x9e3779b97f4a7c15|1;for(int i=0;i<8;i++)roll(2);srand(s);memset(nb,0,sizeof nb);memset(num,0,sizeof num);may_default();if(!attack_make(0))return 1;big_from=0x100000;big_many=16;u64 made=disk_put((u8*)"big.img");big_from=0x4000000;if(!made||!drive_big(DRIVE_DISK))return 1;
+  u64 size=disk_(D_SIZE);u8*is=calloc(size,1),*box=malloc(400000);for(u64 i=0;i<size;i+=big_one())if(big_had(DRIVE_DISK,i/big_one())){u64 n=big_had(DRIVE_DISK,i/big_one());if(!big_reads(DRIVE_DISK,i,is+i,n))return 1;}
+  put64(room_note+NOTE_KIND,KIND_PC);int bad=0;
+  for(u64 k=0;k<400&&!bad;k++){
+   u64 n=1+roll(roll(8)?9000:300000),at=roll(4)?roll(size/512)*512:roll(size);if(n>size-at)n=size-at; u64 w=roll(3)==0;if(w){for(u64 i=0;i<n;i++)box[i]=(u8)rand();memcpy(is+at,box,n);if(!drive_in(DRIVE_DISK,at,box,n))bad=1;}
+   else{memset(box,0,n);if(!drive_out(DRIVE_DISK,at,box,n))bad=2;else if(memcmp(box,is+at,n))bad=3;}
+   if(roll(60)==0){room_pause();drives_rest();if(roll(2)){if(!save_room())bad=4;else{if(!load_from((u8*)save_path(save_name)))bad=5;delete(save_path(save_name));if(!room_note)return 1;}}if(!room_wake())bad=6;}
+   if(bad)printf("A BIG DISK IS WRONG (%d): step %llu, place %llu, %llu bytes, seed %llu\n",bad,k,at,n,s);}
+  free(is);free(box);room_end();return bad;
+}
 int main(int n,char**v){
  u64 s=atoi(v[1]),many=atoi(v[2]);loud=n>3; begin_(); disks_();
  if(n>3&&!strcmp(v[3],"saves")){loud=1;for(u64 q=0;q<2;q++){attack_big_=q;u64 r=attack(s,many,2);if(!r)return 1;}puts("NATIVE 1: saves");return 0;}
+ if(n>3&&!strcmp(v[3],"big")){loud=0;for(u64 r=0;r<many;r++)if(big_dice(s+r)){puts("NATIVE 0: big disks");return 1;}printf("NATIVE 1: %llu big disks as their copies\n",many);return 0;}
+ if(n>3&&!strcmp(v[3],"net")){loud=0;for(u64 r=0;r<many;r++)if(!net_attack(s+r,20000)){printf("NATIVE 0: net, seed %llu\n",s+r);return 1;}printf("NATIVE 1: %llu times 40000 wild packets\n",many);return 0;}
  if(n>3&&!strcmp(v[3],"parts")){loud=1;u64 r=attack_settings(s,many*100)&&attack_big(s,many*10);printf("NATIVE %llu: parts\n",r);return !r;}
 
  for(u64 r=0;r<many;r++){if(one_room(s,r))return 1;

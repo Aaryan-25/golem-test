@@ -126,6 +126,22 @@ void hd_hear(u64 from, u64 moments)
     }
     fill(hd_kept, 0, 256); bl_end();
 }
+// hd_home: at the start of a pendrive of Golem's own: it has no headphones yet, but the Golem on the PC's disk has some? Then
+// they come along, once, so nobody has to pair them again (his words, 27 Dec 2026: "let it remember my bluetooth device"). The
+// file on the PC isn't trusted blindly: it has to be exactly as long as ours, and the names in it get an end. The worst that a
+// false one could do is to send a tone to the wrong ears.
+void hd_home()
+{
+    if (!root_pc || exists(hd_file()) || stick_locked()) return;
+    u64 f = open_in(root_pc, hd_file(), 1, 0, 0); if (!f) return;
+    u8 t[264]; u8 n[8]; put64((u64)n, 257); u64 bad = ask(f, 32, f, (u64)n, (u64)t, 0, 0, 0); close(f);
+    if (!bad && get64((u64)n) == 256) {
+        for (u64 i = 0; i < HD_KEPT; i++) t[i * HD_EACH + 63] = 0;
+        copy(hd_kept, t, 256); if (hd_write()) write_log((u8 *)"the headphones came along from the PC's disk", (u8 *)"");
+        fill(hd_kept, 0, 256);
+    }
+    fill(t, 0, 264);
+}
 // hd_command: the words of "blue" that belong here. 1 = it was one of them.
 u64 hd_command(u8 *w)
 {

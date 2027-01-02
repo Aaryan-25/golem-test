@@ -1,9 +1,0 @@
-# profile: what every shell starts with.
-export PATH=/bin HOME=/root PS1='golem5:$PWD# ' TZ=IST-5:30
-echo "Golem 5. Some commands:
-  wifi scan, wifi join NAME     Wi-Fi (cable and phone tethering work by themselves)
-  drivers                       fetch the drivers this PC is missing (drivers --list: what it needs)
-  report WORDS | report FILE    send a report to golem-reports
-  golem-install                 put Golem 5 on this PC's disk, beside Windows
-  trick map                     everything in the store, and any broken link
-  toybox                        every command     vi FILE   edit     poweroff   switch off"

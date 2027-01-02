@@ -1,3 +1,0 @@
-what: L10 how the desktop and its programs talk (shared by Mesa, Lantern and Needle)
-needs: musl
-built-with: musl gcc meson

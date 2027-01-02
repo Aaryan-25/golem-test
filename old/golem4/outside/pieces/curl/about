@@ -1,3 +1,0 @@
-what: F41 downloads
-needs: certificates
-built-with: musl gcc openssl-libs-static zlib-static

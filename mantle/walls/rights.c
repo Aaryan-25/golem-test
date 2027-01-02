@@ -5,11 +5,13 @@
 // Mantle, which obeys it, and Lantern, which shows it as words in the menu ROOMS and changes it. Both take this same script, so
 // what Lantern shows is always what Mantle does.
 
-enum { MA_KNOWN = 0, MA_MEMORY = 8, MA_INTERNET = 16, MA_SOUND = 24, MA_THROW = 32, MA_VIRUS = 40, MA_SECOND = 56, MA_NAME = 64, MA_DISK = 128,
+enum { MA_KNOWN = 0, MA_MEMORY = 8, MA_INTERNET = 16, MA_SOUND = 24, MA_THROW = 32, MA_VIRUS = 40, MA_UEFI = 56, MA_NAME = 64, MA_DISK = 128,
     MA_SHARED = 192, MA_NO_WRITE = 256, MA_NO_DRAW = 264, MA_NO_DATE = 272, MA_MINUTES = 280, MA_NEW_CARD = 288, MA_STAYS = 296,
-    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_SIZE = 336, MA_ROOM = 344, MA_LONGEST = 40,
+    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_BIG = 336, MA_SECOND = 344, MA_SIZE = 352,
+        MA_ROOM = 360,
+        MA_LONGEST = 40,
     MA_DISKS = 58 };
-u8 may_next[344];                                          // for the room that is made next. All zeros = nothing is allowed
+u8 may_next[360];                                          // for the room that is made next. All zeros = nothing is allowed
 // next_is: one of the rights of the room that is made next.
 u64 next_is(u64 what) { return get64((u64)may_next + what); }
 
@@ -101,7 +103,12 @@ void may_line(u8 *t)
     // (these two only say how the pretend PC is made. Nothing gets more or less safe by them, so only a clear yes counts)
     if (starts(t, (u8 *)"hide the newer interrupt chip")) put64(m + MA_OLD_CHIPS, same(t + 29, (u8 *)" yes"));
     if (starts(t, (u8 *)"hide the power saving")) put64(m + MA_NO_POWER, same(t + 21, (u8 *)" yes"));
+    if (starts(t, (u8 *)"uefi")) put64(m + MA_UEFI, same(t + 4, (u8 *)" yes"));
     if (starts(t, (u8 *)"true shape")) put64(m + MA_SHAPE, same(t + 10, (u8 *)" yes"));
+    if (starts(t, (u8 *)"big picture")) {                  // (said twice, once yes and once no: no)
+        u64 no = get64(m + MA_BIG) == 2; put64(m + MA_BIG, same(t + 11, (u8 *)" yes") && !no);
+        if (!get64(m + MA_BIG)) put64(m + MA_BIG, 2);
+    }
     if (starts(t, (u8 *)"shared ")) {                      // two different folders = none; and "no" stays no
         u8 *s = may_next + MA_SHARED; u8 *n = t + 7; if (same(n, (u8 *)"yes")) n = may_box();
         if (same(n, (u8 *)"no") || !may_good_name(n) || (s[0] && !same(s, n))) { s[0] = 0; put64(m + 48, 1); }
@@ -136,7 +143,12 @@ u64 may_read(u8 *name)
     u8 *f = read_file(may_file(name)); u64 n = file_size; if (!f) return 0;
     if (n > 8192) { give(f); return 0; }
     put64((u64)may_next + MA_KNOWN, 1); copy(may_next + MA_NAME, name, length(name) + 1);
-    may_lines(f, n); give(f); return 1;
+    may_lines(f, n); give(f);
+    // (a room with a UEFI gets 128 MB at least: mantle/making/golem.c. So that is said here too, or its own saves would look too
+    // big for it, and couldn't be loaded)
+    u64 m = (u64)may_next; u64 new_ = get64(m + MA_UEFI) == 1 || same(may_next + MA_DISK, (u8 *)"golem");
+    if (new_ && get64(m + MA_MEMORY) < 128) put64(m + MA_MEMORY, 128);
+    return 1;
 }
 // may_list: which rooms are there? The answer is how many, and may_row(0), may_row(1) ... are their names. For a menu page.
 enum { ROWS_MOST = 40, ROW_SIZE = 48 };
@@ -181,6 +193,8 @@ void may_text(u8 *t, u64 m)
     may_say(t, (u8 *)"hide the power saving", get64(m + MA_NO_POWER) == 1);
     may_say(t, (u8 *)"true shape", get64(m + MA_SHAPE) == 1);
     may_say(t, (u8 *)"second wall", get64(m + MA_SECOND) == 1);
+    may_say(t, (u8 *)"big picture", get64(m + MA_BIG) == 1);
+    if (get64(m + MA_UEFI) == 1) add(t, (u8 *)"uefi yes\r\n");
     if (get64(m + MA_GB)) { add(t, (u8 *)"new disk "); add_number(t, get64(m + MA_GB), 0); add(t, (u8 *)"\r\n"); }
     if (get64(m + MA_NEW_CARD) == 1) add(t, (u8 *)"newer network card yes\r\n");
     if (get64(m + MA_MINUTES)) { add(t, (u8 *)"minutes "); add_number(t, get64(m + MA_MINUTES), 0); add(t, (u8 *)"\r\n"); }

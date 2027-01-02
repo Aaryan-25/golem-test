@@ -76,9 +76,9 @@ u8 *header(u8 *p, u8 *end, u8 *name)
 // token that was typed, and couldn't be kept on the pendrive, stays until the task is done, or its report couldn't be sent.)
 void token_forget()
 {
-    if (root_pc) { fill(seal_text, 0, 17000); return; }    // (there it stays until a room opens: token_room)
+    if (root_pc) { line_wipe(); return; }    // (there it stays until a room opens: token_room)
     if ((record || play) && !exists((u8 *)"token.txt")) return;
-    fill(token, 0, 1000); fill(seal_text, 0, 17000);
+    fill(token, 0, 1000); line_wipe();
 }
 // token_prints: for "mantle attack token" (mantle/trials/seek.c): fingerprints of pieces of the token, so Mantle can look through
 // the whole memory for it without ever knowing it. A piece is 8 letters, and each letter but the first few begins one. At 0 how

@@ -64,9 +64,18 @@ u64 token_clean(u8 *t)
     u64 n = 0; for (u64 i = 0; t[i]; i++) if (token_letter(t[i])) { t[n] = t[i]; n++; }
     t[n] = 0; return n;
 }
+// token_closed: was a room open since the start? Then say so: GitHub stays closed, and nothing secret is typed any more.
+u64 token_closed()
+{
+    if (!token_shut) return 0;
+    show_line((u8 *)"GitHub stays closed, because a room was open. After a restart it asks for your password again.");
+    return 1;
+}
 // token_new: a new one, typed by you. It counts from now on, and is locked onto the pendrive.
+// (Not after a room: whoever broke out of it could be watching the keys.)
 u64 token_new()
 {
+    if (token_closed()) return 0;
     if (!token_word((u8 *)"Your GitHub token (Esc: not now): ", token, 1000)) { token[0] = 0; return 0; }
     if (token_clean(token) <= 10) { token[0] = 0; show_line((u8 *)"That is no token."); return 0; }
     token_wrong = 0; token_keep(token); return 1;
@@ -74,10 +83,7 @@ u64 token_new()
 // token_open: get the token ready: ask for the password. 1 = it's in "token".
 u64 token_open()
 {
-    if (token_shut) {
-        show_line((u8 *)"GitHub stays closed, because a room was open. After a restart it asks for your password again.");
-        return 0;
-    }
+    if (token_closed()) return 0;
     if (token_nobody()) { show((u8 *)"the token is locked. Type task or update, and it asks for your password"); return 0; }
     if (token_wrong) return token_new();
     // A token.txt that you put there from another PC: lock it, and take the open one away.
@@ -93,20 +99,31 @@ u64 token_open()
     }
     u8 *b = read_file(token_file()); u64 n = file_size;
     if (!b) { show_line((u8 *)"There is no GitHub token on this pendrive yet."); return token_new(); }
-    u64 good = 0; u8 word[128];
-    for (u64 i = 0; i < 5 && !good; i++) {
+    if (!lock_whole(b, n)) {
+        give(b);
+        show_line((u8 *)"The locked token on this pendrive is damaged: no password opens it any more. Type your token once more, and it's locked anew.");
+        return token_new();
+    }
+    u64 good = 0; u8 word[128]; u64 tries = 0;
+    while (tries < 5 && !good) {
         if (!token_word((u8 *)"Password for GitHub (Esc: not now): ", word, WORD_ROOM)) break;
-        good = unlock(token, b, n, word); fill(word, 0, WORD_ROOM);
+        tries++; good = unlock(token, b, n, word); fill(word, 0, WORD_ROOM);
         if (!good) show_line((u8 *)"That wasn't it.");
     }
     give(b); if (!good) token[0] = 0;
+    // (five times no: it needn't be you. One changed letter in the file looks just the same)
+    if (tries == 5 && !good) show_line((u8 *)"If you're sure of the password, the file is damaged. Then type: token new");
     return good != 0;
 }
-// token_room: a room is about to open. Nothing of the token stays in memory, and nothing more goes to GitHub until a restart.
+// token_room: a room is about to open. Nothing of the token stays in memory, nor anything it could be made from again (line_wipe,
+// golem/seal/talk.c: the last question to GitHub, and its keys), and nothing more goes to GitHub until a restart.
 void token_room()
 {
     if (!root_pc) return;
-    fill(token, 0, 1000); fill(seal_text, 0, 17000); token_shut = 1; token_auto = 0;
+    fill(token, 0, 1000); line_wipe(); token_shut = 1; token_auto = 0;
+    // (GitHub's answers go too: in its lists of files stand addresses with a little key of their own, good for some minutes)
+    if (answer) fill(answer, 0, ANSWER_ROOM);
+    fill(piece, 0, 16900);
 }
 // token_command: the command token.
 void token_command(u8 *w)
@@ -119,7 +136,7 @@ void token_command(u8 *w)
     if (same(w, (u8 *)"new")) { token_new(); return; }
     if (same(w, (u8 *)"password")) { if (token[0] || token_open()) token_keep(token); return; }
     if (same(w, (u8 *)"close")) {
-        fill(token, 0, 1000); fill(seal_text, 0, 17000); token_auto = 0;
+        fill(token, 0, 1000); line_wipe(); token_auto = 0;
         show_line((u8 *)"Closed. The next time it asks for your password.");
         return;
     }

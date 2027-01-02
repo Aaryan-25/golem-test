@@ -89,7 +89,7 @@ void opt_line(u8 *t, u64 i)
 void config_write()
 {
     rooms_cut(); u8 *t = take(MENU_ROOM); if (!t) { rooms_menu(); return; }
-    u8 done[260]; fill(done, 0, 260);
+    u8 done[SETS_MOST]; fill(done, 0, SETS_MOST);
     for (u8 *p = menu_text; *p; p = line_after(p)) {
         u8 *w = word_here(p, (u8 *)"set"); u8 n[24]; if (word_here(p, (u8 *)"made")) continue;
         if (w) {

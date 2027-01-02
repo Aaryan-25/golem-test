@@ -40,7 +40,7 @@ void hatch_does()
     if (what < ASK_KINDS) hatch_asked[what] = hatch_asked[what] + 1;
     if (what == ASK_MOMENT) { if (a > 10) a = 10; if (a) pause(a); }
     else if (what == ASK_KEY) { r = key_now(); put64(more, play_x); put64(more + 8, play_y); }
-    else if (what == ASK_STATE) { if (a) r = play_over(); else r = hurry_heard(); }
+    else if (what == ASK_STATE) { if (a) r = play_over(); else r = hurry_now(); }
     else if (what == ASK_MOUSE) {
         if (a < 5) r = mouse_hand(a);
         put64(more, hand_x); put64(more + 8, hand_y); put64(more + 16, hand_buttons);
@@ -58,7 +58,11 @@ void hatch_does()
     else if (what == ASK_PICTURE_PAGE) r = picture_shows(a);
     else if (what == ASK_LEND) r = picture_lends(a);
     else if (what == ASK_HIDE) { if (a < PCI_MANY) pci_hide(a); else asked_wrong++; }
-    else if (what == ASK_WROTE) { r = wall_wrote(); copy(box_bytes(), picture_wrote, 1024); }
+    // (which pages of the picture did the room write on? One bit for each; the place behind the last one is looked at in there)
+    else if (what == ASK_WROTE) {
+        r = wall_wrote(a, b); fill(box_bytes(), 0, 512);
+        if (r) for (u64 i = a; i < b; i++) if (picture_wrote[i]) box_bytes()[i / 8] = box_bytes()[i / 8] | (u8)(1 << i % 8);
+    }
     // Big disks: a drive, and the number of a piece or of a box.
     else if (what == ASK_CHUNK) {
         if (asked_drive(a) && b < big_chunks(drive_(a, D_SIZE))) { if (c > big_turn) big_turn = c; r = big_box(a, b) != 0; }

@@ -13,6 +13,8 @@
 //     letters only no             yes = no pictures
 //     hide the date no            yes = its clock says 1 January 2020, and goes on from there
 //     true shape no               yes = its picture keeps its shape, with black at the sides. no = it fills the whole screen (mantle/view/stretch.c)
+//     big picture no              yes = its picture card has 16 MB instead of 4, for pictures up to 1920 by 1200 (mantle/chips/extra.c)
+//     uefi no                     yes = it has a UEFI instead of a BIOS, for new Windows and new Linux (mantle/making/uefi.c). It gets 128 MB at least
 //     new disk 8                  its own disk isn't there yet: 8 GB, made when it starts for the first time (1 to 64)
 //     second wall no              yes = Mantle sits in a small room itself while it answers this one (mantle/walls/second.c)
 //     minutes 30                  so long it may run each time you go in. Not said = as long as you like
@@ -69,6 +71,9 @@ u64 may_no_power() { return may_is(MA_NO_POWER) == 1; }
 u64 may_second() { return may_is(MA_SECOND) != 0; }
 // may_shape: does its picture keep its shape?
 u64 may_shape() { return may_is(MA_SHAPE) == 1; }
+// may_big_next: does the next room get the big picture card? (Asked once, when its memory is taken. After that the memory itself
+// says it: extra_more.)
+u64 may_big_next() { return get64((u64)may_next + MA_BIG) == 1; }
 // may_minutes: how long it may run. 0 = as long as it wants.
 u64 may_minutes() { return may_is(MA_MINUTES); }
 // may_memory: how many MB it gets. 0 = not set.
@@ -100,7 +105,7 @@ u64 may_fits(u8 *m, u64 size)
 {
     u8 name[60]; copy(name, m + MA_NAME, 59); name[59] = 0; if (get64((u64)m + MA_VIRUS)) return 0;
     if (!name[0]) return 1;
-    u8 was[344]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
+    u8 was[360]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
     if (there && get64((u64)may_next + MA_MEMORY)) most = get64((u64)may_next + MA_MEMORY);
     u64 fine = size <= most * 1048576 && !get64((u64)may_next + MA_VIRUS); copy(may_next, was, MA_ROOM); return fine;
 }
@@ -112,7 +117,7 @@ u64 may_by_word() { return room_note && get64(room_note + NOTE_EXTRA) && !may_na
 // may_both: a save is loaded, and the settings have changed since: from both, take what allows less.
 void may_both(u8 *from, u64 word)
 {
-    u8 was[344]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
+    u8 was[360]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
     may_read(was + MA_NAME); u64 n = (u64)may_next;
     if (get64(w + MA_INTERNET) != 1) put64(n + MA_INTERNET, 0); else if (!was[MA_NAME] && word) put64(n + MA_INTERNET, 1);
     if (get64(w + MA_SOUND) != 1) put64(n + MA_SOUND, 0);
@@ -125,7 +130,9 @@ void may_both(u8 *from, u64 word)
     if (get64(w + MA_NO_DRAW)) put64(n + MA_NO_DRAW, 1);
     if (get64(w + MA_NO_DATE)) put64(n + MA_NO_DATE, 1);
     if (get64(w + MA_SECOND)) put64(n + MA_SECOND, 1);
-    // these two are no rights: the system in the save has read its tables long ago, so they stay as they were
+    // these three are no rights: the system in the save has read its tables long ago, and knows its picture card. So they stay as
+    // they were
+    put64(n + MA_BIG, get64(w + MA_BIG) == 1);
     put64(n + MA_OLD_CHIPS, get64(w + MA_OLD_CHIPS)); put64(n + MA_NO_POWER, get64(w + MA_NO_POWER));
     u64 m = get64(w + MA_MINUTES); if (m && (!get64(n + MA_MINUTES) || m < get64(n + MA_MINUTES))) put64(n + MA_MINUTES, m);
     if (may_good_name(was + MA_NAME)) copy(may_next + MA_NAME, was + MA_NAME, length(was + MA_NAME) + 1);
@@ -142,7 +149,7 @@ void may_again()
 u64 may_same() { return same(may_name(), may_next + MA_NAME); }
 
 // may_command: "mantle may": which rooms are there; "mantle may NAME": what may it do; "mantle may new NAME DISK": a new file,
-// with no to everything.
+// with no to everything. (Only the big picture card is a yes: it's no right, it only takes 12 MB.)
 void may_command(u8 *w)
 {
     while (*w == ' ') w++;
@@ -162,7 +169,7 @@ void may_command(u8 *w)
         if (!*w) w = (u8 *)"linux";
         if (!may_good_name(name) || !may_good_name(w)) { show_line((u8 *)"A name may have letters, digits, - and _"); return; }
         if (exists(may_file(name))) { show_line((u8 *)"There's a room of that name already."); return; }
-        may_default(); copy(may_next + MA_DISK, w, length(w) + 1);
+        may_default(); put64((u64)may_next + MA_BIG, 1); copy(may_next + MA_DISK, w, length(w) + 1);
         if (may_write(name)) {
             show((u8 *)"Made: "); show_line(may_file(name));
         } else show_line((u8 *)"It couldn't be written to the pendrive.");
@@ -226,7 +233,7 @@ void may_farewell()
         if (drive_big(DRIVE_DISK)) fill((u8 *)disk_(D_AT), 255, disk_(D_BOXES) * BIG_CHUNK);
         else fill((u8 *)disk_(D_AT), 255, disk_(D_SIZE));
     }
-    fill((u8 *)extra(0), 255, EXTRA_SIZE); fill((u8 *)room_note + NOTE_BOXES, 255, PAGE - NOTE_BOXES);
+    fill((u8 *)extra(0) - extra_more(), 255, extra_all()); fill((u8 *)room_note + NOTE_BOXES, 255, PAGE - NOTE_BOXES);
 }
 
 // THE LOCK. No real virus runs in any room until his list is done and he says so. This number only stands before the older rooms

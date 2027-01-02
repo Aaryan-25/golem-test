@@ -167,15 +167,19 @@ u64 second_lists()
     tree_has(b + BRIDGE_PAGES * PAGE, PILE_PAGES * PAGE, HOW_WRITE);
     tree_has(my_list, PAGE, HOW_READ); tree_has(my_task, PAGE, HOW_READ); tree_has(rubbish, PAGE, HOW_WRITE);
     for (u64 i = 0; i < ram_many; i++) tree_has(ram_at[i], ram_run(ram_from[i]), HOW_WRITE);
-    u64 e = extra(0); tree_has(room_note, PAGE, HOW_WRITE); tree_has(e, X_MAY, HOW_WRITE); tree_has(e + X_MAY, PAGE, HOW_READ);
+    u64 e = extra(0); tree_has(room_note, PAGE, HOW_WRITE);
+    tree_has(e - extra_more(), extra_more() + X_MAY, HOW_WRITE);
+    tree_has(e + X_MAY, PAGE, HOW_READ);
     tree_has(e + X_MAY + PAGE, EXTRA_SIZE - X_MAY - PAGE, HOW_WRITE);
     second_drives(); tree_has((u64)said, SAID_ROOM + 8, HOW_WRITE); tree_has((u64)door_memory, DOOR_MEMORY, HOW_WRITE);
     if (picture_dots) {
-        tree_has((u64)picture_was, PICTURE_MEMORY, HOW_WRITE); tree_has((u64)picture_dots, picture_size, HOW_WRITE);
+        tree_has((u64)picture_was, picture_was_size, HOW_WRITE); tree_has((u64)picture_dots, picture_size, HOW_WRITE);
         tree_has((u64)stretch_x, our_wide * 8 + 8, HOW_WRITE); tree_has((u64)stretch_y, our_high * 8 + 8, HOW_WRITE);
         tree_has((u64)stretch_new, NEW_ROOM, HOW_WRITE); tree_has((u64)stretch_raw, RAW_ROOM + 8, HOW_WRITE);
         tree_has((u64)stretch_rows, our_wide * 8 + 64, HOW_WRITE);
     }
+    // (what is read at each way in, on a processor that can't empty its first store by itself: mantle/keeping/fresh.c)
+    if (fresh_reads == 1) for (u64 i = 0; i < 16; i++) tree_has(fresh_pages[i], PAGE, HOW_READ);
     return second_rows <= TREE_ROWS;
 }
 
@@ -238,7 +242,7 @@ u64 second_tree()
 
 // ---- The places in the room's note: from which byte on, how many. The small side can write on the note, and the big side goes
 // by these places. So the big side keeps its own.
-u64 places_[14] = { 0, 64, 272, 232, 936, 16, 1536, 128, 1696, 160, 1856, 160, 0, 0 };
+u64 places_[14] = { 0, 64, 272, 240, 936, 16, 1536, 128, 1696, 160, 1856, 160, 0, 0 };
 u8 places_kept[1024];
 // second_places: 0 = remember them, 1 = put them back.
 void second_places(u64 back)
@@ -265,7 +269,8 @@ void second_orders()
     u64 p = second_at + 4 * PAGE; u8 *to = (u8 *)p; fill(to, 0xcc, CAREFUL_TABLE); fill(to + CAREFUL_TABLE, 0, 2048);
     copy(to + DO_TELL, o_tell, 27); copy(to + DO_TICKS, o_ticks, 10); copy(to + DO_INSIDE, o_inside, 10);
     copy(to + DO_READ, o_read, 6); copy(to + DO_FORGET_ROOM, o_forget_room, 12); copy(to + DO_GET_DEBUG, o_get_debug, 35);
-    copy(to + DO_PUT_DEBUG, o_put_debug, 35); copy(to + DO_GO, o_go, 410); copy(to + CAREFUL, o_careful, 218);
+    copy(to + DO_PUT_DEBUG, o_put_debug, 35); copy(to + DO_GO, o_go, 410);
+    copy(to + DO_EMPTY, o_empty, 3); copy(to + CAREFUL, o_careful, 218);
     jump_to(p + DO_WRITE, p + CAREFUL); jump_to(p + DO_SET_INSIDE, p + CAREFUL_NUMBER);
     for (u64 i = 0; small_lines[i]; i++) small_line(small_lines[i]);
     for (u64 i = 0; i < 16; i = i + 2) {

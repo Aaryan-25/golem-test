@@ -78,6 +78,8 @@ u64 letters_rows;
 void letters_up(u64 n)
 {
     letters_rows++; if (!picture_look()) return;
+    // (a picture of 1920 by 1080 counts as three: moving it takes that much longer)
+    letters_rows = letters_rows + picture_long * picture_high / PICTURE_MEMORY;
     u64 move = n * letters_step(); if (!n || move > picture_high) move = picture_high;
     for (u64 y = 0; y < picture_high; y++) {
         u64 to = picture_place(y); u64 from = 0;

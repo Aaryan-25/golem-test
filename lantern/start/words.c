@@ -13,12 +13,12 @@ enum { ROOM_PANEL = 88, ROOM_LINE = 96, ROOM_NET = 112, ROOM_SEEN = 120, ROOM_EY
     // ROOM_DOES: a fingerprint of what the word you were on does
     ROOM_DOES = 272 };
 // which lines stand at the right: the page WI-FI has its own (lantern/pages/air.c)
-// set_page: which lines stand at the right on a page that isn't SETTINGS: today only those of WI-FI (3) and BLUETOOTH (4).
-u64 set_page() { if (panel == PANEL_BLUE) return 4; return 3; }
+// set_page: which lines stand at the right on a page that isn't SETTINGS: those of WI-FI (3), BLUETOOTH (4), or the saves (5).
+u64 set_page() { if (panel == PANEL_BLUE) return 4; if (panel == PANEL_SAVES) return 5; return 3; }
 // pages_: how many pages stand in the column now.
 u64 pages_()
 {
-    if (panel == PANEL_PAGE || panel == PANEL_AIR || panel == PANEL_BLUE) return 1;
+    if (panel == PANEL_PAGE || panel == PANEL_AIR || panel == PANEL_BLUE || panel == PANEL_SAVES) return 1;
     return tab_pages(set_tab);
 }
 u8 place_word[24];
@@ -28,13 +28,16 @@ u8 *page_of(u64 p)
     if (panel == PANEL_PAGE) return read_title;
     if (panel == PANEL_AIR) return (u8 *)"WI-FI";
     if (panel == PANEL_BLUE) return (u8 *)"BLUETOOTH";
+    if (panel == PANEL_SAVES) return (u8 *)"SAVES";
     place_name(place_word, tab_place(set_tab, p)); return place_word;
 }
 u64 from_panel, from_menu, from_on, from_line;              // where you were when a page came, so Esc brings you back there
 
 // panel_draw: the lines of the page that is open (SETTINGS has its own: lantern/sets/board.c). The one you're on is turned round.
 // set_cut: its value didn't fit, so it stands in the line below too.
-u64 set_cut;
+// panel_top: the first line you see. A long list (a hundred saves) scrolls, and never runs into the empty lines of the screen.
+u64 set_cut; u64 panel_top;
+u64 panel_shown;                                           // so many lines it had the last time
 void panel_draw()
 {
     if (panel == PANEL_SETTINGS) { board_draw(); return; }
@@ -48,7 +51,10 @@ void panel_draw()
         if (length(set_value) > most) most = length(set_value);
     }
     if (at_ < 30 && 30 + most <= wide) at_ = 30;
-    for (u64 i = 0; i < n; i++) {
+    u64 high = right_lines(); if (line_on < panel_top) panel_top = line_on;
+    if (line_on >= panel_top + high) panel_top = line_on + 1 - high;
+    if (panel_top && panel_top + high > n) { panel_top = 0; if (n > high) panel_top = n - high; }
+    for (u64 i = panel_top; i < n && i < panel_top + high; i++) {
         set_row(p, i); u8 t[400]; t[0] = 0; add(t, (u8 *)"  "); add(t, set_name); while (length(t) < at_) add(t, (u8 *)" ");
         add(t, set_value);
         if (i == line_on) set_cut = length(t) > wide;
@@ -56,8 +62,11 @@ void panel_draw()
         if (i == line_on) {
             c = TURNED;
         }
-        put_at(x, y + i, t, wide, c);
+        put_at(x, y + i - panel_top, t, wide, c);
     }
+    // (the list got shorter: nothing of the longer one stays)
+    for (u64 i = n; i < panel_shown && i < high; i++) put_at(x, y + i, (u8 *)"", wide, ink_plain());
+    panel_shown = n;
 }
 // explain: the explanation, under the word you're on; and the look at it, at the right. says_cut: it's longer than the place
 // under the word; then the whole of it stands in the line at the bottom (say_all).

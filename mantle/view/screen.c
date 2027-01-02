@@ -254,16 +254,19 @@ u64 play_up;
 // room needs longer than 5 seconds. With the 2 there are 10 minutes for it.
 u64 hurry_heard()
 {
-    if (small_side) return hatch(ASK_STATE, 0, 0, 0);
     if (!desk || get64((u64)desk + DESK_HURRY) != 1) return 0;
     put64((u64)desk + DESK_HURRY, 2); return 1;
 }
 // hurry_on: is the pendrive out, and we have said that we know it?
 u64 hurry_on() { return desk && get64((u64)desk + DESK_HURRY) == 2; }
+// hurry_now: is it out, whether we hear it only now, or know it already? It may have been heard by a save that was just being
+// written. Then the room still has to stand still and be saved, or it would play on until the PC goes off, and that part would be
+// lost. (The desk is Golem's, so the second wall's small side asks through the hatch.)
+u64 hurry_now() { if (small_side) return hatch(ASK_STATE, 0, 0, 0); return hurry_heard() || hurry_on(); }
 // screen_keys_only: the same without looking at the mouse first.
 u64 screen_keys_only()
 {
-    if (hurry_heard()) { room_key = HURRY; return 1; }
+    if (hurry_now()) { room_key = HURRY; return 1; }
     if (play_up && ticks() > play_up) { play_up = 0; mouse_moved(0, 0, 0); }
     for (u64 i = 0; i < 8; i++) {
         if (play_ends()) { room_key = ESC; return 1; }     // (a task has pressed everything it wanted)

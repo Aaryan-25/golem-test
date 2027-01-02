@@ -143,7 +143,7 @@ void write_room(u64 from)
 // again, and again, and never listens to anybody: the whole PC would stand still. So Mantle is woken at each one, and tells the
 // room itself.
 // And number 18: the processor says that a part of the PC is broken. That's for Golem, not for the room.
-void wall_forget();
+void wall_forget(); void fresh_way_in();                   // (the second one further down: mantle/keeping/fresh.c)
 // outside_one_step: wake me after the room's next step. 0 = this processor can't.   outside_over: that step is done: the page of
 // rubbish is made of ones again, and isn't there any more: so the next time the room reaches for it, everybody is asked again.
 u64 outside_one_step() { if (!may(N_STOPS, 27)) return 0; note_(0x4002, noted(0x4002) | 1 << 27); return 1; }
@@ -210,7 +210,7 @@ void write_switches()
     note_(0x400c, switches(N_LEAVE, 1 << 2 | 1 << 9 | 1 << 20 | 1 << 21 | has_kinds << 19));
     note_(0x4012, switches(N_ENTER, 1 << 2 | 1 << 15 | has_kinds << 14));
     note_(0x4004, 1 << 1 | 1 << 17 | 1 << 18); note_(0x4006, 0); note_(0x4008, 0); note_(0x400a, 0);
-    note_(0x400e, 0); note_(0x4010, 0); note_(0x4014, 0); note_(PUT_IN, 0);
+    note_(0x400e, 0); note_(0x4010, 0); note_(0x4014, 0); fresh_way_in(); note_(PUT_IN, 0);
     note_(0x201a, wall_word()); wall_forget();             // the wall: a tree of four floors, in ordinary memory
 }
 // wall_forget: the wall was changed: the processor shall forget what it remembers about it.   trees_forget: the same for the

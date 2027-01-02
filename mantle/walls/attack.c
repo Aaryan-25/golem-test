@@ -11,8 +11,8 @@ u64 wall_ours(u64 p, u64 n)
 {
     if (p == rubbish && n == PAGE) return 1;
     for (u64 i = 0; i < ram_many; i++) if (p >= ram_at[i] && p + n <= ram_at[i] + ram_run(ram_from[i])) return 1;
-    u64 e = extra(0);
-    return p >= e && p + n <= e + EXTRA_SIZE;
+    u64 e = extra(0) - extra_more();
+    return p >= e && p + n <= e + extra_all();
 }
 // wall_right: go through the whole wall, page by page: does it let the room into anything that isn't its own? It also counts what
 // it saw.
@@ -64,11 +64,11 @@ void attack_reach()
     u64 big = pci_place(PCI_PICTURE_, 0); for (u64 i = 0; i < 30; i++) {
         u64 k = roll(5); u64 p = 0xe0000000;
         if (k == 0) p = big;
-        if (k == 1) p = big + PICTURE_MEMORY;
+        if (k == 1) p = big + picture_memory();
         if (k == 2) p = PICTURE_AT + roll(0x20000);
         if (k == 3) p = 0xfee00000 + roll(64) * 16;
         u64 d = roll(6);
-        if (d == 0) p = p + roll(PICTURE_MEMORY);
+        if (d == 0) p = p + roll(picture_memory());
         if (d == 1) p = p - 1 - roll(4096);
         if (d == 2) p = p + roll(4096);
         plugs_outside(p, 1 + roll(2) | 0x180);

@@ -96,6 +96,21 @@ u64 m_stop(u8 *what, u8 *middle)
     show_line((u8 *)" billionths of a second");
     return 1;
 }
+// m_faults: the jumble and one stop once more, in a room that's protected against two faults of other processors, or not
+// (fresh_as in mantle/keeping/fresh.c). The difference is what that costs.
+u64 m_faults(u64 as, u8 *what)
+{
+    fresh_as = as; u64 t = 0; u64 went = 1; show((u8 *)"  "); show_line(what);
+    if (!room_make(M_ROOM, m_sum, 0)) { fresh_as = 0; return 0; }
+    m_ring();
+    for (u64 i = 0; i < 3; i++) {
+        m_size = 0; m_add(m_from, 7); m_add(m_jumble, 18); m_add(m_to, 8); m_add((u8 *)"\xf4", 1);
+        u64 one = m_inside(); if (!one) went = 0; else t = m_least(t, one);
+    }
+    show((u8 *)"    the jumble: "); m_time(t); show((u8 *)"\n");
+    if (!m_stop((u8 *)"  one stop, a question:", m_what)) went = 0;
+    room_end(); fresh_as = 0; return went;
+}
 // measure_work: the sums, copies and stops.
 u64 measure_work()
 {
@@ -135,7 +150,11 @@ u64 measure_work()
     fresh_show();
     put64(room_note + NOTE_KIND, KIND_PC); plugs_start();
     if (!m_stop((u8 *)"one stop, the newer interrupt chip:     ", m_chip)) went = 0;
-    room_end(); ask(boot, 72, code, 0, 0, 0, 0, 0); return went;
+    room_end(); ask(boot, 72, code, 0, 0, 0, 0, 0);
+    if (!m_faults(2, (u8 *)"without the cures for the two faults that older Core processors have:")) went = 0;
+    if (!m_faults(1, (u8 *)"with both (small pieces; the first fast store emptied at each way in):")) went = 0;
+    if (!m_faults(5, (u8 *)"the same, emptied by reading something else:")) went = 0;
+    return went;
 }
 // measure_rest: start this disk, wait until Linux is up (or so many seconds), and let it wait for a key for two seconds.
 // (mantle/making/room.c counts: rest_ticks, the ticks while the processor rested.)

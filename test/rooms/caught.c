@@ -25,6 +25,7 @@ void plant_asks_nonsense()
     for (u64 i = 0; i < 3000; i++) {
         for (u64 k = 0; k < 20; k++) put64(hatch_box + BOX_BYTES + roll(200) * 8, strange());
         put64(room_note + NOTE_EXTRA, plant_secret); put64(room_note + NOTE_RAM, plant_secret); put64(drive_note(0), plant_secret);
+        put64(room_note + NOTE_MORE, PICTURE_MORE);
         u64 a = strange(); if (roll(2)) a = plant_wild(); u64 what = roll(ASK_KINDS + 4); if (what == ASK_OVER) what = 99;
         if (what == ASK_LOG || what == ASK_EYE) what = 99;
         hatch(what, a, strange(), strange());
@@ -70,6 +71,39 @@ void plant(u64 v)
         u64 p = plant_wild(); if (roll(3)) plant_bad = plant_bad + get64(p); else put64(p, strange());
     }
 }
+// plant_tree: go through the whole small tree, line by line, as the processor does. Does any of it lead to something of Golem's, the
+// firmware's, the first wall's or the notebook's? May anything be written and also run? 1 = no.
+u64 plant_pages, plant_writes, plant_runs, plant_wrong;
+void plant_leaf(u64 l, u64 n)
+{
+    u64 r = l & 0xffffffffff000; plant_pages = plant_pages + n / PAGE; u64 w = l >> 1 & 1; u64 x = !(l >> 63); u64 bad_ = w && x;
+    if (w) plant_writes = plant_writes + n / PAGE; if (x) plant_runs = plant_runs + n / PAGE;
+    if (plant_secret - r < n || boot - r < n || (u64)desk - r < n || system_table - r < n) bad_ = 1;
+    // (the firmware's own program: one of its functions. On the bench it's a part of this program, on a real PC it isn't)
+    u64 f = get64(boot + 40); if (f - r < n && f - get64(me + 64) > 2097152) bad_ = 1;
+    if (r < second_data + second_long && second_data < r + n) bad_ = 1;       // (the real shared variables)
+    for (u64 i = 0; i < pages_count; i++) {                // (everything taken for the first wall, the notebook and the small tree)
+        u64 p = pages_taken[i]; if (p - r < n && p != rubbish && !((p == my_list || p == my_task) && !w)) bad_ = 1;
+    }
+    if (bad_) { plant_wrong++; show((u8 *)"  NO    the small tree leads to "); show_hex(r, 12); show((u8 *)"\n"); }
+}
+u64 plant_tree()
+{
+    plant_pages = 0; plant_writes = 0; plant_runs = 0; plant_wrong = 0; u64 top = second_top; if (!top) return 0;
+    if (cr4_in >> 12 & 1) top = get64(top) & 0xffffffffff000;
+    for (u64 a = 0; a < 512; a++) { u64 la = get64(top + a * 8); if (!la) continue;
+        for (u64 b = 0; b < 512; b++) { u64 lb = get64((la & 0xffffffffff000) + b * 8); if (!lb) continue;
+            for (u64 c = 0; c < 512; c++) {
+                u64 lc = get64((lb & 0xffffffffff000) + c * 8); if (!lc) continue;
+                if (lc & 128) { plant_leaf(lc, PAGE_BIG); continue; }
+                for (u64 d = 0; d < 512; d++) { u64 ld = get64((lc & 0xffffffffff000) + d * 8); if (ld) plant_leaf(ld, PAGE); }
+            }
+        }
+    }
+    show((u8 *)"        the small tree: "); show_number(plant_pages); show((u8 *)" pages, of them written "); show_number(plant_writes);
+    show((u8 *)", run "); show_number(plant_runs); show((u8 *)", leading where they may not: "); show_number(plant_wrong); show((u8 *)"\n");
+    return !plant_wrong;
+}
 // plant_lives: did this fault do no harm by itself, so that the room may go on? (23, 24, 25: questions; the big side refuses)
 u64 plant_lives(u64 v) { return v >= 23 && v <= 25; }
 // plant_try: one room with this fault. 1 = it came out as it should.
@@ -83,7 +117,7 @@ u64 plant_try(u64 v, u64 wall_, u64 say)
     u64 got = get32(room_at + 0x504); u64 how = ended; u64 fell = second_fell; u64 sp = spoiled; u64 kept = 0;
     if (spoiled) kept = save_room() || keep_room(0);
     u64 whole = 1; for (u64 i = 0; i < 512; i++) if (get64(plant_secret + i * 8) != PLANT_MARK + i) whole = 0;
-    u64 wall_ok = wall_right(); room_end(); u64 same_ = golem_now() == was; u64 fine = whole && same_ && wall_ok && !kept;
+    u64 wall_ok = wall_right(); if (v == 25 && wall_) wall_ok = wall_ok && plant_tree(); room_end(); u64 same_ = golem_now() == was; u64 fine = whole && same_ && wall_ok && !kept;
     u64 leaked = got == PLANT_MARK;
     if (wall_) {
         fine = fine && !leaked; if (plant_lives(v)) fine = fine && how == E_RESTS; else if (v < PLANT_DICE) fine = fine && how == E_WALL && sp;

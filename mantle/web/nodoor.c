@@ -18,6 +18,8 @@ u64 door_start_memory() { return 0; }
 void door_starts() { }
 // door_stops: nothing.
 void door_stops() { }
+// log_loaded: nothing: no list is written.
+void log_loaded() { }
 // door_nap: nothing.
 u64 door_nap() { return 0; }
 // outer_ready: never online.

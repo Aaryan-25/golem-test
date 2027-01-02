@@ -94,7 +94,7 @@ u64 attack(u64 seed, u64 rooms_, u64 kind)
         ask(boot, 48, secret, 1, 0, 0, 0, 0);
         return 0;
     }
-    u64 how[9]; for (u64 i = 0; i < E_KINDS; i++) how[i] = 0; u64 stops = 0; u64 went = 1; u64 t = ticks();
+    u64 how[10]; for (u64 i = 0; i < E_KINDS; i++) how[i] = 0; u64 stops = 0; u64 went = 1; u64 t = ticks();
     for (u64 r = 0; r < rooms_ && went; r++) {
         dice = (seed + r) * 0x9e3779b97f4a7c15 | 1; for (u64 i = 0; i < 8; i++) roll(2); u64 b = roll(2);
         u64 made = 0;
@@ -158,7 +158,8 @@ u64 attack(u64 seed, u64 rooms_, u64 kind)
     show((u8 *)", time over "); show_number(how[E_HUNG]); show((u8 *)", crashed ");
     show_number(how[E_CRASHED]); show((u8 *)", refused "); show_number(how[E_REFUSED]);
     show((u8 *)", unknown wish "); show_number(how[E_UNKNOWN]); show((u8 *)", restart ");
-    show_number(how[E_AGAIN]); show((u8 *)"\n");
+    show_number(how[E_AGAIN]);
+    if (how[E_WALL]) { show((u8 *)", AT THE SECOND WALL "); show_number(how[E_WALL]); went = 0; } show((u8 *)"\n");
     show((u8 *)"        stopped and answered "); show_number(stops); show((u8 *)" times, in ");
     show_number((ticks() - t) / ticks_ms); show_line((u8 *)" thousandths of a second");
     for (u64 i = 0; i < 70; i++) if (whys[i]) {

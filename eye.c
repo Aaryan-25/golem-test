@@ -9,7 +9,7 @@
 typedef unsigned long long u64;
 typedef unsigned char u8;
 
-enum { VERSION = 29 };
+enum { VERSION = 30 };
 
 #include "golem/tools.c"           // the small tools
 #include "golem/play.c"            // pressing keys by itself, for tests

@@ -7,10 +7,11 @@
 
 enum { MA_KNOWN = 0, MA_MEMORY = 8, MA_INTERNET = 16, MA_SOUND = 24, MA_THROW = 32, MA_VIRUS = 40, MA_UEFI = 56, MA_NAME = 64, MA_DISK = 128,
     MA_SHARED = 192, MA_NO_WRITE = 256, MA_NO_DRAW = 264, MA_NO_DATE = 272, MA_MINUTES = 280, MA_NEW_CARD = 288, MA_STAYS = 296,
-    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_BIG = 336, MA_SIZE = 344, MA_ROOM = 352,
+    MA_OLD_CHIPS = 304, MA_NO_POWER = 312, MA_SHAPE = 320, MA_GB = 328, MA_BIG = 336, MA_SECOND = 344, MA_SIZE = 352,
+        MA_ROOM = 360,
         MA_LONGEST = 40,
     MA_DISKS = 58 };
-u8 may_next[352];                                          // for the room that is made next. All zeros = nothing is allowed
+u8 may_next[360];                                          // for the room that is made next. All zeros = nothing is allowed
 // next_is: one of the rights of the room that is made next.
 u64 next_is(u64 what) { return get64((u64)may_next + what); }
 
@@ -97,6 +98,7 @@ void may_line(u8 *t)
     if (starts(t, (u8 *)"disk read only")) put64(m + MA_NO_WRITE, get64(m + MA_NO_WRITE) || !same(t + 14, (u8 *)" no"));
     if (starts(t, (u8 *)"letters only")) put64(m + MA_NO_DRAW, get64(m + MA_NO_DRAW) || !same(t + 12, (u8 *)" no"));
     if (starts(t, (u8 *)"hide the date")) put64(m + MA_NO_DATE, get64(m + MA_NO_DATE) || !same(t + 13, (u8 *)" no"));
+    if (starts(t, (u8 *)"second wall")) put64(m + MA_SECOND, get64(m + MA_SECOND) || !same(t + 11, (u8 *)" no"));
     if (starts(t, (u8 *)"newer network card")) put64(m + MA_NEW_CARD, same(t + 18, (u8 *)" yes"));
     // (these two only say how the pretend PC is made. Nothing gets more or less safe by them, so only a clear yes counts)
     if (starts(t, (u8 *)"hide the newer interrupt chip")) put64(m + MA_OLD_CHIPS, same(t + 29, (u8 *)" yes"));
@@ -168,6 +170,33 @@ u64 may_list()
     close(folder); return n;
 }
 
+// THE NAME A ROOM HAD BEFORE. If a room gets another name (mantle/making/name.c), its settings remember the old one, in a line
+// "was OLD". Its older saves still say OLD inside.
+// may_was: does this file of settings say that the room was called so?
+u64 may_was(u8 *path, u8 *name)
+{
+    u8 *f = read_file(path); u64 n = file_size; if (!f) return 0; u64 l = length(name); u64 yes_ = 0; u64 i = 0;
+    while (i < n && n <= 8192 && !yes_) {
+        u64 k = 0; if (i + 4 + l <= n && same_bytes(f + i, (u8 *)"was ", 4)) {
+            while (k < l && lower(f[i + 4 + k]) == lower(name[k])) k++;
+            yes_ = l && k == l && (i + 4 + l == n || f[i + 4 + l] < ' ');
+        }
+        while (i < n && f[i] != '\n') i++;
+        i++;
+    }
+    give(f); return yes_;
+}
+// may_today: a save says it belongs to the room "was": what is that room called today? If there's a room of that name, it's that
+// one. Else the one that remembers the name. Nobody does: the name stays as it is (and then nothing is allowed).
+// This gives nobody more: a save could name any room itself, and it never gets more than both allow (may_both).
+void may_today(u8 *was, u8 *to)
+{
+    u8 name[60]; copy(name, was, 59); name[59] = 0; copy(to, name, 60);
+    if (!may_good_name(name) || exists(may_file(name))) return;
+    u64 many = may_list();
+    for (u64 i = 0; i < many; i++) if (may_was(may_file(may_row(i)), name)) { copy(to, may_row(i), ROW_SIZE); return; }
+}
+
 // may_write: write the settings for the next room into the file of this name. 1 = done.
 // may_say: one line of a settings file: the right, and yes or no.
 void may_say(u8 *t, u8 *what, u64 yes_) { add(t, what); if (yes_) add(t, (u8 *)" yes\r\n"); else add(t, (u8 *)" no\r\n"); }
@@ -190,6 +219,7 @@ void may_text(u8 *t, u64 m)
     may_say(t, (u8 *)"hide the newer interrupt chip", get64(m + MA_OLD_CHIPS) == 1);
     may_say(t, (u8 *)"hide the power saving", get64(m + MA_NO_POWER) == 1);
     may_say(t, (u8 *)"true shape", get64(m + MA_SHAPE) == 1);
+    may_say(t, (u8 *)"second wall", get64(m + MA_SECOND) == 1);
     may_say(t, (u8 *)"big picture", get64(m + MA_BIG) == 1);
     if (get64(m + MA_UEFI) == 1) add(t, (u8 *)"uefi yes\r\n");
     if (get64(m + MA_GB)) { add(t, (u8 *)"new disk "); add_number(t, get64(m + MA_GB), 0); add(t, (u8 *)"\r\n"); }

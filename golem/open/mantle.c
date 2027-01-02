@@ -127,6 +127,7 @@ u64 room_opens(u8 *w)
     return !(same(w, (u8 *)"check") || same(w, (u8 *)"disk") || starts(w, (u8 *)"disk new ") || starts(w, (u8 *)"save")
         || starts(w, (u8 *)"may") || same(w, (u8 *)"virus") || same(w, (u8 *)"net show") || same(w, (u8 *)"shared")
         || starts(w, (u8 *)"shared new ") || same(w, (u8 *)"room keep") || starts(w, (u8 *)"room give ")
+        || starts(w, (u8 *)"room name ")
         || same(w, (u8 *)"pulled"));
 }
 // mantle_open: open Mantle (Mantle of Lies: rooms) with the words behind the command. It works, closes, and you're back. In a

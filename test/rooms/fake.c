@@ -5,12 +5,12 @@ void live(unsigned long long l);
 #define SLOW 15      // (how long a pretend millisecond is: less = a slower PC, and a quicker test)
 #endif
 static void outb(u64 p,u8 v){__asm__ volatile("outb %0,%w1"::"a"(v),"d"((unsigned short)p));}
-static u64 heap=0x4000000, T[64], B[64], R[64], C[64], K[64], M[16];
+static u64 heap=0x4000000, M[16]; static u64 *const T=(void*)0x1230000, *const B=(void*)0x1231000, *const R=(void*)0x1232000, *const C=(void*)0x1233000, *const K=(void*)0x1234000;      // (the lists of the firmware: not in Mantle's program, as on a real PC)
 __attribute__((used)) volatile u64 host_beats;
 static u64 out(u64 s,u8*t,u64 a,u64 b,u64 c,u64 d,u64 e,u64 f,u64 g,u64 h){for(;t[0]||t[1];t+=2){u8 x;do{__asm__ volatile("inb $0x80,%%al; mov $0x3fd,%%dx; inb %%dx,%0":"=a"(x)::"dx");}while(!(x&32));outb(0x3f8,t[0]);}return 0;}
 static u64 yes_(u64 a,u64 b,u64 c,u64 d,u64 e,u64 f,u64 g,u64 h,u64 i,u64 j){return 0;}
 // memory: pieces side by side, each one free or not. What was given back is joined with free neighbours, and given out again, as a real firmware does it
-static u64 mem_at[8192], mem_n[8192], mem_free[8192], mems;
+static u64 *const mem_at=(void*)0x1200000, *const mem_n=(void*)0x1210000, *const mem_free=(void*)0x1220000, mems;
 static void mem_move(u64 i,u64 by){if(by==1){for(u64 k=mems;k>i;k--){mem_at[k]=mem_at[k-1];mem_n[k]=mem_n[k-1];mem_free[k]=mem_free[k-1];}mems++;}else{for(u64 k=i;k+1<mems;k++){mem_at[k]=mem_at[k+1];mem_n[k]=mem_n[k+1];mem_free[k]=mem_free[k+1];}mems--;}}
 static u64 mem_find(u64 n){for(u64 i=0;i<mems;i++)if(mem_free[i]&&mem_n[i]>=n)return i;return mems;}
 static u64 mem_take(u64 n){u64 i=mem_find(n);if(i<mems){if(mem_n[i]>n&&mems<8190){mem_move(i+1,1);mem_at[i+1]=mem_at[i]+n*4096;mem_n[i+1]=mem_n[i]-n;mem_free[i+1]=1;mem_n[i]=n;}mem_free[i]=0;return mem_at[i];}u64 a=heap;heap+=n*4096;if(mems<8192){mem_at[mems]=a;mem_n[mems]=n;mem_free[mems]=0;mems++;}return a;}
@@ -34,7 +34,11 @@ static u64 memmap_(u64 size,u64 map,u64 key,u64 each,u64 ver,u64 f,u64 g,u64 h,u
  LINE_(1,0x200000,0x100);LINE_(4,0x3000000,2);for(u64 q=0;q<mems&&n<60000;q++)LINE_(mem_free[q]?7:2,mem_at[q],mem_n[q]);put64(size,n);return 0;}
 static u64 stall(u64 us,u64 b,u64 c,u64 d,u64 e,u64 f,u64 g,u64 h,u64 i,u64 j){for(u64 k=0;k<us*SLOW;k++)__asm__ volatile("nop");return 0;}
 static u64 nokey(u64 a,u64 b,u64 c,u64 d,u64 e,u64 f,u64 g,u64 h,u64 i,u64 j){return 1;}
-__attribute__((naked)) static void irq(void){__asm__ volatile("push %rax; incq host_beats(%rip); mov $0x20,%al; outb %al,$0x20; pop %rax; iretq");}
+// (the alarm clock of this firmware hangs on its timer, as on a real PC: no interrupts, no alarm)
+__attribute__((used)) volatile u64 alarm_at=(u64)-1;
+__attribute__((used)) static void alarm_rings(void){for(u8*t=(u8*)"\nTHE ALARM CLOCK RANG: this PC would restart now\nEND\n";*t;t++){u8 x;do __asm__ volatile("mov $0x3fd,%%dx; inb %%dx,%0":"=a"(x)::"dx");while(!(x&32));outb(0x3f8,*t);}for(u8*t=(u8*)"Shutdown";*t;t++)outb(0x8900,*t);for(;;)__asm__ volatile("hlt");}
+static u64 watchdog(u64 s,u64 b,u64 c,u64 d,u64 e,u64 f,u64 g,u64 h,u64 i,u64 j){alarm_at=s?host_beats+s*73:(u64)-1;return 0;}
+__attribute__((naked)) static void irq(void){__asm__ volatile("push %rax; incq host_beats(%rip); mov host_beats(%rip),%rax; cmp alarm_at(%rip),%rax; ja alarm_rings; mov $0x20,%al; outb %al,$0x20; pop %rax; iretq");}
 void live(u64 l){if(l!=13){u8 x;do __asm__ volatile("mov $0x3fd,%%dx; inb %%dx,%0":"=a"(x)::"dx");while(!(x&32));outb(0x3f8,l);}}
 // oops: Golem itself stumbled: say where, and stop. That must never happen.
 static void letter(u8 c){u8 x;do __asm__ volatile("mov $0x3fd,%%dx; inb %%dx,%0":"=a"(x)::"dx");while(!(x&32));outb(0x3f8,c);}
@@ -43,7 +47,8 @@ __attribute__((naked)) static void oops(void){__asm__ volatile("mov %rsp,%rcx; a
 static u64 idt[512]; 
 // a pendrive in memory: names, bytes, and what files.c asks of the firmware
 static struct { char n[128]; u8 *p; u64 size, there, all, far; } F[32];      // (all: a file that is bigger than what we have of it: the rest is empty. For big disks)
- static struct { u64 slot[16]; u64 f, at, dir; char n[128]; } H[4096]; static u64 hs; static u64 root_[16];
+ static struct { u64 slot[16]; u64 f, at, dir; char n[128]; } *const H=(void*)0x1000000; static u64 hs;      // (the big lists of this bench lie in memory of their own, not in the program: the second wall copies all shared variables each time, and the real Mantle has only 66 KB of them)
+ static u64 root_[16];
 #ifdef HEAVY
 #define SAVES_AT (u8*)0x80000000
 #else
@@ -221,6 +226,9 @@ static u64 walls_test(void){
  put_file("mantle\\rooms\\t.txt","disk rest.img\nmemory 8\nthrow away afterwards yes\n"); may_read((u8*)"t"); K[1]=(u64)esc_later; u64 w=room_session(0,may_disk(),2); want(!w&&!room_note&&!room_at,"Esc in a room to throw away: nothing waits");
  put_file("mantle\\rooms\\t.txt","disk rest.img\nmemory 8\ninternet yes\n"); may_read((u8*)"t"); escs=0; w=room_session(0,(u8*)"rest.img",2); want(w&&room_size==8388608&&may_internet(),"Esc in an ordinary one: it waits, with the memory its file says"); may_default(); want(room_session(w,(u8*)"rest.img",2)==w&&may_internet(),"the same disk without settings is another room: it isn't given that one");
  put_file("mantle\\rooms\\t.txt","disk rest.img\nmemory 8\n"); may_read((u8*)"t"); escs=0; w=room_session(w,(u8*)"rest.img",2); want(w&&!may_internet(),"it waited, and its file changed: it lost that right"); K[1]=(u64)nokey; room_end_waiting(); may_default();
+ // a room that does nothing but restart: Esc still brings you out (until 2 January 2027 no key was ever looked at in such a room)
+ {static u8 s[65536]; s[0]=0xb0; s[1]=0xfe; s[2]=0xe6; s[3]=0x64; s[4]=0xeb; s[5]=0xfe; s[510]=0x55; s[511]=0xaa; write_file((u8*)"mantle\\disks\\again.img",s,65536);}
+ put_file("mantle\\rooms\\t.txt","disk again.img\nmemory 8\n"); may_read((u8*)"t"); K[1]=(u64)esc_later; escs=0; u64 t9=ticks(); w=room_session(0,may_disk(),2); t9=(ticks()-t9)/ticks_ms; want(w&&restarts>20&&t9<9000,"a room that only restarts, for ever: Esc held brings you out"); show_number(restarts); show((u8*)" restarts\n"); K[1]=(u64)nokey; if(w)room_end_waiting(); may_default();
  // a room that goes out by your word ("mantle net"): its save, loaded later, doesn't; back to it from the same room (F9): it still may
  put64((u64)may_next+MA_INTERNET,1); if(!typing_start())return 0; may_default(); room_run(300); type_in((u8*)"before"); room_pause(); want(may_internet()&&save_room(),"mantle net: it may go out, and is saved"); want(load_room()&&may_internet(),"F9 in that room: it still may"); room_end_waiting();
  want(load_room()&&!may_internet(),"the same save, loaded without that room: a file alone gives no right"); room_end_waiting();
@@ -232,6 +240,11 @@ static u64 walls_test(void){
  shared_new((u8*)"box",9); put_file("mantle\\rooms\\s.txt","shared box\nminutes 1\nmemory 16\ndisk rest.img\n"); may_read((u8*)"s"); made=disk_start((u8*)"rest.img"); may_default(); u64 where=drive_(DRIVE_SHARED,D_AT); want(made&&where,"its settings name a shared folder: it's there");
  {ide_out(0x1f6,0xf0,1);ide_out(0x1f2,1,1);ide_out(0x1f3,100,1);ide_out(0x1f4,0,1);ide_out(0x1f5,0,1);ide_out(0x1f7,0x30,1);for(u64 i=0;i<128;i++)ide_out(0x1f0,0x476f6c65,4);} room_pause(); room_end_waiting(); u8*sf=read_file(shared_path((u8*)"box")); want(sf&&get32((u64)sf+51200)==0x476f6c65,"what it wrote is in the shared folder's file"); give(sf);
  made=disk_start((u8*)"rest.img"); want(made&&!drive_(DRIVE_SHARED,D_AT)&&!shared_put((u8*)"box",0),"a room without that line: it isn't there, and can't be put in"); room_end();
+ // the second wall: only the room whose settings say so gets it; its save keeps it, also when the file says no today; "not clear" is a yes
+ {u64 was=second_always; second_always=0; u64 h=hatch_asked[ASK_KEY]; put_file("mantle\\rooms\\w.txt","disk rest.img\nmemory 16\n"); may_read((u8*)"w"); want(!next_is(MA_SECOND)&&typing_start()&&!second_at,"a room whose settings don't name the second wall: there's none"); room_run(200); want(hatch_asked[ASK_KEY]==h,"and nothing goes through its hatch"); room_end();
+ put_file("mantle\\rooms\\w.txt","disk rest.img\nmemory 16\nsecond wall yes\n"); may_read((u8*)"w"); made=typing_start(); may_default(); want(made&&second_at&&may_second(),"second wall yes: it stands"); room_run(300); want(hatch_asked[ASK_KEY]>h+2&&on_screen((u8*)"Golem is its BIOS"),"the room runs, and Mantle asks through the hatch"); room_pause(); want(!second_at&&save_room(),"it stands still: saved");
+ put_file("mantle\\rooms\\w.txt","disk rest.img\nmemory 16\nsecond wall no\n"); want(load_room()&&may_second()&&room_wake()&&second_at,"its file says no today: its save keeps the wall all the same"); type_in((u8*)"more"); want(on_screen((u8*)"more"),"and it goes on"); room_end();
+ may_default(); may_line((u8*)"second wall perhaps"); want(next_is(MA_SECOND),"not clear: it stands"); may_default(); second_always=was;}
  // its minutes
  may_read((u8*)"s"); K[1]=(u64)nokey; u64 t0=ticks(); w=room_session(0,(u8*)"rest.img",2); t0=(ticks()-t0)/ticks_ms/1000; want(w&&t0>=60&&t0<75,"after its one minute it stands still by itself"); show((u8*)"        seconds: "); show_number(t0); show((u8*)"\n"); if(w)room_end_waiting(); may_default();
  lie_test(); u64 l=lies_bad<=!may(N_STOPS,27); /* (Bochs has no "wake me after one step": one lie is seen) */ virus_points(); return ok_all&&l;}
@@ -348,7 +361,7 @@ static u64 own_test(void){
  {u64 q=1;while(F[q].there)q++;u8*c=(u8*)mem_take(193);copy(c,p,786432);copy(c+786432,(u8*)"GOLEMEND",8);put64((u64)c+786440,786432);put64((u64)c+786448,0);put64((u64)c+786456,all_marks(c,786456));u8*n=(u8*)"EFI\\BOOT\\BOOTX64.EFI";copy((u8*)F[q].n,n,length(n)+1);F[q].p=c;F[q].size=786464;F[q].there=1;}
 #endif
  for(int k=0;k<3;k++){
-  fill((u8*)m,0,size); for(u64 i=0;i<get16(h+6);i++){u64 s=h+24+get16(h+20)+i*40;copy((u8*)m+get32(s+12),p+get32(s+20),get32(s+16));}
+  fill((u8*)m,0,size); copy((u8*)m,p,get32(h+84)); for(u64 i=0;i<get16(h+6);i++){u64 s=h+24+get16(h+20)+i*40;copy((u8*)m+get32(s+12),p+get32(s+20),get32(s+16));}
   fill((u8*)desk_,0,8800); copy((u8*)desk_,(u8*)"NEEDLE-1",8); copy((u8*)desk_+64,(u8*)OWN,length((u8*)OWN)+1); put64((u64)desk_+56,SAY_HERE);
   u64 was=borrowed(); firmware_function go=(firmware_function)(m+get32(h+40)); u64 r=go(7,(u64)T,0,0,0,0,0,0,0,0);
   show((u8*)"OWN: answer ");show_number(r);show((u8*)"\n"); u8*t=(u8*)get64((u64)desk_+56); if(t&&(u64)t!=SAY_HERE){show(t);give(t);}
@@ -356,14 +369,15 @@ static u64 own_test(void){
  }
  return 1;}
 #endif
-void fake_start(void){ outb(0x3fb,3);
+static u64 me_row[16];
+void fake_start(void){ if(small_side)small_begins(); outb(0x3fb,3); me_row[8]=0x200000; me=(u64)me_row;
  for(u64 i=0;i<256;i++){u64 f=(u64)(i==32?irq:oops); idt[i*2]=(f&0xffff)|24<<16|0x8e0000000000|(f>>16&0xffff)<<48; idt[i*2+1]=f>>32;}
  struct{unsigned short n;u64 a;}__attribute__((packed)) d={4095,(u64)idt}; __asm__ volatile("lidt %0"::"m"(d));
  outb(0x20,0x11);outb(0xa0,0x11);outb(0x21,32);outb(0xa1,40);outb(0x21,4);outb(0xa1,2);outb(0x21,1);outb(0xa1,1);outb(0x21,0xfe);outb(0xa1,0xff);
  outb(0x43,0x34);outb(0x40,0);outb(0x40,0x40);
  __asm__ volatile("sti");
  C[1]=(u64)out; for(int i=2;i<9;i++)C[i]=(u64)yes_; C[9]=(u64)M; K[1]=(u64)nokey;
- for(int i=0;i<64;i++)B[i]=(u64)yes_; B[5]=(u64)pages;B[8]=(u64)pool;B[6]=(u64)pages_back;B[9]=(u64)pool_back;B[31]=(u64)stall; 
+ for(int i=0;i<64;i++)B[i]=(u64)yes_; B[5]=(u64)pages;B[8]=(u64)pool;B[6]=(u64)pages_back;B[9]=(u64)pool_back;B[31]=(u64)stall; if(WHAT==12||WHAT==13)B[32]=(u64)watchdog; 
  R[3]=(u64)yes_; T[8]=(u64)C;T[6]=(u64)K;T[12]=(u64)B;T[11]=(u64)R;
  system_table=(u64)T;boot=(u64)B;runtime=(u64)R;screen=(u64)C;keys=(u64)K;columns=170;rows=36;all_rows=40;
  root_[1]=(u64)fopen_; root=(u64)root_; ears=0;

@@ -63,7 +63,7 @@ u64 picture_place(u64 y)
         at = at % LAYERS;
         if (at + picture_long > LAYERS) return 0;
     }
-    if (at + picture_long > picture_memory()) return 0;
+    if (at > picture_memory() || picture_long > picture_memory() - at) return 0;
     return picture_mem(at);
 }
 // The dots of a line go out through here: each one so many times.

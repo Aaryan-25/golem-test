@@ -43,6 +43,7 @@ void help()
     help_group((u8 *)"INTERNET, AND CLAUDE");
     help_line((u8 *)"wifi", (u8 *)"networks: choose, join");
     help_line((u8 *)"net [NAME]", (u8 *)"try the internet");
+    help_line((u8 *)"traffic", (u8 *)"what went out, what came in");
     help_line((u8 *)"update", (u8 *)"fetch what is new");
     help_line((u8 *)"report WORDS", (u8 *)"write to Claude");
     help_line((u8 *)"photo", (u8 *)"send a photo of the screen");

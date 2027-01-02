@@ -8,15 +8,17 @@
 //     internet no                 may it go out? Only through the one door that writes everything down
 //     shared no                   yes = SHARING: it sees the one shared folder, and gets files from you on its CD (mantle/drives/given.c). A name instead = a shared folder of its own
 //     sound no                    yes = the tones of its old loudspeaker sound, quietly (mantle/chips/speaker.c)
+//     real sound no               yes = it has a sound card, for music, films and games (mantle/chips/voice.c). Never a microphone
 //     disk read only no           yes = it can't write, not even into its own copy of the disk
 //     disk stays no               yes = what it writes on its disk goes into the disk's own file when it stops, for good (mantle/drives/back.c). An installed system needs that
 //     letters only no             yes = no pictures
 //     hide the date no            yes = its clock says 1 January 2020, and goes on from there
 //     true shape no               yes = its picture keeps its shape, with black at the sides. no = it fills the whole screen (mantle/view/stretch.c)
 //     big picture no              yes = its picture card has 16 MB instead of 4, for pictures up to 1920 by 1200 (mantle/chips/extra.c)
+//     picture key no              yes = F7 takes a picture of the room, from outside (mantle/view/shot.c). The room isn't told. no = F7 is the room's own key
 //     uefi no                     yes = it has a UEFI instead of a BIOS, for new Windows and new Linux (mantle/making/uefi.c). It gets 128 MB at least
 //     new disk 8                  its own disk isn't there yet: 8 GB, made when it starts for the first time (1 to 64)
-//     second wall no              yes = Mantle sits in a small room itself while it answers this one (mantle/walls/second.c)
+//     second wall full            full = while Mantle answers this one, it sits in a small room itself, and has none of the processor's rights there. yes = only the small room. no = neither (mantle/walls/second.c). Each new room says full; an older file without this line means no
 //     minutes 30                  so long it may run each time you go in. Not said = as long as you like
 //     newer network card yes      Intel's 82540EM, for Windows 7 to 10, which don't know the older one. Our own Linuxes only know the older one
 //     hide the newer interrupt chip no   yes = the tables don't name it, so a system takes the old ones. Windows XP is much faster that way (mantle/chips/power.c)
@@ -33,9 +35,9 @@
 // and a save too. But a save is only a file. So after loading one, Mantle reads the room's settings again, and the room gets only
 // what BOTH allow. Take a right away in the file, and all older saves of that room have lost it too.
 //
-// THE OTHER PARTS ASK HERE, each time, before they do something: may_internet(), may_sound(), may_shared() (0, or the folder's
-// name), may_memory() (0 = not said), may_throw(), may_virus(), may_not_write(), may_not_draw(), may_not_date(), may_minutes() (0
-// = as long as you like).
+// THE OTHER PARTS ASK HERE, each time, before they do something: may_internet(), may_sound(), may_real(), may_shared() (0, or the
+// folder's name), may_memory() (0 = not said), may_throw(), may_virus(), may_not_write(), may_not_draw(), may_not_date(),
+// may_minutes() (0 = as long as you like).
 // may_at: the settings of the room that is there; if there's none, those for the next one.
 u64 may_at() { if (room_note && get64(room_note + NOTE_EXTRA)) return extra(X_MAY); return (u64)may_next; }
 // may_is: one of the settings of the room that runs.
@@ -51,6 +53,8 @@ u64 may_virus() { return may_is(MA_VIRUS) != 0; }
 u64 may_internet() { return may_is(MA_INTERNET) == 1 && !may_virus() && !DANGER; }
 // may_sound: may it make sounds?
 u64 may_sound() { return may_is(MA_SOUND) == 1 && !may_virus() && !DANGER; }
+// may_real: may it have a sound card?
+u64 may_real() { return may_is(MA_REAL) == 1 && !may_virus() && !DANGER; }
 // may_throw: is it thrown away at the end?
 u64 may_throw() { return may_is(MA_THROW) == 1 || may_virus(); }
 // may_not_write: is its disk read only?
@@ -72,6 +76,9 @@ u64 may_no_power() { return may_is(MA_NO_POWER) == 1; }
 u64 may_second() { u64 v = may_is(MA_SECOND); if (v > 1) return 2; return v; }
 // may_shape: does its picture keep its shape?
 u64 may_shape() { return may_is(MA_SHAPE) == 1; }
+// may_pictured: may you take pictures of it with F7? (Nothing that the room gets, or hears of. So also in a room with everything
+// off.)
+u64 may_pictured() { return may_is(MA_PICTURED) == 1; }
 // may_big_next: does the next room get the big picture card? (Asked once, when its memory is taken. After that the memory itself
 // says it: extra_more.)
 u64 may_big_next() { return get64((u64)may_next + MA_BIG) == 1; }
@@ -112,7 +119,7 @@ u64 may_fits(u8 *m, u64 size)
     u8 name[60]; copy(name, m + MA_NAME, 59); name[59] = 0; if (get64((u64)m + MA_VIRUS)) return 0;
     if (!name[0]) return 1;
     u8 now[60]; may_whose(name, now); copy(name, now, 60);
-    u8 was[360]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
+    u8 was[MA_ROOM]; copy(was, may_next, MA_ROOM); u64 there = may_read(name); u64 most = 64;
     if (there && get64((u64)may_next + MA_MEMORY)) most = get64((u64)may_next + MA_MEMORY);
     u64 fine = size <= most * 1048576 && !get64((u64)may_next + MA_VIRUS); copy(may_next, was, MA_ROOM); return fine;
 }
@@ -124,12 +131,13 @@ u64 may_by_word() { return room_note && get64(room_note + NOTE_EXTRA) && !may_na
 // may_both: a save is loaded, and the settings have changed since: from both, take what allows less.
 void may_both(u8 *from, u64 word)
 {
-    u8 was[360]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
+    u8 was[MA_SIZE]; copy(was, from, MA_SIZE); was[MA_NAME + 59] = 0; was[MA_SHARED + 59] = 0; u64 w = (u64)was;
     // (the room may have another name today)
     u8 now[60]; now[0] = 0; if (was[MA_NAME]) may_whose(was + MA_NAME, now); copy(was + MA_NAME, now, 60);
     may_read(was + MA_NAME); u64 n = (u64)may_next;
     if (get64(w + MA_INTERNET) != 1) put64(n + MA_INTERNET, 0); else if (!was[MA_NAME] && word) put64(n + MA_INTERNET, 1);
     if (get64(w + MA_SOUND) != 1) put64(n + MA_SOUND, 0);
+    if (get64(w + MA_REAL) != 1) put64(n + MA_REAL, 0);
     if (get64(w + MA_STAYS) != 1) put64(n + MA_STAYS, 0);
     if (!same(was + MA_SHARED, may_next + MA_SHARED)) may_next[MA_SHARED] = 0;
     // what was promised, stays promised
@@ -158,7 +166,7 @@ void may_again()
 u64 may_same() { return same(may_name(), may_next + MA_NAME); }
 
 // may_command: "mantle may": which rooms are there; "mantle may NAME": what may it do; "mantle may new NAME DISK": a new file,
-// with no to everything. (Only the big picture card is a yes: it's no right, it only takes 12 MB.)
+// with no to everything. (Only the big picture card is a yes: it's no right, it only takes 12 MB. And the second wall stands.)
 void may_command(u8 *w)
 {
     while (*w == ' ') w++;
@@ -178,7 +186,8 @@ void may_command(u8 *w)
         if (!*w) w = (u8 *)"linux";
         if (!may_good_name(name) || !may_good_name(w)) { show_line((u8 *)"A name may have letters, digits, - and _"); return; }
         if (exists(may_file(name))) { show_line((u8 *)"There's a room of that name already."); return; }
-        may_default(); put64((u64)may_next + MA_BIG, 1); copy(may_next + MA_DISK, w, length(w) + 1);
+        may_default(); may_new_wall(); put64((u64)may_next + MA_BIG, 1);
+        copy(may_next + MA_DISK, w, length(w) + 1);
         if (may_write(name)) {
             show((u8 *)"Made: "); show_line(may_file(name));
         } else show_line((u8 *)"It couldn't be written to the pendrive.");

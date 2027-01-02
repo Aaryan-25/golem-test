@@ -244,6 +244,10 @@ static u64 walls_test(void){
  {u64 was=second_always; second_always=0; u64 h=hatch_asked[ASK_KEY]; put_file("mantle\\rooms\\w.txt","disk rest.img\nmemory 16\n"); may_read((u8*)"w"); want(!next_is(MA_SECOND)&&typing_start()&&!second_at,"a room whose settings don't name the second wall: there's none"); room_run(200); want(hatch_asked[ASK_KEY]==h,"and nothing goes through its hatch"); room_end();
  put_file("mantle\\rooms\\w.txt","disk rest.img\nmemory 16\nsecond wall yes\n"); may_read((u8*)"w"); made=typing_start(); may_default(); want(made&&second_at&&may_second(),"second wall yes: it stands"); room_run(300); want(hatch_asked[ASK_KEY]>h+2&&on_screen((u8*)"Golem is its BIOS"),"the room runs, and Mantle asks through the hatch"); room_pause(); want(!second_at&&save_room(),"it stands still: saved");
  put_file("mantle\\rooms\\w.txt","disk rest.img\nmemory 16\nsecond wall no\n"); want(load_room()&&may_second()&&room_wake()&&second_at,"its file says no today: its save keeps the wall all the same"); type_in((u8*)"more"); want(on_screen((u8*)"more"),"and it goes on"); room_end();
+ // a new room has the whole wall, unasked: one with settings (mantle may new) and one without (mantle room). Switched off in its file, its next start is without
+ may_default(); may_command((u8*)" new fresh rest.img"); h=hatch_asked[ASK_KEY]; may_read((u8*)"fresh"); made=typing_start(); may_default(); want(made&&second_at&&second_full&&may_second()==2,"mantle may new: the whole second wall stands, unasked"); room_run(300); want(hatch_asked[ASK_KEY]>h+2&&on_screen((u8*)"Golem is its BIOS"),"and the room runs behind it"); room_end();
+ may_set((u8*)"fresh",(u8*)"second wall",(u8*)"no"); may_read((u8*)"fresh"); made=typing_start(); may_default(); want(made&&!second_at&&!may_second(),"switched off in its settings: its next start is without"); room_end();
+ K[1]=(u64)esc_later; escs=0; h=hatch_asked[ASK_KEY]; w=room_session(0,(u8*)"",0); want(w&&may_second()==2&&hatch_asked[ASK_KEY]>h,"a new room without settings: the whole wall too"); K[1]=(u64)nokey; if(w)room_end_waiting();
  may_default(); may_line((u8*)"second wall perhaps"); want(next_is(MA_SECOND),"not clear: it stands"); may_default(); second_always=was;}
  // its minutes
  may_read((u8*)"s"); K[1]=(u64)nokey; u64 t0=ticks(); w=room_session(0,(u8*)"rest.img",2); t0=(ticks()-t0)/ticks_ms/1000; want(w&&t0>=60&&t0<75,"after its one minute it stands still by itself"); show((u8*)"        seconds: "); show_number(t0); show((u8*)"\n"); if(w)room_end_waiting(); may_default();
@@ -325,6 +329,9 @@ static u64 beeps_test(void){
 #ifdef NET
 #include "world.c"
 #endif
+#ifdef HEAR
+#include "heard.c"
+#endif
 #ifdef HEAVY
 #include "heavy.c"
 #endif
@@ -399,6 +406,9 @@ void fake_start(void){ if(small_side)small_begins(); outb(0x3fb,3); me_row[8]=0x
 #endif
 #ifdef REALKEYS
  {said=take(SAID_ROOM+8);orders_start();look();u64 r=rk_all();show((u8*)"HOLD ");show_number(r);show((u8*)"\n");goto over;}
+#endif
+#ifdef HEAR
+ if(linux_in()){said=take(SAID_ROOM+8); orders_start(); look(); u64 r=hear_test(); show((u8*)"SOUND "); show_number(r); show((u8*)"\n");} else
 #endif
 #ifdef NET
  R[3]=(u64)w_clock; if(NET==2){said=take(SAID_ROOM+8); orders_start(); u64 r=net_attack(ATTACK+1,ROOMS); show((u8*)"NET "); show_number(r); show((u8*)"\n");} else

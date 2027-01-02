@@ -372,7 +372,10 @@ u64 second_wants() { u64 w = may_second(); if (second_always > w) w = second_alw
 // second_cant: it can't be built. Then the room doesn't start: a wall that isn't there is never passed over in silence.
 u64 second_cant(u8 *why)
 {
-    show((u8 *)"The second wall can't be built here: "); show_line(why); return 0;
+    show((u8 *)"The second wall can't be built here: "); show_line(why);
+    if (*may_name()) show_line((u8 *)"To start this room without it: SECOND WALL in its PERMISSIONS, MORE (in its settings: second wall no).");
+    else show_line((u8 *)"A room of its own can do without it: mantle may new NAME DISK, and in its settings: second wall no.");
+    return 0;
 }
 // second_stop: the small room is taken away, and everything in it is wiped. (Its tree lies in pages of the first wall's:
 // wall_stop gives them back.)
@@ -491,8 +494,9 @@ void second_goes(u64 job, u64 most, u64 from)
         put64(n + N_WHY, 0); put64(n + N_LIMIT, now);
         firmware_function go = (firmware_function)second_at; go(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         // (the small side goes into the room, and could leave the switch of the big boxes as the room had it. Then the next order
-        // of ours that puts them away would be a mistake, and here nobody catches those)
-        if (kinds_big) order(DO_PUT_X, kinds_big, 0, 0);
+        // of ours that puts them away would be a mistake, and here nobody catches those. Only asked
+        // first: writing it is slow where this PC is a pretend one itself)
+        if (kinds_big && order(DO_GET_X, 0, 0, 0) != kinds_big) order(DO_PUT_X, kinds_big, 0, 0);
         u64 t = ticks(); second_places(1); u64 why = get64(n + N_WHY);
         if (why) {
             second_fails(why - 256, get64(n + N_AT), get64(n + N_PLACE));

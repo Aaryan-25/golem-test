@@ -27,7 +27,12 @@ void eye_round(u8 *line)
         clear(); show_line((u8 *)"Eye can't be opened now. update can bring another one.");
         open_eye = 0;
     }
-    if (wants == WANTS_RUN) { clear(); open_eye = 0; run(line); line[0] = 0; }      // "health test"
+    // ("health test"; and "mantle watch sums", the page WATCH looks anew: after that one Eye comes back, and shows it)
+    if (wants == WANTS_RUN) {
+        clear(); u64 back_ = starts(line, (u8 *)"mantle watch"); open_eye = 0;
+        if (back_) show_line((u8 *)"Looking at the room's disk ...");
+        run(line); line[0] = 0; if (back_) open_eye = 1;
+    }
     if (wants == WANTS_NEEDLE) {
         clear(); open_eye = 0; looks = 0; idle_wait = idle_first;
         if (line[0]) {

@@ -78,6 +78,7 @@ void sets_updates()
     row((u8 *)"How much | record | g | # 64 4096 64 KB | 512 | Eye's record of who talked to whom may get so big. Then it begins a new one, and keeps the one before. With a time limit all are kept until they are too old. |");
     row((u8 *)"Keep it for | record-keep | g | # 1 999 1 | 1 | So many of what the next line says, such as 30 minutes (it needs a unit there). Older things are wiped, from Eye and from the disk. |");
     row((u8 *)"Counted in | record-unit | g | by-size seconds minutes hours days weeks months years forever | by-size | By size: no time limit, only the size above counts. Forever: nothing is ever thrown away. Ten minutes or less: nothing is written to the disk. |");
+    row((u8 *)"Count the traffic | traffic | g | off on | off | Every byte that leaves this PC or comes in, with its place on the internet and who it was. EYE gets the page TRAFFIC. Off: nothing is counted. | | traffic");
     row((u8 *)"On photos | eye-photos | l | off on | on | On a photo that a task takes, the words inside the eye name what was touched. Off: they don't. |");
     page((u8 *)"6 ABOUT");
     row((u8 *)"Golem | about-golem | i | | | The one on this disk or pendrive now. | 0");
@@ -119,8 +120,9 @@ void sets_room(u8 *name)
         add(sets, (u8 *)" | room-right | r | ");
         if (i == RIGHT_MEMORY) add(sets, (u8 *)"64-MB 128-MB 256-MB 512-MB 1024-MB | 64-MB | ");
         else if (i == RIGHT_SIZE) add(sets, (u8 *)"2-GB 4-GB 8-GB 16-GB 32-GB 64-GB | 8-GB | ");
+        else if (i == RIGHT_SECOND) add(sets, (u8 *)"no yes full | full | ");
         else add(sets, (u8 *)"no yes | no | ");
-        // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =, 14 is >, 15 is ?)
+        // (one letter, as behind @may: 10 is :, 11 is ;, 12 is <, 13 is =, 14 is >, 15 is ?, 16 is @, 17 is A)
         u8 one[2]; one[0] = (u8)('0' + i); one[1] = 0;
         add(sets, none); add(sets, (u8 *)" | "); add(sets, one); add(sets, (u8 *)" ");
         add(sets, name); add(sets, (u8 *)"\n");
@@ -131,13 +133,15 @@ void sets_rooms()
 {
     page((u8 *)"5 ALL ROOMS");
     row((u8 *)"Every room | rooms | d | | | Start one, go on with the one that waits, look at the saves. | | >ROOMS");
-    row((u8 *)"A new room | room-new | d | | | Choose a disk. The room gets settings of its own, with everything off, and a page here. | | >NEW ROOM");
+    row((u8 *)"A new room | room-new | d | | | Choose a disk. The room gets settings of its own, with everything off but the second wall, and a page here. | | >NEW ROOM");
+    row((u8 *)"Watch the rooms | watch-rooms | g | off on | off | EYE gets the page WATCH: what a program changed on a room's disk, and which files start with the PC. Golem compares the disk with how it was before. When a room is switched off, it's looked at once more by itself; with a big disk that takes some seconds. | | watch");
     // The tests of Mantle, as you can type them. Nobody is asked anything meanwhile, and what they say comes as a page.
     page((u8 *)"5 TESTS");
     row((u8 *)"A room | test-room | d | | | Makes a room, types in it, saves it, goes back to the save, and throws it away. About five seconds. | | mantle room test");
     row((u8 *)"Linux | test-linux | d | | | Starts the small Linux in a room, and types in it. Less than a minute. The first time it's fetched, 3 MB. | | mantle linux test");
     row((u8 *)"The internet | test-net | d | | | One room goes out through the door that writes everything down, another one can't. About a minute. It needs the internet. | | mantle net test");
     row((u8 *)"The shared folder | test-shared | d | | | A file goes from one room to another, and a third one can't see it. About a minute. | | mantle shared test");
+    row((u8 *)"Real sound | test-sound | d | | | A small program in a room plays three notes on its sound card, and what comes out is compared. Another room, without the right, finds no card. A few seconds. | | mantle sound test");
     row((u8 *)"The walls | test-walls | d | | | Everything on the list before the first virus: nasty programs run against the walls. About four minutes. At the end stands OK or NO for each line. | | mantle attack all");
     u64 n = may_list(); if (n > ROOMS_MOST) n = ROOMS_MOST;
     for (u64 i = 0; i < n; i++) sets_room(may_row(i));

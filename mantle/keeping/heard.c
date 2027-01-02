@@ -36,10 +36,19 @@ void heard_name(u8 *to, u64 most)
     ear_text(to, n, most); for (u64 i = 0; to[i]; i++) if (to[i] == ' ') to[i] = '-';
     for (u64 i = 0; to[i]; i++) if (to[i] <= ' ' || to[i] > 126 || to[i] == '|' || to[i] == '\\') to[i] = '?';
 }
+// heard_guest: who the room is, for the table of the traffic (golem/traffic.c). Golem counts the packets, and finds the name on
+// the first page of the ears. Mantle's own trials stand there too: what they send really leaves.
+void heard_guest()
+{
+    if (!ears || small_side) return;
+    u8 t[GUEST_MOST + 1]; fill(t, 0, GUEST_MOST + 1);
+    if (heard_trial()) add(t, (u8 *)"(Mantle's tests)"); else heard_name(t, GUEST_MOST);
+    copy((u8 *)(ears + EAR_GUEST), t, GUEST_MOST + 1);
+}
 // heard_room: Mantle did this with the room.
 void heard_room(u8 *did)
 {
-    if (heard_trial()) return;
+    heard_guest(); if (heard_trial()) return;
     u8 t[64]; t[0] = 0; add(t, (u8 *)"room\\"); heard_name(t + 5, 50); ear(did, t, 0);
 }
 // heard_noise: this room makes so many lines that something else could hide between them. Said once, as long as Mantle is open.

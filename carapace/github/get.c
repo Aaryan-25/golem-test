@@ -248,7 +248,7 @@ u64 browser_ready()
         disk_get((u8 *)"browser"); if (!browser_disk()) return 0;
     }
     if (exists((u8 *)"mantle\\rooms\\browser.txt")) return 1;
-    u8 *t = (u8 *)"# The room with the browser. mantle start browser starts it.\r\ndisk browser.img\r\nmemory 512\r\ninternet yes\r\n";
+    u8 *t = (u8 *)"# The room with the browser. mantle start browser starts it.\r\ndisk browser.img\r\nmemory 512\r\ninternet yes\r\nsecond wall full\r\n";
     make_folder((u8 *)"mantle"); make_folder((u8 *)"mantle\\rooms");
     if (write_file((u8 *)"mantle\\rooms\\browser.txt", t, length(t))) return 1;
     show_line((u8 *)"The browser's settings couldn't be written: is the pendrive full?"); return 0;

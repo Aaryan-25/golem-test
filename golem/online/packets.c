@@ -17,18 +17,20 @@ u64 wifi_again();
 // send_ethernet: send what lies ready in "out", over the Wi-Fi or the phone. size: from the Ethernet header on.
 void send_ethernet(u64 size)
 {
-    if (air) { air_send(out + 44, size); return; }
+    if (air) { air_send(out + 44, size); return; }         // (that one counts it itself)
     u8 *h = out; u8 status[8]; u8 n[8]; u64 all = size + 44; if (!phone_there()) return;
     // a full last piece would look as if more is coming, so make it longer
     if (all % pipe_size == 0) { put32((u64)h + all, 0); all = all + 4; }
     fill(h, 0, 44); put32((u64)h, 1); put32((u64)h + 4, all); put32((u64)h + 8, 36); put32((u64)h + 12, size);
-    put64((u64)n, all); ask(data, 8, data, pipe_out, (u64)out, (u64)n, 500, (u64)status);
+    put64((u64)n, all);
+    if (ask(data, 8, data, pipe_out, (u64)out, (u64)n, 500, (u64)status) == 0) count_packet(out + 44, size, 0);
+    else count_unsent();
 }
 
 // next_packet: 1 = there's a new one in "packet". Waits only a moment.
 u64 next_packet()
 {
-    if (air) return air_next();
+    if (air) { if (!air_next()) return 0; count_packet(packet, packet_size, 1); return 1; }
     if (pile_at + 44 > pile_size) {
         u8 status[8]; u8 n[8]; pile_at = 0; pile_size = 0; if (!phone_there()) { pause(5); return 0; }
          put64((u64)n, 16384);
@@ -39,8 +41,8 @@ u64 next_packet()
     if (get32((u64)h) != 1 || all < 44 || pile_at + all > pile_size || from + packet_size > all) {
         pile_at = pile_size; return 0;
     }
-    packet = h + from; pile_at = pile_at + all;
-    return packet_size >= 14;
+    packet = h + from; pile_at = pile_at + all; if (packet_size < 14) return 0;
+    count_packet(packet, packet_size, 1); return 1;
 }
 
 // ---- IP and ARP -------------------------------------------------------------------------------------------------------------

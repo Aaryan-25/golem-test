@@ -36,6 +36,7 @@ enum { VERSION = 79 };
 #include "golem/screen.c"          // the screen and the keys
 #include "golem/ears.c"            // what talks to what, written down
 #include "golem/files.c"           // files on the pendrive
+#include "golem/traffic.c"         // the table of everything that goes out to the internet or comes in
 #include "golem/keeps/wishes.c"           // the numbers that you can change in SETTINGS
 #include "golem/keeps/diary.c"            // ... and kept on the pendrive
 #include "golem/code/scripts.c"           // the scripts, all in one text
@@ -44,10 +45,12 @@ enum { VERSION = 79 };
 #include "golem/code/guides.c"            // the guides in one text: is it whole, and what is in it?
 #include "golem/online/way.c"             // the small tools of the internet: big numbers, waiting, and the way out with a key
 #include "golem/online/usb.c"             // the phone at the USB port: talking to it, and RNDIS, its language
+#include "golem/online/count.c"           // counting what really leaves, and what really comes
 #include "golem/online/packets.c"         // packets in and out, and who has which address (IP and ARP)
 #include "golem/online/names.c"           // an address for ourselves (DHCP), and the addresses of others (DNS)
 #include "golem/online/tcp.c"             // TCP: one connection, in which nothing gets lost
 #include "golem/online/online.c"          // going online, and the command net
+#include "golem/online/told.c"            // the command traffic: the table as text
 #include "golem/seal/prints.c"            // fingerprints: SHA-256 and SHA-384
 #include "golem/seal/dice.c"              // numbers nobody can guess
 #include "golem/seal/halves.c"            // X25519: two half-keys make one key
@@ -134,6 +137,7 @@ enum { VERSION = 79 };
 #include "drivers/sound/codec.c"          // the codec: which way leads to the loudspeaker
 #include "drivers/sound/play.c"           // playing: how loud, a tone, and a WAV file
 #include "drivers/sound/sound.c"          // the command sound, and the hum of a room
+#include "drivers/sound/stream.c"         // a room's sound card: sound that goes on and on, a little at a time
 #include "drivers/blue/pipes.c"           // headphones: the secrets, the pipes, and opening channels
 #include "drivers/blue/agree.c"           // headphones: agreeing on the sound, and what the chip says meanwhile
 #include "drivers/blue/pair.c"            // headphones: calling, pairing, opening

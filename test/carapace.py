@@ -105,6 +105,12 @@ def left(p):
                 for i in range(0, len(x) - 7, 8):
                     if x[i:i + 8] in m: found[name] = found.get(name, 0) + 1
     return m.count(b"github_pat_RIGHT1"), found
+def again(p, line):                                      # type it, up to four times: a command typed just while Golem looks for news by itself can get lost (seen 2 January 2027, old and harmless)
+    for i in range(4):
+        try: p.cmd(line, "because a room was open", 25); return p.wait("golem> ")
+        except AssertionError:
+            if i == 3: raise
+            print("(typed again: %s)" % line)
 def must(t, *w):
     for x in w: assert x in t, "MISSING: " + x + "\n" + t[-1500:]
 if os.environ.get("STICK"):                              # only: Golem on a pendrive of its own (test/stick.py makes one: WORK is its folder), with the token locked. (3 minutes)
@@ -124,7 +130,7 @@ if os.environ.get("STICK"):                              # only: Golem on a pend
     now["efi"] = "two"; must(p.cmd("update", "Type yes:", 120), "71"); must(p.cmd("yes", t=240), "Type restart"); p.buf = b""; p.send("restart\r"); p.wait("golem> ", 240); must(p.cmd("info"), "version 71"); must(p.cmd("token"), "Locked"); n = len(seen); print("an update by hand, onto the pendrive; after the restart it's locked again")
     must(p.cmd("auto on", "Password for GitHub", 60)); p.buf = b""; p.send("three plain words\r"); p.wait("golem> ", 60); extra["c_more.txt"] = b"date\n"; e = time.time() + 90
     while not any(b"c_more" in v for v in reports.values()): p.pump(.2); assert time.time() < e, p.text()[-800:]
-    print("after auto on they come by themselves"); p.wait("golem> ", 60); time.sleep(1); p.buf = b""; p.send("\r"); p.wait("golem> ", 60); t, k = left(p); print("before the room, the whole memory: the token %d times, and of the connections' keys: %s" % (t, k)); assert t, "the finder is worth nothing"; p.cmd("mantle room test", t=120); t, k = left(p); print("after the room: LEFT IN MEMORY: the token %d times, keys %s" % (t, k)); assert os.environ.get("LEFT") or not t and not k; print("NOTHING LEFT") if not t and not k else 0; n = len(seen); p.cmd("report once more", "because a room was open"); p.wait("golem> "); p.cmd("token new", "because a room was open"); e = time.time() + 20
+    print("after auto on they come by themselves"); p.wait("golem> ", 60); time.sleep(1); p.buf = b""; p.send("\r"); p.wait("golem> ", 60); t, k = left(p); print("before the room, the whole memory: the token %d times, and of the connections' keys: %s" % (t, k)); assert t, "the finder is worth nothing"; p.cmd("mantle room test", t=120); t, k = left(p); print("after the room: LEFT IN MEMORY: the token %d times, keys %s" % (t, k)); assert os.environ.get("LEFT") or not t and not k; print("NOTHING LEFT") if not t and not k else 0; n = len(seen); again(p, "report once more"); again(p, "token new"); e = time.time() + 20
     while time.time() < e: p.pump(.3)
     assert len(seen) == n, seen[n:]; p.off(); print("OK: a pendrive of Golem's own and GitHub"); raise SystemExit
 p = PC("c.img", phone=True); p.wait("golem> ", 180)

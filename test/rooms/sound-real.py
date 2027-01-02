@@ -1,4 +1,5 @@
 # sound-real.py IMAGE ubuntu-sound.img OUT.wav [sound-linux.bin]: the whole way of a sound, on a pretend PC whose processor can really make rooms (an Intel computer with KVM): a Linux in a room (or the small program of "mantle sound test") -> the room's sound card -> Mantle -> Golem -> the PC's own sound chip (Intel HD Audio, pretended by QEMU) -> a file. The file is compared with what the room put in.
+# The rented computers are slow (there a room runs inside a room), so the sound can have holes of silence. But no number may be lost, doubled, wrong, or in the wrong place. Numbers that are zero can't be told from silence, so those aren't counted.
 # ubuntu-sound.img: ONLYDISK=1 sound.sh makes it. sound-linux.bin: sound-linux.sh makes it: our own small Linux with the driver. If it's given, the Ubuntu only counts as a try: on rented computers, where a room runs inside a room, it's often too slow for its own clock. "SOUND-REAL 1" = good. SKIP where the computer can't make rooms.
 import os, sys, time, shutil, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/.."); from pc import PC; import numpy as np
@@ -49,7 +50,8 @@ def linux(title, name, seconds, counts):
     if k >= 0:
         b = np.frombuffer(w[k:], "<u2").astype(np.int64)[:288000]; same = b == row(288000)[:len(b)]; n = len(b) if same.all() else int(same.argmin())
     t = tones(a, r); print("  %s: the file: %.1f seconds at %d; the loudest %d; pitches: %s" % (title, len(a) / 2 / r, r, np.abs(a.astype(int)).max() if len(a) else 0, {x: t.count(x) for x in set(t) if x and t.count(x) > 4}))
-    was = bad; want(n == 288000, "%s: the row that it played in the room came out of the PC's sound chip, to the last bit (%d of 288000 numbers in one piece)" % (title, n)); want(36 <= near(t, 440) <= 44, "%s: and its tone: 440 for two seconds (%d twentieths)" % (title, near(t, 440)))
+    was = bad; q = a.astype("<i2").astype(np.int64) & 0xffff; z = q[q != 0]; r0 = row(288000); r0 = r0[r0 != 0]; z = z[:len(r0)]; m = z == r0[:len(z)]; m = len(z) if m.all() else int(m.argmin()); f = np.flatnonzero(q); first = f[0] if len(f) else 0; last = f[m - 1] if m else 0; quiet = max(0, int(last - first + 1 - 288000)) / 96
+    want(m == len(r0), "%s: the row that it played in the room came out of the PC's sound chip: %d of its %d numbers, in order, to the last bit; %d of 288000 in one piece; silence in between: %.0f thousandths of a second" % (title, m, len(r0), n, quiet)); want(36 <= near(t, 440) <= 44, "%s: and its tone: 440 for two seconds (%d twentieths)" % (title, near(t, 440)))
     if not counts: print("  (this one is only a try)"); bad = was
 if len(sys.argv) > 4: subprocess.check_call(["mcopy", "-o", "-i", part, sys.argv[4], "::/mantle/linux.bin"]); put("mantle/rooms/small.txt", "disk linux\nmemory 64\nreal sound yes\n"); linux("our small Linux", "small", 50, 1)
 linux("a whole Ubuntu", "player", float(os.environ.get("SECONDS_", 100)), len(sys.argv) < 5)

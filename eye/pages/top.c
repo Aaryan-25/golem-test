@@ -31,13 +31,13 @@ void top_line()
 {
     u8 t[40]; u64 here = 0; u64 x = 8 + head(8, 4, (u8 *)"EYE", 32, 1) + 34;
     u64 gap = 28; if (wide_ < 800) { gap = 14; x = x - 14; }                               // (a small screen)
-    u64 tabs = 4 + traffic_page();
+    u64 tabs = 4 + traffic_page(); u64 big = 24; if (tabs > 4 && wide_ < 1000) big = 20;
     for (u64 i = 0; i < tabs; i++) {
         u8 *n = (u8 *)"LIVE"; u64 p = i; if (i == 1) n = (u8 *)"STRINGS"; if (i == 2) n = (u8 *)"FILES";
         if (i == 3) { n = (u8 *)"BORROWED"; p = PAGE_BORROWED; }
         if (i == 4) { n = (u8 *)"TRAFFIC"; p = PAGE_TRAFFIC; }
         if (p == eye_page) here = i;
-        u64 w = head(x, 10, n, 24, p == eye_page); spot(S_PAGE, p, x - 8, 4, w + 16, 32); x = x + w + gap;
+        u64 w = head(x, 34 - big, n, big, p == eye_page); spot(S_PAGE, p, x - 8, 4, w + 16, 32); x = x + w + gap;
     }
     ink = 255; if (x + 470 < wide_) {
         x = wide_ - 470; t[0] = 0; add_number(t, sum_times, 0); top_number(x, (u8 *)"HEARD", t); t[0] = 0;

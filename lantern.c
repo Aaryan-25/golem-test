@@ -9,7 +9,7 @@
 typedef unsigned long long u64;
 typedef unsigned char u8;
 
-enum { VERSION = 64 };
+enum { VERSION = 65 };
 
 #include "golem/tools.c"           // the small tools
 #include "golem/play.c"            // pressing keys by itself, for tests
@@ -90,4 +90,5 @@ enum { VERSION = 64 };
 #include "lantern/start/type.c"           // typing in the text box
 #include "needle/guide/buttons.c"         // the two buttons: left tells about it, right opens it
 #include "lantern/start/point.c"          // the pointer in Lantern
+#include "lantern/start/wake.c"           // the PC was switched on: first the eye wakes up, then the words come
 #include "lantern/start/start.c"          // the start of Lantern, and the keys

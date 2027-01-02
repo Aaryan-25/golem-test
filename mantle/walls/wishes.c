@@ -91,7 +91,8 @@ u64 attack_bios_make()
 // the fingerprint right again. Loading must say no, or give a room that may go wrong as much as it likes. The good one is made
 // once, and stays in memory; so the pendrive isn't written to each time (only the good save, and a small disk for it: both are
 // deleted).
-// Every second good save has a disk that counts as a big one (mantle/drives/big.c), so its pieces go another way.
+// Every second good save has a disk that counts as a big one (mantle/drives/big.c), so its pieces go another way, and the big
+// picture card (mantle/chips/extra.c), so there are pages of that too.
 // (a little over 1 MB, and not a whole number of chunks)
 u8 *good_save; u64 good_size; u64 attack_big_; enum { BIG_TRY = 1114624 };
 // attack_disks: a disk full of rubbish, often with one thing in it that is right.
@@ -113,7 +114,9 @@ u64 attack_save_ready()
     put64((u64)d, 0xfeebf4fb); put16((u64)d + 510, 0xaa55); make_folder((u8 *)"mantle");
     make_folder((u8 *)"mantle\\disks");
     u64 went = write_file((u8 *)"mantle\\disks\\attack.img", d, size); give(d); attack_disks(1);
-    if (!went || !room_make(A_ROOM, bad_orders, 0) || !disk_put((u8 *)"attack.img")) return 0;
+    may_default(); put64((u64)may_next + MA_BIG, attack_big_); u64 made = went && room_make(A_ROOM, bad_orders, 0); may_default();
+    if (!made || !disk_put((u8 *)"attack.img")) return 0;
+    fill((u8 *)picture_mem(0), 7, 3 * PAGE);
     put64(room_note + NOTE_KIND, KIND_PC); bios_switch_on(); room_run(60); u8 s[512];
     fill(s, 7, 512);
     if (!drive_in(DRIVE_DISK, 512, s, 512) || !drive_in(DRIVE_DISK, disk_(D_SIZE) - 512, s, 512)) return 0;

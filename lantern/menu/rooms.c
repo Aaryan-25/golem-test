@@ -99,7 +99,7 @@ u64 rooms_disks(u8 *folder_, u64 n)
 
 // The things a room may do, by number: how the file calls them, the word in the menu, and what it says under it. (0 to 9 stand in
 // SETTINGS too, lantern/sets/more.c; that page only knows numbers of one digit.)
-enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHTS_ALL = 13 };
+enum { RIGHTS = 9, RIGHT_MEMORY = 9, RIGHT_SHARED = 10, RIGHT_SHAPE = 11, RIGHT_SIZE = 12, RIGHT_BIG = 13, RIGHTS_ALL = 14 };
 // right_name: what the file calls this right.   right_word: the word in the menu.   right_says: what stands under it.
 u8 *right_name(u64 i)
 {
@@ -113,6 +113,7 @@ u8 *right_name(u64 i)
     if (i == 8) return (u8 *)"hide the power saving";
     if (i == RIGHT_SHARED) return (u8 *)"shared";
     if (i == RIGHT_SHAPE) return (u8 *)"true shape";
+    if (i == RIGHT_BIG) return (u8 *)"big picture";
     if (i == RIGHT_MEMORY) return (u8 *)"memory";
     if (i == RIGHT_SIZE) return (u8 *)"new disk";
     return (u8 *)"throw away afterwards";
@@ -130,6 +131,7 @@ u8 *right_word(u64 i)
     if (i == 8) return (u8 *)"PLAIN CPU";
     if (i == RIGHT_SHARED) return (u8 *)"SHARING";
     if (i == RIGHT_SHAPE) return (u8 *)"TRUE SHAPE";
+    if (i == RIGHT_BIG) return (u8 *)"BIG PICTURE";
     if (i == RIGHT_MEMORY) return (u8 *)"MEMORY";
     if (i == RIGHT_SIZE) return (u8 *)"DISK";
     return (u8 *)"USE ONCE";
@@ -171,6 +173,10 @@ u8 *right_says(u64 i, u64 is)
         if (is) return (u8 *)"its picture keeps its shape, with black at the sides";
         return (u8 *)"its picture fills the whole screen";
     }
+    if (i == RIGHT_BIG) {
+        if (is) return (u8 *)"its picture card has 16 MB, for pictures up to 1920 by 1200. From its next start on";
+        return (u8 *)"its picture card has 4 MB, for pictures up to 1024 by 768 in full colour. Enter: 16 MB, from its next start on";
+    }
     if (is) return (u8 *)"no saves, and when you leave it, everything in it is wiped";
     return (u8 *)"it can be saved, and it waits for you when you leave";
 }
@@ -187,6 +193,7 @@ u64 right_is(u64 i)
     if (i == 8) return next_is(MA_NO_POWER) == 1;
     if (i == RIGHT_SHARED) { u8 *s = may_next + MA_SHARED; return s[0] != 0; }
     if (i == RIGHT_SHAPE) return next_is(MA_SHAPE) == 1;
+    if (i == RIGHT_BIG) return next_is(MA_BIG) == 1;
     return next_is(MA_THROW) == 1;
 }
 // right_memory: how many MB of memory the room gets. Nothing written: 64.
@@ -210,7 +217,7 @@ u64 rooms_no_disk()
 }
 // right_at: which right stands at place k? They stand on two pages, or the words would be too small to read: PERMISSIONS has what
 // matters for every room (page 0), and MORE the rest (page 1). RIGHTS_ALL = there are no more.
-u8 right_row[13] = { 9, 12, 0, 10, 6, 4, 11, 5, 3, 1, 2, 7, 8 };
+u8 right_row[14] = { 9, 12, 0, 10, 6, 4, 13, 11, 5, 3, 1, 2, 7, 8 };
 enum { RIGHTS_FIRST = 6 };
 u64 right_at(u64 page_, u64 k)
 {
@@ -372,9 +379,9 @@ void rooms_menu()
 {
     rooms_cut();  // (called twice in a row, it would find its own menu, take it for yours, and never change it again)
     u64 mine = may_list(); if (mine > ROOMS_MOST) mine = ROOMS_MOST;
-    // (about 4500 letters for each room. If your own menu is that long, fewer rooms fit)
+    // (about 4700 letters for each room. If your own menu is that long, fewer rooms fit)
     u64 used_ = length(menu_text); if (menu_find((u8 *)"ROOMS") != 99 || used_ + 7000 > MENU_ROOM) return;
-    while (mine && used_ + 7000 + mine * 4500 > MENU_ROOM) mine--;
+    while (mine && used_ + 7000 + mine * 4700 > MENU_ROOM) mine--;
     rooms_at = used_; txt((u8 *)"\nmenu ROOMS"); rooms_go_on(mine);
     if (mine) txt((u8 *)"word SAVES | >SAVES | your rooms: go on in one, throw it away, decide what it may do");
     txt((u8 *)"word SHARED ROOM | >SHARED ROOM | a file of yours for the room that waits");
@@ -433,6 +440,8 @@ u64 rooms_new(u8 *disk)
     if (!may_good(line, MA_DISKS)) return rooms_sorry((u8 *)"This CD's name is too long. Give it a shorter one.");
     copy(may_next + MA_DISK, line, length(line) + 1);
     // (a system on a disk of its own must be able to keep what it writes there, or it's gone when it's switched off)
+    // (and a picture card for big pictures: it only takes 12 MB more)
+    put64(m + MA_BIG, 1);
     if (cd) { put64(m + MA_STAYS, 1); put64(m + MA_GB, 8); put64(m + MA_MEMORY, 512); }
     else if (net) { put64(m + MA_INTERNET, 1); put64(m + MA_MEMORY, 512); }
     else if (img) { put64(m + MA_STAYS, 1); put64(m + MA_MEMORY, 256); }

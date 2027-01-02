@@ -43,7 +43,8 @@ u64 save_room()
         else pipe_bad = 1;
     }
     give(n);
-    for (u64 p = 0; p < EXTRA_SIZE && !pipe_bad; p = p + PAGE) if (!empty_page_(extra(p))) save_piece(of_extra() + p, extra(p));
+    for (u64 p = 0; p < extra_all() && !pipe_bad; p = p + PAGE)
+        if (!empty_page_(extra_piece(p))) save_piece(of_extra() + p, extra_piece(p));
     u64 went = pipe_done(path); save_size = pipe_all;
     if (went) heard_room((u8 *)"saved");
     return went;

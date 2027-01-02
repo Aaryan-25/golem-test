@@ -1,6 +1,8 @@
 // lantern/start/draw.c: one picture further
 // (It belongs to lantern/start/words.c, which says what all of it is about.)
 
+u64 wakes;  // when the words come, in ticks. 0 = they're there (lantern/start/wake.c)
+u64 wake_grown();                                          // further down: lantern/start/wake.c
 // draw: one picture further. The lamp breathes slowly when everything may move. The answer: how much moved.
 u64 draw()
 {
@@ -28,6 +30,7 @@ u64 draw()
     }
     u64 grown = 256;
     if (fly_long[0]) grown = flight_part(0) / 4;
+    if (wakes) grown = 0; else if (wake_grown() < grown) grown = wake_grown();      // (lantern/start/wake.c)
     if (panel != PANEL_EYE) moving = moving + wall_draw(lamp_to_x(), lamp_to_y(), beat, grown, fine_high);
     if (dust_many && ms) dust_draw(floor_);
     if (!panel && look_lines && picture_size && motion) marks_draw(picture_x * 2, picture_y * 2, picture_size, ms);

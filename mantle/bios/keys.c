@@ -22,7 +22,7 @@ u64 is_abc(u64 l) { return (l >= 'a' && l <= 'z') || (l >= 'A' && l <= 'Z'); }
 void call_key_came()
 {
     u64 fresh = get64(parts + P_FRESH); if (!fresh && !get64(parts + P_COUNT)) return;
-    u64 k = get64(parts + P_LAST) & 255; if (!fresh) k = key_take();
+    u64 k = get64(parts + P_LAST) & 255; if (!fresh) k = key_take(); mouse_put(M_PULLED, 0);
     // (e0: "one of the far keys", its number follows)
     put64(parts + P_FRESH, 0); if (k == 0xe0) { pad_put1(0x96, pad1(0x96) | 2); return; }
     if (k > 0xf0) return;

@@ -109,6 +109,9 @@ void sets_look()
     page((u8 *)"1 FACE");
     row((u8 *)"Face | face | l | shadow paper | shadow | Shadow: white on black. Paper: black on white. |");
     row((u8 *)"White when online | online-white | l | off on | on | As long as there's internet, Lantern is always white, whatever face you chose. |");
+    page((u8 *)"1 START");
+    row((u8 *)"Who wakes up first | start-with | l | eye pig matsya | eye | When the PC is switched on, only this one comes, and then the words. Lantern begins on its word. If one face stands beside all words (EYE, Picture), it's that one. |");
+    row((u8 *)"How long alone | start-alone | l | # 0 10 1 s | 3 | So long until the words come. Any key: at once. 0: everything comes together. Golem joins the Wi-Fi when the words are there. |");
     page((u8 *)"1 LAMP");
     row((u8 *)"The lamp | lamp | l | off on soft bright | on | The lantern beside the word you're on. It's the only light there is. |");
     row((u8 *)"How far it shines | light-far | l | near normal far | normal | How far from the lantern the wall is still lit. |");

@@ -1,0 +1,40 @@
+# A note for GitHub's computers: the quick tests after each join of the jobs of 1 January 2027. It publishes nothing. Only for this branch, which goes again afterwards.
+name: Join, the hatch
+on: { push: { branches: [mantle-join-3b] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "own compiler, builds", good: "", run: "python3 builder/noguides.py; sh builder/build.sh out | tail -12 && python3 test/compiler.py" }
+          - { name: "each mend by itself", good: "", run: "b=0; for t in test/rooms/*-seniors.sh test/rooms/pieces.sh test/part/token-left.sh test/part/doors.sh; do [ -f $t ] || continue; if bash $t > /tmp/one 2>&1; then w=good; else w=BAD; b=1; fi; echo \"$w $t: $(tail -1 /tmp/one | cut -c1-150)\"; [ $w = good ] || tail -40 /tmp/one; done; exit $b" }
+          - { name: "orders, hatch, esc", good: "", run: "b=0; for t in decode hatch esc; do [ -f test/rooms/$t.sh ] || continue; bash test/rooms/$t.sh > /tmp/one 2>&1 && w=good || { w=BAD; b=1; }; echo \"$w $t\"; tail -12 /tmp/one; done; exit $b" }
+          - { name: "dice", good: "NATIVE 1", run: "bash test/rooms/native.sh 720000 400" }
+          - { name: "dice, in pieces", good: "NATIVE 1", run: "TIGHT=1 bash test/rooms/native.sh 730000 400" }
+          - { name: "planted faults", good: "NIGHT good", run: "CLANG=clang-18 bash test/rooms/night.sh planted" }
+          - { name: "rooms and walls", good: "OK: rooms", run: "bash test/rooms/run.sh 900" }
+          - { name: "real Intel 0", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 1", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 2", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 3", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 4", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 5", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "real Intel 6", good: "", run: "grep -q vmx /proc/cpuinfo || { echo not an Intel; exit 0; }; python3 builder/noguides.py; sh builder/build.sh new >/dev/null; python3 test/rooms/real-each.py new/golem6.img mantle/linux/linux.bin NEW" }
+          - { name: "Ubuntu on a big disk", good: "OK: disks", run: "bash test/rooms/debian.sh /tmp/u && DISK=ubuntu-keys.img DISKS=big bash test/rooms/run.sh 2000 /tmp/u/ubuntu-keys.img" }
+          - { name: "Linux, internet, shared folder", good: "OK: net", run: "NET=3 LONG=400 bash test/rooms/run.sh 2200 mantle/linux/linux.bin" }
+          - { name: "go on, save, pulled out", good: "OK: attack", run: "WHAT=11 ATTACK=5 bash test/rooms/run.sh 2000" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nasm gcc libclang-rt-18-dev bochs bochsbios bochs-term seabios vgabios mtools dosfstools ovmf busybox-static cpio zstd grub-pc-bin qemu-system-x86 fdisk python3-cryptography python3-pil file >/dev/null; sudo chmod 666 /dev/kvm || true
+      - name: the test
+        shell: bash
+        env: { RUN: "${{ matrix.run }}", GOOD: "${{ matrix.good }}" }
+        run: |
+          sed -i 's/^log: bochs.log$/sound: waveoutdrv=dummy, waveindrv=dummy, midioutdrv=dummy\nlog: bochs.log/' test/rooms/run.sh
+          set -o pipefail; bash -c "$RUN" 2>&1 | tail -c 60000 | tee /tmp/said; r=${PIPESTATUS[0]}
+          IFS='|'; for g in $GOOD; do grep -aqF "$g" /tmp/said || { echo "MISSING: $g"; r=1; }; done; exit $r

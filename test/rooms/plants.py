@@ -9,6 +9,9 @@ P = {
     "bank": ("the picture's window may be moved past its memory", [("bank = card_big(V_BANK) % picture_banks(); }", "bank = card_big(V_BANK); }"), ("else if (!bl && dx < picture_banks()) {", "else if (!bl) {"), ("if (n == 5 && v < picture_banks()) card_big_put", "if (n == 5) card_big_put")]),
     # a real fault until 2 January 2027: F5 in a room with a big picture stopped the whole PC
     "asleep": ("the picture asks the notebook while the room maker is off", [("if (!engine_on || picture_is != K_BIG", "if (picture_is != K_BIG")]),
+    # a real fault until 2 January 2027: the real Windows 10 never got out of the clock's first call. And its mend, done badly
+    "beats": ("the clock has the next beat ready at each look", [("    u64 quiet = clk(K_QUIET);\n", "    u64 quiet = 0;\n")]),
+    "lost": ("a beat that came too early is thrown away", [("clk_put(K_NEXT, clk(K_NEXT) - clock_one()); else keep = 64;", "{ } else keep = 64;")]),
     "boxes": ("a big disk forgets that a box was given away", [("if (was && was <= big_chunks(drive_(d, D_SIZE))) put32(big_where(d, was - 1), 0);", "")]),
 }
 if len(sys.argv) < 3: print(" ".join(P)); sys.exit()

@@ -43,6 +43,22 @@ u64 clock_size(u64 n)
 // clock_says: for Golem as the BIOS (mantle/bios/tools.c): always digits two and two, and 24 hours, however the room set the
 // chip.
 u64 clock_says(u64 n) { if (clock_place(n) == 9) return 0; clock_apart(clock_now()); return two_digits(clock_part(n)); }
+// clock_happenings: the room reads byte 12, "what happened". Windows reads it again and again until no beat stands there any more.
+// On a slow PC each such look takes longer than a beat, so the next beat always stood there already, and Windows never got out.
+// So after a look that brought a beat, the next look brings none, unless the clock has called in between. No beat is lost by
+// that: one that came too early is taken back, and comes again at once.
+u64 clock_happenings()
+{
+    u64 quiet = clk(K_QUIET);
+    if (!quiet) clock_beats();
+    u64 c = clk(K_C); u64 keep = 0;
+    if (quiet && c & 64) {
+        if (clk(K_B) & 64) clk_put(K_NEXT, clk(K_NEXT) - clock_one()); else keep = 64;
+        c = c & 0x30;
+    }
+    c = c | ((clk(K_B) & c & 0x70) != 0) << 7;
+    clk_put(K_C, keep); clk_put(K_QUIET, c >> 6 & 1); clock_plan(); return c;
+}
 // clock_reads: the room reads byte n of the clock.
 u64 clock_reads(u64 n)
 {
@@ -53,7 +69,7 @@ u64 clock_reads(u64 n)
         return clk(K_A) | (!(b >> 7 & 1) && left < clock_second() / 1000000 * 2228 + 1) << 7;
     }
     if (n == 11) return b; if (n == 13) return 128;
-    if (n == 12) { clock_beats(); u64 c = clk(K_C) | clock_calls() << 7; clk_put(K_C, 0); clock_plan(); return c; }
+    if (n == 12) return clock_happenings();
     u64 s = clock_size(n); if (s < 256) return s; if (clock_place(n) == 9 || (b >> 7 & 1 && n != 6)) return clock_byte(n);
     clock_apart(clk(K_SECONDS) + clk(K_SHIFT)); return clock_digits(n, clock_part(n));
 }
@@ -125,4 +141,4 @@ void clock_wake()
     clock_compare(); clock_plan();
 }
 // (byte 15: "why I restarted". Every BIOS empties it)
-void clock_start() { clk_put(K_A, 0x26); clk_put(K_B, 2); clk_put(K_C, 0); clock_byte_put(15, 0); clock_wake(); }
+void clock_start() { clk_put(K_A, 0x26); clk_put(K_B, 2); clk_put(K_C, 0); clk_put(K_QUIET, 0); clock_byte_put(15, 0); clock_wake(); }

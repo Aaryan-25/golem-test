@@ -24,7 +24,7 @@ change("chips/parts.c", ("u64 port_in(u64 port, u64 bytes)\n", SAY + "u64 port_i
        ("ports_refused++; tried_door(port); if (bytes == 1)", 'ports_refused++; tells(1, "port read, nothing there", port, bytes); tried_door(port); if (bytes == 1)'),
        ("    ports_refused++; tried_door(port);\n}", '    ports_refused++; tells(2, "port written, nothing there", port, value); tried_door(port);\n}'))
 change("chips/calendar.c", ("    n = n & 127; v = v & 255; u64 b = clk(K_B); clock_goes();", "    n = n & 127; v = v & 255; u64 b = clk(K_B); clock_goes(); rings_('K', n, v);"))
-change("chips/calendar.c", ("    if (n == 12) { clock_beats();", "    if (n == 12) { rings_('C', clk(K_C), b); clock_beats();"))
+change("chips/calendar.c", ("    if (n == 12) return clock_happenings();", "    if (n == 12) { rings_('C', clk(K_C), clk(K_QUIET)); return clock_happenings(); }"))
 change("chips/apic.c", ("    if (n == 0) n = 2;\n    u64 l = board(B_LINES + n * 8);", "    if (n == 0) n = 2;\n    u64 l = board(B_LINES + n * 8); rings_('P', n, l);"), ("    if (at == A_DONE) { apic_done(); return; }", "    if (at != A_TPR) rings_('A', at, v);\n    if (at == A_DONE) { apic_done(); return; }"),
        ("    board_put(where_, l); board_put(B_WAS, 0);", "    board_put(where_, l); board_put(B_WAS, 0); rings_('B', w, v);"), ("void apic_told(u64 n) { ", "void apic_told(u64 n) { rings_('T', n, 0); "))
 change("making/room.c", ("        if (!number_says(get32(boxes + 8))) {\n            tried_numbers++;", '        if (!number_says(get32(boxes + 8))) {\n            tells(3, "number asked, refused", get32(boxes + 8), 0); tried_numbers++;'),

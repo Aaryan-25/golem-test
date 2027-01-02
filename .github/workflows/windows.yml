@@ -1,12 +1,12 @@
 # A note for GitHub's computers: the real Windows 10 (Microsoft's own 90 day trial, fetched from Microsoft's link, never kept or uploaded) installs itself in a room. It publishes nothing. Only for this branch.
-name: Windows 10 in a room, only the first 9 minutes
+name: Windows 10 in a room, only the first half hour
 on: { push: { branches: [mantle-job-10-quick] } }
 permissions: { contents: read }
 concurrency: { group: windows-quick, cancel-in-progress: true }
 jobs:
   try:
     runs-on: ubuntu-24.04
-    timeout-minutes: 330
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +43,7 @@ jobs:
         name: the test
         run: |
           if [ -z "$PLAIN" ]; then python3 builder/noguides.py; python3 test/rooms/tells.py .; sh builder/build.sh out >/dev/null; fi
-          set -o pipefail; sudo -E python3 -u test/rooms/windows-real.py out/golem6.img "$HOME/cd" /tmp/pics $([ -n "$UEFI" ] && echo 14 || echo 6) 2>&1 | tee /tmp/said
+          set -o pipefail; sudo -E python3 -u test/rooms/windows-real.py out/golem6.img "$HOME/cd" /tmp/pics $([ -n "$UEFI" ] && echo 30 || echo 30) 2>&1 | tee /tmp/said
       - if: always() && steps.cpu.outputs.go
         uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.name }}", path: "/tmp/pics/*.*", if-no-files-found: ignore }

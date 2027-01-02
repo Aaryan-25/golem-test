@@ -257,9 +257,11 @@ u64 next_told()
     }
     return NOBODY;
 }
-// take_told: the room got its interrupt.
+// take_told: the room got its interrupt. (If it's the clock's call, the room may read of the next beat: clock_happenings,
+// mantle/chips/calendar.c)
 u64 take_told(u64 n)
 {
+    if (n == 8 || n == 16 + (board(B_LINES + 64) & 255)) clk_put(K_QUIET, 0);
     if (n < 16) {
         if (n == 1) put64(parts + P_FRESH, 0);
         return line_take(n) & 255;

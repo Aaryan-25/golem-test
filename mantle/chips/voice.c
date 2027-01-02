@@ -33,7 +33,7 @@ enum { X_VOICE = 0x490000, AC_BOXES = 256, AC_BOX = 64, AC_GLOBAL = 512, AC_LOCK
 // What a box remembers: the list, this line, the last one that is ready, what happened, how much is left (in numbers of 2 bytes),
 // the next line, its switch; then where this piece goes on, and what its line says about calling.
 enum { AC_LIST = 0, AC_NOW = 8, AC_LAST = 16, AC_STANDS = 24, AC_LEFT = 32, AC_NEXT = 40, AC_SWITCH = 48, AC_AT = 56 };
-enum { AC_HOW = 536 };
+enum { AC_HOW = 536, AC_ASKS = 544 };                       // (AC_ASKS: how often somebody asked since the card last moved on)
 // What happened (door 6): it stands still; it's at the last line; the last line is done; a piece is done.   Its switch (door b):
 // go;
 // begin anew; call me at the last line; call me when a piece is done.
@@ -168,7 +168,7 @@ u64 voice_in(u64 port, u64 bytes)
         voice_put(AC_LOCK, 0); if (d > 127 || bytes != 2) return 0xffffffff;  // (behind 127: a second mixer, and there's none)
         return mixer_is(d & 126);
     }
-    voice_turn(); u64 v = 0; d = d - 256;
+    voice_turn(); u64 v = 0; d = d - 256; voice_put(AC_ASKS, (voice_(AC_ASKS) & 255) + 1);
     for (u64 i = 0; i < bytes; i++) if (d + i < AC_BOX_DOORS) v = v | voice_byte(d + i) << i * 8;
     return v;
 }

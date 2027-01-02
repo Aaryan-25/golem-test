@@ -3,10 +3,12 @@
 /bin/busybox --install -s /bin
 mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
 export PATH=/bin HOME=/ TERM=linux
+# (step: said by the kernel itself, which needs no line to call for it: so a standstill shows where it is)
+step() { echo "<2>step: $1" > /dev/kmsg; }
 all() {
-for m in soundcore snd snd-timer snd-pcm ac97_bus snd-ac97-codec snd-intel8x0; do insmod /$m.ko; done
-sleep 1; echo; echo "SOUNDTEST BEGINS"; uname -r; cat /proc/asound/cards; cat /proc/asound/card0/codec97#0/ac97#0-0 | head -12; dmesg | grep -i -E "intel8x0|ac97|00:05" | tail -12
-if [ -c /dev/snd/pcmC0D0p ]; then /sound-play; grep -E "snd|CPU" /proc/interrupts; /sound-play tone 2 440; else echo "NO SOUND CARD HERE"; fi
+for m in soundcore snd snd-timer snd-pcm ac97_bus snd-ac97-codec snd-intel8x0; do insmod /$m.ko; step "$m"; done
+sleep 1; step "slept"; echo; echo "SOUNDTEST BEGINS"; uname -r; cat /proc/asound/cards; cat /proc/asound/card0/codec97#0/ac97#0-0 | head -12; dmesg | grep -i -E "intel8x0|ac97|00:05" | tail -12
+if [ -c /dev/snd/pcmC0D0p ]; then step "plays"; /sound-play; step "played"; grep -E "snd|CPU" /proc/interrupts; /sound-play tone 2 440; else echo "NO SOUND CARD HERE"; fi
 echo "SOUNDTEST IS OVER"
 }
 all 2>&1 | tee /dev/tty0 >/dev/ttyS0      # (on the screen too: sound-real.py takes pictures of it)

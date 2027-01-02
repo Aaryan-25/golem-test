@@ -9,6 +9,10 @@ img, disk, wav = sys.argv[1:4]; shutil.copy(img, "sound.img"); part = "sound.img
 def put(name, text): open("put.tmp", "w").write(text); subprocess.check_call(["mcopy", "-o", "-i", part, "put.tmp", "::/" + name])
 for d in ("golem", "mantle", "mantle/disks", "mantle/rooms"): subprocess.run(["mmd", "-D", "s", "-i", part, "::/" + d], stdin=subprocess.DEVNULL, capture_output=True)
 put("golem/loud", "100"); put("golem/auto-off", "off"); put("mantle/rooms/player.txt", "disk player.img\nmemory 256\nreal sound yes\n"); put("mantle/rooms/silent.txt", "disk player.img\nmemory 256\nsound yes\n"); subprocess.check_call(["mcopy", "-o", "-i", part, disk, "::/mantle/disks/player.img"])
+# (On these rented computers a room runs inside a room, and each stop takes long. An Ubuntu that measures the processor's clock itself never gets through that, with an older Mantle neither: 2 January 2027. So it's told how quick it is, as our small Linux always is: mantle/making/linux.c, linux_words)
+open("khz.c", "w").write("#include <stdio.h>\n#include <time.h>\n#include <x86intrin.h>\nint main(){struct timespec a,b;clock_gettime(CLOCK_MONOTONIC,&a);unsigned long long t=__rdtsc();do clock_gettime(CLOCK_MONOTONIC,&b);while(b.tv_sec-a.tv_sec+(b.tv_nsec-a.tv_nsec)/1e9<1);printf(\"%.0f\",(__rdtsc()-t)/((b.tv_sec-a.tv_sec)*1e3+(b.tv_nsec-a.tv_nsec)/1e6));}")
+subprocess.check_call(["gcc", "khz.c", "-o", "khz"]); khz = subprocess.check_output(["./khz"], text=True); shutil.copy(disk, "player.img"); disk = "player.img"; print("so many thousand ticks a second:", khz)
+open("g.tmp", "w").write("set timeout=0\nmenuentry Ubuntu { linux /vmlinuz console=ttyS0 console=tty0 tsc_early_khz=%s tsc=reliable %s\n initrd /initrd\n}\n" % (khz, os.environ.get("WORDS", ""))); subprocess.check_call(["mcopy", "-o", "-i", disk + "@@1M", "g.tmp", "::/boot/grub/grub.cfg"])
 def row(n): i = np.arange(n, dtype=np.int64); return ((i * 40503) ^ ((i >> 7) * 30011) ^ (i >> 3)) & 0xffff
 def heard(name):                                         # the file as numbers
     b = open(name, "rb").read(); r = int.from_bytes(b[24:28], "little"); b = b[44:]; return r, np.frombuffer(b[:len(b) // 4 * 4], "<i2")

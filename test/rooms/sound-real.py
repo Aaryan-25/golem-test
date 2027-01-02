@@ -32,7 +32,10 @@ want(" NO " not in t and "to the last bit" in t and "Did you hear" in t, "mantle
 # 2. a whole Linux in a room
 p = pc(wav); p.wait("golem> ", 120); p.pump(1); p.buf = b""; p.send("mantle start player\r"); e = time.time() + float(os.environ.get("SECONDS_", 100))
 try:
-    while time.time() < e: p.pump(.5)
+    n = 0
+    while time.time() < e:
+        p.pump(.5)
+        if time.time() > e - float(os.environ.get("SECONDS_", 100)) + 12 * (n + 1): n += 1; p.hand("screendump %s/x.ppm" % os.path.dirname(wav)); time.sleep(.5); from PIL import Image; Image.open(os.path.dirname(wav) + "/x.ppm").convert("L").save("%s.%02d.png" % (wav, n)); print("    (a picture)", flush=True)
     p.hand("sendkey f12"); t = time.time()
     while time.time() < t + 6: p.pump(.5)
     print("(after F12:)", p.text()[-300:].replace("\n", " "))

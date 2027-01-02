@@ -98,7 +98,7 @@ void voice_turn()
     if (due > TUNE_MOST) due = TUNE_MOST;
     // (no two clocks in a PC run alike: with too much or too little waiting in Golem's ring, this one goes half of a hundredth
     // slower or quicker)
-    u64 each = ticks_ms * 1000; if (tune_open && tune_plays) { if (tune_waits > 2900) each = ticks_ms * 1005;
+    u64 each = ticks_ms * 1000; if (tune_plays) { if (tune_waits > 2900) each = ticks_ms * 1005;
         if (tune_waits < 1400) each = ticks_ms * 995; }
     voice_put(AC_TIME, voice_(AC_TIME) + due * each / 48000);
     u64 got = tune_fetches(due * 2); voice_line(); if (!got) return;

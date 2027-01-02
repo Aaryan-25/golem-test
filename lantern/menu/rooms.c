@@ -183,7 +183,7 @@ u8 *right_says(u64 i, u64 is)
         return (u8 *)"its picture fills the whole screen";
     }
     if (i == RIGHT_REAL) {
-        if (is) return (u8 *)"it has a sound card: music, films and games. It can't hear you: there's no microphone. From its next start on";
+        if (is) return (u8 *)"it has a sound card, but no microphone: it can't hear you. From its next start on";
         return (u8 *)"it has no sound card. Enter: give it one, from its next start on";
     }
     if (i == RIGHT_BIG) {
